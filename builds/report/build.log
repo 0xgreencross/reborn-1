@@ -24,7 +24,6 @@ loader: image 8196 B at 0x1c0a800, bss end 0x1c0f4e0
 loader: ota.bin 6925 B
 walnut font: 53 glyphs x 5 sizes, 14470 bytes
 gen_drum_tables: tanh 1026 + 2 pot curves -> x0x_drum_tables.h
-gen_rb_samples: NO DRUM SOUNDS HERE: the 808 and the 909 are silent in this build (assets/rebirth/README.txt)
 gen_rb_samples: 45 samples, 181146 bytes -> x0x_rb_samples.h, 65536 for the flash at 0xe5000, 20480 for the flash at 0xf7000
 words: 84 own + 51 common -> /home/runner/work/reborn-1/reborn-1/open/web/words/376eb5d467.json (2953 B)
   hot   x0x.c R_PI32V2_LONG_JUMP_23M2 Unknown
