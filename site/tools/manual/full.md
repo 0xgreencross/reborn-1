@@ -829,8 +829,10 @@ Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that 
 # MIDI, Bluetooth and USB audio | midi | plug
 Everything goes over one USB cable: MIDI in both directions, and ten channels of audio.
 
-## Record it on a computer {usb-audio}
-The FM-1 is an audio input called ReBorn-1. It has 10 channels, 16-bit at 44.1 kHz, and needs no driver. So far this has been tested on a Mac, not yet on Windows or Linux.
+## Record it on a computer or phone {usb-audio}
+The FM-1 is an audio input called ReBorn-1. It has 10 channels, 16-bit at 44.1 kHz, and needs no driver. It has worked on a Mac and on an iPhone. Windows, Linux, iPad and Android aren't tested yet.
+
+Use a USB cable that carries data. With one that only charges, there is no sound over USB.
 
 Start recording two seconds before you press [PLAY]. While the computer opens the input, very short sounds can lose their end.
 

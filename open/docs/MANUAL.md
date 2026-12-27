@@ -1351,7 +1351,8 @@ limiter. They're 15 dB lower than the main mix, so accents don't clip.
 
 Record it in any audio app, or listen to it live through one. It stays in time with the computer,
 so it doesn't drift. Start recording two seconds before you press PLAY: while the computer opens the input, very short
-sounds can lose their end. So far it has been tested on a Mac, not on Windows or Linux. You may hear a click when an app first opens the input.
+sounds can lose their end. It has worked on a Mac and on an iPhone. Windows, Linux, iPad
+and Android aren't tested yet. Use a USB cable that carries data. With one that only charges, there is no sound over USB. You may hear a click when an app first opens the input.
 
 The MASTER knob changes the level you record. To record at full level whatever the knob says,
 press GLO and set USB AUDIO to FULL.

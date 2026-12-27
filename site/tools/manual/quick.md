@@ -92,7 +92,7 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 
 # Plug it in | plug | plain
 ## Record it on a computer
-Connect the FM-1 by USB. It shows up as an audio input called ReBorn-1, with 10 channels at 44.1 kHz and no driver to install. So far this has been tested on a Mac.
+Connect the FM-1 with a USB cable that carries data. It shows up as an audio input called ReBorn-1, with 10 channels at 44.1 kHz and no driver to install. It has worked on a Mac and on an iPhone.
 
 !draw cable
 
