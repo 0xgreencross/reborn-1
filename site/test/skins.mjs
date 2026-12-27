@@ -71,6 +71,30 @@ await hit("Black key 4").dispatchEvent("keyup", { key: " " });
 await p.keyboard.up("Space");
 await p.waitForTimeout(1800);
 ok(await skin(p) === "gr", "GLO and a black key on the FM-1 change the page");
+// a button that is on or off never looks the same in both, also while it's under the mouse
+for (const [w, h, touch] of [[1360, 850], [390, 844, true]]) for (const [i, name] of ["walnut-and-wire", "level-one", "second-summer", "sixteen-teeth"].entries()) {
+  const p = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch })).newPage(), same = [];
+  const fill = (b) => b.evaluate((e) => { e.style.transition = "none"; const s = getComputedStyle(e); return `${s.backgroundColor} ${s.color}`; });
+  const both = async (b, what) => {
+    const seen = [], pressed = [];
+    for (let k = 0; k < 2; k++) { await b[touch ? "tap" : "click"](); await p.waitForTimeout(350); seen.push((await fill(b)).split(") ")[0]); pressed.push(await b.getAttribute("aria-pressed")); }
+    if (seen[0] === seen[1] || pressed[0] === pressed[1]) same.push(`${what}: ${seen} ${pressed}`);
+  };
+  await p.goto(at + PAGES[0] + "?skin=" + name);
+  await p.waitForTimeout(1500);
+  await both(p.locator(".lane button").nth(1), "a channel's Mute");
+  await p.goto(at + PAGES[4] + "?skin=" + name);
+  await p.waitForTimeout(2000);
+  if (touch) {
+    await both(p.locator(".side .key:visible").first(), "a part's Mute");
+    await p.locator(".v-mix").tap();
+    for (const n of ["mute", "solo"]) await both(p.locator(`.strip .${n}`).nth(1), "the mixer's " + n);
+    await p.locator(".v-perform").tap();
+    for (let k = 0; k < 4; k++) await both(p.locator(".cuts .key").nth(k), "Parts playing " + k);
+  } else for (const n of ["Mute", "Solo"]) await both(p.locator(".p1 .side .key", { hasText: n }).first(), "a part's " + n);
+  ok(!same.length, `${w} px, ${NAMES[i]}: mutes and solos show on their buttons ${same}`);
+  await p.context().close();
+}
 await browser.close();
 server.close();
 console.log(bad ? `${bad} failed` : "all ok");

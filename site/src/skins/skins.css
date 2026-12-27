@@ -79,7 +79,7 @@
   .lane > div { background: var(--p0); font: 18px/1 LvBold, monospace; text-transform: uppercase; }
   .lane > div span { font: inherit; color: var(--p2); }
   .lane canvas { background: var(--p0); }
-  .lane.off button { background: var(--p3); }
+  .lane button { background: var(--p1); color: var(--p3); box-shadow: inset 0 0 0 2px var(--p2); } .lane.off button { background: var(--p3); color: var(--p0); box-shadow: none; } .lane.off > div { color: var(--p2); }
   .head2 { background: var(--p3); width: 4px; }
   .pad { color: var(--p0); background: var(--p2); box-shadow: inset 0 4px var(--p3), inset 0 -10px var(--p1); height: 170px; }
   .pad:nth-child(n+12) { background: var(--p3); box-shadow: inset 0 4px var(--p3), inset 0 -10px var(--p2); }
@@ -151,7 +151,7 @@
   .lane > div span { font: 600 17px/1 Barlow, sans-serif; color: var(--y); }
   .lane canvas { background: #1a0f24; }
   .lane button { background: var(--y); color: var(--k); }
-  .lane.off button { background: var(--h); color: #fff; }
+  .lane.off button { background: var(--h); color: #fff; } .lane.off > div { color: #a99bb8; }
   .head2 { background: var(--y); width: 4px; }
   .pads { background: var(--k); gap: 10px; padding: 14px; box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--k); }
   .pad { height: 180px; padding-top: 16px; background: var(--y); box-shadow: inset 0 -10px var(--o); border-radius: 14px; }
@@ -222,7 +222,7 @@
   .lane > div span { font: inherit; color: #a01c7e; }
   .lane canvas { background: var(--k); }
   .lane button { background: var(--bone); color: var(--k); font: 24px/1 Teeth, monospace; }
-  .lane.off button { background: var(--acid); }
+  .lane.off button { background: var(--acid); } .lane.off > div { color: #8a7a58; }
   .head2 { background: var(--acid); }
   .pads { background: var(--k); box-shadow: 0 -10px var(--gum), 0 10px var(--gum), 0 -14px var(--gd), 0 14px var(--gd); gap: 4px; padding: 0 8px; align-items: start; margin: 20px 0; min-height: 250px; }
   .pad { font: 600 17px/1.1 Barlow, sans-serif; text-transform: lowercase; justify-content: flex-end; gap: 14px; padding: 16px 2px 22px; color: var(--k); background: var(--bone); box-shadow: inset 5px 5px #fff, inset -5px -6px var(--bone2); height: 200px; transition: height .06s; }

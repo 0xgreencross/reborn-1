@@ -29,10 +29,11 @@ new](https://charlesvestal.github.io/fm1-x0x/new/).
 13. Mixer and master
 14. Effects
 15. Saving and settings
-16. MIDI and USB audio
-17. Troubleshooting
-18. Parameters
-19. Credits
+16. Play it online
+17. MIDI and USB audio
+18. Troubleshooting
+19. Parameters
+20. Credits
 
 ---
 
@@ -92,6 +93,7 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | I want to | Do this |
 |---|---|
 | choose a part | Turn ALGORITHM. |
+| make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s16). |
 | write a beat | Choose the 909 or 808 and press SEQ. A black key chooses a drum, the white keys place it. |
 | take a hit off | Tap its white key again. |
 | add an accent | On STEPS, hold ENV and press the step's white key. |
@@ -1039,7 +1041,7 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 | SECOND SUMMER | One big smiley. The steps are its teeth. |
 | SIXTEEN TEETH | Four grins, and eyes for knobs. |
 
-Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Press SAVE to keep it, or let autosave do it. SKIN, the last line in SETUP, chooses too.
+Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Press SAVE to keep it, or let autosave do it. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
 
 ### The settings {#settings-list}
 
@@ -1151,7 +1153,31 @@ as the ones the backup page makes.
 
 ---
 
-## 16. MIDI and USB audio
+## 16. Play it online
+
+[The online version](https://reborn.greencross.art/play/) runs the same firmware in your browser, on a computer, a tablet or a phone. You don't need an FM-1 or a link. The small FM-1 on the front page stays as it is on the real one, and this is the version with room to work.
+
+### Write in the grids {#online-grids}
+
+Press Play, then click or drag across the steps. Each drum has its own row, and each bass line has a grid of notes: click for a note, and drag right to hold it. You hear each change the next time that step comes round.
+
+Click a drum's name for its sound. Mute, Solo and the number of steps are beside each part. Velocity, locks and conditions opens the settings of single steps. Hold Alt (Option on a Mac) and drag up or down on a step for its velocity.
+
+Under the grids is a whole FM-1 with all its screens. What you do there changes the grids too, and the other way round.
+
+### On a phone or tablet {#online-touch}
+
+You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo at the top for the swing and the length. A tablet shows the sound beside the steps. Under Parts playing in Perform, tap a part to mute it: its button says Playing or Muted.
+
+Tap More to choose a skin or to go back to the website.
+
+### What it keeps {#online-keeps}
+
+Your pattern stays in that browser, on that device, and it's there when you come back. Nothing you do changes the website or anybody else's pattern. Start again from the site's groove brings back the one it opens with. It can't send a pattern to an FM-1.
+
+---
+
+## 17. MIDI and USB audio
 
 ### MIDI notes and clock
 
@@ -1349,7 +1375,7 @@ same cable.
 
 ---
 
-## 17. Troubleshooting
+## 18. Troubleshooting
 
 ### A part makes no sound {#silent}
 - Press HOME. If the part's green lamp is out, it's muted. Press its black key, black keys 1 to 4.
@@ -1440,7 +1466,7 @@ and it checks everything it writes.
 
 ---
 
-## 18. Parameters
+## 19. Parameters
 
 Drum settings go from 0 to 127. DIST chooses the kind of distortion: DIODE, CLIP, SAT, BFZ, PDIST,
 FOLD or CRUSH. PAN goes from L64 through C (the middle) to R63.
@@ -1520,7 +1546,7 @@ one second play in the middle instead.
 
 ---
 
-## 19. Credits
+## 20. Credits
 
 X0X is free software under the GNU General Public License, version 3. If you share the firmware,
 you must also share its source code.

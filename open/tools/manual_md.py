@@ -107,6 +107,8 @@ def main():
         to = ids.get(m[1], m[1])
         return "](#" + re.sub(r"s\{(.*)\}", lambda k: f"s{number[k[1]]}", to) + ")"
     text = re.sub(r"\]\(#([\w-]+)\)", link, text)
+    text = text.replace("](../play/)", "](https://reborn.greencross.art/play/)")     # (a page of the website, not a file beside this one)
+    text = text.replace("This website wears", "The website wears")
     if left := re.findall(r"^!.{0,30}|\[[A-Z]\d+\]", re.sub(r"^!\[", "", text, flags=re.M), flags=re.M):
         raise SystemExit(f"not turned into Markdown: {left[:5]}")
     DOC.write_text(text, encoding="utf-8")

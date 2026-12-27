@@ -2,10 +2,14 @@
 // The pattern editor's preview build in Chromium: what is drawn is what the firmware has and plays.
 //   node test/editor.mjs PREVIEW_DIR [SCREENSHOT_DIR]
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { capture, unpack } from "../src/play/groove.js";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [dir, shots] = process.argv.slice(2);
+// (over http: in a file:// page Chromium can come back from a reload before it has what the page last kept)
+const server = createServer((q, r) => { try { const b = readFileSync(dir + new URL(q.url, "http://x").pathname); r.writeHead(200, { "content-type": "text/html" }); r.end(b); } catch { r.writeHead(204); r.end(); } }).listen(0);
+const at = `http://localhost:${server.address().port}`;
 let bad = 0;
 const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) bad++; };
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] }), c = await b.newContext({ viewport: { width: 1440, height: 900 } });
@@ -15,7 +19,7 @@ const wasm = readFileSync(new URL("../dist/x0x.wasm", import.meta.url));
 const taken = async (p) => { await p.waitForTimeout(900); return capture(wasm, unpack(JSON.parse(await p.evaluate(() => localStorage.getItem("reborn-1-groove-draft"))))); };
 await lastTime(c);
 const errors = [];
-const open = async (f) => { const p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => m.type() === "error" && errors.push(m.text())); await p.goto(`file://${dir}/${f}`); return p; };
+const open = async (f) => { const p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => m.type() === "error" && errors.push(m.text())); await p.goto(`${at}/${f}`); return p; };
 
 let p = await open("editor.html");
 const ready = (p) => p.waitForFunction(() => document.querySelectorAll(".s.on").length > 10);
@@ -139,7 +143,7 @@ ok(g.bpm === 140 && Math.abs(g.loop - 960 / 140) < .01 && Object.keys(g.peaks).l
   await lastTime(own);
   const t = await own.newPage();
   t.on("pageerror", (e) => errors.push(e.message));
-  await t.goto(`file://${dir}/editor.html`); await ready(t);
+  await t.goto(`${at}/editor.html`); await ready(t);
   const count = (p) => t.locator(`.p${p} .side .count input`), less = (p) => t.locator(`.p${p} .count button`).nth(0), more = (p) => t.locator(`.p${p} .count button`).nth(1);
   const s = (p, r, i) => t.locator(`.p${p} .row`).nth(r).locator(".s").nth(i), past = (p) => t.locator(`.p${p} .row`).nth(0).locator(".s.past").count();
   const before = await t.locator(".p2 .s").evaluateAll((k) => k.map((v) => +v.classList.contains("on")).join(""));
@@ -186,7 +190,7 @@ await phone.addInitScript(() => {
 for (const f of ["editor.html", "index.html"]) {
   const t = await phone.newPage(), text = () => t.locator("body").innerText(), state = () => t.evaluate(() => ac.state);
   t.on("pageerror", (e) => errors.push(e.message));
-  await t.goto(`file://${dir}/${f}`);
+  await t.goto(`${at}/${f}`);
   await t.waitForTimeout(3000);
   if (f[0] === "i") ok(!/Shift-click/.test(await text()) && await t.locator(".play-large, dialog").count() === 0 && await t.locator("#fm1 .hit").count() > 30, f + ": the FM-1 is the physical one on a phone too");
   await t.locator(f[0] === "e" ? "#play" : 'button[data-scene="all"]').first().tap();
@@ -213,5 +217,6 @@ await q.locator(".daw").scrollIntoViewIfNeeded();
 shots && await q.screenshot({ path: shots + "/daw.png" });
 ok(!errors.length, "no errors " + errors.join(" | "));
 await b.close();
+server.close();
 console.log(bad ? `${bad} FAILED` : "all ok");
 process.exit(bad ? 1 : 0);

@@ -917,7 +917,7 @@ Click a drum's name for its sound. Mute, Solo and the number of steps are beside
 Under the grids is a whole FM-1 with all its screens. What you do there changes the grids too, and the other way round.
 
 ## On a phone or tablet {online-touch}
-You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo at the top for the swing and the length. A tablet shows the sound beside the steps.
+You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo at the top for the swing and the length. A tablet shows the sound beside the steps. Under Parts playing in Perform, tap a part to mute it: its button says Playing or Muted.
 
 Tap More to choose a skin or to go back to the website.
 

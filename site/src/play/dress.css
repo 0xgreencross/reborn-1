@@ -10,8 +10,6 @@
   .views button::before { border-radius: 0; }
   .part h2 { margin-bottom: 18px; }
   .studio .key { line-height: 1.1; padding-block: 7px; }
-  .key[aria-pressed=true], .key:hover:not(:disabled) { outline: 3px solid var(--lit); outline-offset: 0; }
-  .key[aria-pressed=true] { background: var(--lit); color: var(--unlit); }
   .ms[aria-pressed=true] { background: var(--lit) !important; color: var(--unlit) !important; }
   .bar .go, .touch .bar .go { margin: 4px 8px; }
   .touch .bar .go { flex: 0 0 auto; min-height: 40px; margin: 6px 6px 8px; font-size: 18px; }
@@ -83,7 +81,7 @@
   .row .s.on.now { background-color: #fff !important; }
   .ms { background: #cfc9da; color: var(--k); } .ms.mute[aria-pressed=true], .strip .mute[aria-pressed=true] { background: var(--h) !important; color: #fff !important; }
   .roll .row.sharp .name { background: var(--k); color: #fff; } .roll .row.c .name { background: var(--y); color: var(--k); }
-  .key { background: #fff; color: var(--k); box-shadow: 0 0 0 3px var(--k); } .key[aria-pressed=true] { background: var(--y); outline: 0; } .key:hover:not(:disabled) { outline: 0; background: var(--y); }
+  .key { background: #fff; color: var(--k); box-shadow: 0 0 0 3px var(--k); }
   .bar .key, .views, .picks { box-shadow: none; }
   .touch .bar .go { border-radius: 24px !important; } .touch .bar .go::before { width: 28px; height: 28px; }
   .touch .bar .go { padding: 0 14px 2px 8px; box-shadow: inset 0 -5px var(--o); }
@@ -131,7 +129,7 @@
   .roll .row.sharp .name { background: var(--k); color: #a99b78; } .roll .row.c .name { background: var(--bone); color: var(--k); }
   .key { font: 24px/.9 Teeth, monospace; text-transform: lowercase; color: var(--k); background: var(--bone); box-shadow: inset 4px 4px #fff, inset -4px -4px var(--bone2), 0 0 0 3px var(--k); }
   .touch .key { font-size: 24px; padding: 0 8px; } .touch .count .key, .touch .oct .key { padding: 0; }
-  .key[aria-pressed=true] { background: var(--acid); box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2), 0 0 0 3px var(--k); outline: 0; } .key:hover:not(:disabled) { outline: 0; }
+  .key[aria-pressed=true] { background: var(--acid); box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2), 0 0 0 3px var(--k); }
   .touch .bar .go { clip-path: none; font-size: 24px; min-height: 44px; padding: 0 14px 4px; box-shadow: inset 4px 4px #fff, inset -4px -4px var(--bone2), 0 -4px var(--gum); } .touch .bar .go.on { transform: none; box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2), 0 -4px var(--gum); }
   .picks button, .views button { font: 24px/1 Teeth, monospace; text-transform: lowercase; } .picks button { box-shadow: 0 -4px var(--gum); background: var(--bone); color: var(--k); } .picks button[aria-pressed=true] { background: var(--acid); } .picks button.off:not([aria-pressed=true]) { background: #8a7a58; color: var(--k); box-shadow: 0 -4px var(--gum); }
   .views button { color: var(--bone); gap: 4px; } .views button::before { width: 18px; height: 18px; border-radius: 50%; background: #41194d; box-shadow: none; } .views button[aria-current] { color: var(--acid); } .views button[aria-current]::before { background: radial-gradient(circle, #0d0610 0 3px, var(--acid) 3.5px 6px, #fff 6.5px); }
@@ -157,3 +155,16 @@
 @media (max-width: 860px) {
   [data-skin=lv] .studio .part h2 { font-size: 52px; } [data-skin=sm] .studio .part h2 { font-size: 60px; -webkit-text-stroke-width: 10px; } [data-skin=gr] .studio .part h2 { font-size: 84px; }
 }
+
+/* A button that is on or off never looks the same in both, also under the mouse and right after a tap (a phone keeps :hover
+   on what was tapped last): only aria-pressed changes the fill, and hovering only draws a line around it. */
+[data-skin=lv] {
+  .key[aria-pressed=false] { background: var(--p1); color: var(--p3); box-shadow: inset 0 0 0 2px var(--p2), 0 4px var(--p1); }
+  .key[aria-pressed=true], .strip .key[aria-pressed=true] { background: var(--p3); color: var(--p0); box-shadow: 0 4px var(--p2); }
+}
+[data-skin=sm] {
+  .key[aria-pressed=true] { background: var(--y); color: var(--k); }
+  .cuts .key[aria-pressed=false] { background: #4d3266; color: #fff; }
+}
+[data-skin=gr] .cuts .key[aria-pressed=false] { background: #3a1a48; color: var(--bone2); box-shadow: inset 4px 4px #57306a, inset -4px -4px #240d2e, 0 0 0 3px var(--k); }
+@media (hover: hover) { :root:not([data-skin=ww]) .key:hover:not(:disabled) { outline: 3px solid var(--lit); outline-offset: 3px; } }
