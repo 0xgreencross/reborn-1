@@ -156,6 +156,7 @@ function wear() {
   for (const n in v) root.style.setProperty("--s-" + n, v[n]);
   redraw();
   chooser();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(document.body).backgroundColor);      // a phone's bars
   for (const f of changed) f();
 }
 export function worn() { return iface; }

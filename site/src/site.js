@@ -48,17 +48,18 @@ function stills() { for (const [c, show] of screens) loadStill(c.dataset.still, 
 let bytes = null, quiet = null, node = null, ac = null, gain = null, scene = null, ready = false, btn = 0, keys = 0, volume = .82, touched = false;
 const wasm = fetch("x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }).then((b) => (bytes = b));
 
+const idle = () => !scene || scene === "off";
 const device = drawDevice($("fm1"), {
-  touch() { touched = true; if (!scene) play("all"); },
+  touch() { touched = true; if (idle()) play("all"); },
   button(bit, down) {
     touched = true;
-    if (!scene) { if (down) play("all"); if (bit === 10) return; }    // PLAY on a silent FM-1: that is what play() does
+    if (idle()) { if (down) play("all"); if (bit === 10) return; }    // PLAY on a silent FM-1: that is what play() does
     btn = down ? btn | 1 << bit : btn & ~(1 << bit);
     send({ t: "btn", v: btn });
   },
   key(i, down) {
     touched = true;
-    if (!scene && down) play("all");
+    if (idle() && down) play("all");
     keys = down ? keys | 1 << i : keys & ~(1 << i);
     send({ t: "key", v: keys });
   },
@@ -102,6 +103,18 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+let rest = null;
+async function resting() {                     // stopped, or its sound was taken away: the one that played draws nothing now, so another shows the new skin
+  if (!rest) { const fm = await FM1.load((await wasm).slice(0)); fm.boot(store); fm.run(300); rest ??= fm; }
+  if (scene !== "off" && ac?.state === "running") return;
+  rest.wear(worn());
+  rest.run(60);
+  const l = rest.lights();
+  decode(rest.frame());
+  device.show(small);
+  device.lights(l.b, l.k, l.d);
+}
+
 // ------------------------------------------------------------ with sound
 let turnId = 0;
 async function start(wasm) {
@@ -120,6 +133,7 @@ async function start(wasm) {
 }
 async function play(id, script = SCENES[id].script) {
   const me = ++turnId;
+  printed(id);
   scene = id;
   ready = false;
   touched = false;
@@ -151,8 +165,14 @@ function stop() {
   turnId++;
   if (ac) ac.suspend();
   scene = "off";
+  printed();
   silent();
   marks();
+}
+function printed(but) {                        // the pictures of the sections that don't play (any more)
+  let any = false;
+  for (const c of screens.keys()) if (c.dataset.live && c.dataset.screen !== but) { delete c.dataset.live; any = true; }
+  if (any) stills();
 }
 function heard(m) {
   if (scene === "off") return;
@@ -269,7 +289,7 @@ let asking = -1;                               // sent to the FM-1, not there ye
 onSkin(() => { stills(); requestAnimationFrame(() => draws.forEach((d) => d())); });
 startSkins({ told(iface) {
   asking = iface;
-  if (scene && scene !== "off") send({ t: "skin", v: iface });
+  if (scene) { if (scene !== "off") send({ t: "skin", v: iface }); if (scene === "off" || ac?.state !== "running") resting(); }
   else if (quiet) {                            // it starts again, with that skin's own splash
     const other = (quiet.fm.skin & 3) !== (iface & 3);
     quiet.fm.wear(iface);

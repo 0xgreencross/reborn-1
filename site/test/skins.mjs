@@ -71,6 +71,31 @@ await hit("Black key 4").dispatchEvent("keyup", { key: " " });
 await p.keyboard.up("Space");
 await p.waitForTimeout(1800);
 ok(await skin(p) === "gr", "GLO and a black key on the FM-1 change the page");
+// after Stop too the FM-1's screen and the section that played follow the skin, and the FM-1 can be played again
+{
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), wrong = [];
+  const looks = () => p.evaluate(() => ["#fm1 .glass canvas", 'canvas[data-screen="909"]'].map((q) => document.querySelector(q).toDataURL()));
+  await p.goto(at + PAGES[0] + "?skin=sixteen-teeth");
+  await p.waitForTimeout(1500);
+  await p.locator('[data-scene="909"]').click();
+  await p.waitForTimeout(3000);
+  await p.locator("#stop").click();
+  await p.waitForTimeout(500);
+  const seen = [await looks()];
+  for (const i of [1, 2, 0, 3]) {
+    await p.locator(".skins .skin").nth(i).click();
+    await p.waitForTimeout(1800);
+    const now = await looks();
+    now.forEach((v, k) => { if (seen.some((s, n) => s[k] === v && (n || i !== 3))) wrong.push(`${NAMES[i]}: ${k ? "the 909's screen" : "the FM-1's screen"}`); });
+    seen.push(now);
+  }
+  ok(!wrong.length, `after Stop, the screens change with the skin ${wrong}`);
+  await p.locator('#fm1 .hit[aria-label="White key 1"]').click();
+  await p.waitForTimeout(1500);
+  ok(!await p.locator("#dock").isHidden(), "and a key of the FM-1 starts it again");
+  await p.context().close();
+}
+
 // a button that is on or off never looks the same in both, also while it's under the mouse
 for (const [w, h, touch] of [[1360, 850], [390, 844, true]]) for (const [i, name] of ["walnut-and-wire", "level-one", "second-summer", "sixteen-teeth"].entries()) {
   const p = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch })).newPage(), same = [];

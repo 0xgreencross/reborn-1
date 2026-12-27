@@ -3,10 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play ReBorn-1 online</title>
-<meta name="description" content="ReBorn-1 with room to work: two drum machines and two bass lines as large grids, with their sounds, effects and a working FM-1, in your browser. Made for a mouse and for fingers.">
-<link rel="preload" href="../fonts/reborn-black.woff2" as="font" type="font/woff2" crossorigin>
+<!-- head.py -->
+<title>Play ReBorn-1 online: 909, 808 and two 303s in your browser</title>
+<meta name="description" content="Make a groove without an FM-1. Two drum machines and two acid bass lines, with every step, sound and effect on one page. Works on phones, tablets and computers.">
+<link rel="canonical" href="https://reborn.greencross.art/play/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#bfc4cc">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReBorn-1">
+<meta property="og:url" content="https://reborn.greencross.art/play/">
+<meta property="og:title" content="Play ReBorn-1 online: 909, 808 and two 303s in your browser">
+<meta property="og:description" content="Make a groove without an FM-1. Two drum machines and two acid bass lines, with every step, sound and effect on one page. Works on phones, tablets and computers.">
+<meta property="og:image" content="https://reborn.greencross.art/social/play.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word PLAY, one letter in each of ReBorn-1&#x27;s four skins, over four screens of the FM-1">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "url": "https://reborn.greencross.art/play/", "name": "Play ReBorn-1 online: 909, 808 and two 303s in your browser", "description": "Make a groove without an FM-1. Two drum machines and two acid bass lines, with every step, sound and effect on one page. Works on phones, tablets and computers.", "image": "https://reborn.greencross.art/social/play.jpg", "inLanguage": "en", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Needs JavaScript and WebAssembly", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ReBorn-1", "item": "https://reborn.greencross.art/"}, {"@type": "ListItem", "position": 2, "name": "Play online", "item": "https://reborn.greencross.art/play/"}]}]}</script>
+<!-- /head.py -->
+<link rel="preload" href="../fonts/reborn-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="touch.css">
@@ -24,6 +43,7 @@
     <div class="pick" id="pick"></div>
   </nav>
 </header>
+<h1 class="sr">Play ReBorn-1 online</h1>
 <div class="bar" role="toolbar" aria-label="Play and edit">
   <button class="go" id="play"><span>Play</span></button>
   <label>Tempo <input id="bpm" type="number" min="40" max="240" step="1" inputmode="numeric"></label>

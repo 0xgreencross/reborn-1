@@ -30,6 +30,8 @@ def swap(text, a, b):
 def dressed(page, script, at="", patch=lambda js: js, wasm=False, worklet=True):
     """A page (in the folder `at` of the site) with the skins in it, and its script, patched, in one piece with the pictures of the other skins."""
     up = "../" if at else ""
+    page = re.sub(r'<link rel="canonical".*?<link rel="icon" href="[^"]*favicon.ico"[^>]*>\n', "", page, flags=re.S)      # what's for search engines and social networks
+    page = re.sub(r'<link rel="apple-touch-icon".*?<!-- /head\.py -->\n', "", page, flags=re.S).replace("<!-- head.py -->\n", "")
     page = swap(page, f'href="{up}icon.svg"', f'href="{data("icon.svg")}"')
     sheet = re.sub(r"url\(\.\./(fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "skins" / "skins.css").read_text())
     page = swap(page, f'<link rel="stylesheet" href="{up}skins/skins.css">\n<script src="{up}skins/first.js"></script>',
