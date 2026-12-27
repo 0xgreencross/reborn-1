@@ -29,6 +29,9 @@ PAGES = {
     "tools/manual/full.html": ("manual/full.html", "ReBorn-1 manual: every button, screen and effect",
         "The full ReBorn-1 manual: every button, screen, effect and setting of the groovebox firmware for the M-VAVE FM-1.",
         "manual", "The manual, beside the back of ReBorn-1's rack with its cables"),
+    "../open/web/rack/index.html": ("control/", "Control your FM-1 from a phone, tablet or computer",
+        "All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.",
+        "control", "The control page's mixer with a strip for each part, under the words ALL OF IT IN REACH"),
     "src/install/index.html": ("install/", "Install ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
 }
 ORG = {"@type": "Organization", "name": NAME, "url": HOME, "logo": HOME + "icon-512.png"}
@@ -42,10 +45,13 @@ def about(at, title, says, card):
                 {"@type": "SoftwareApplication", "name": NAME, "url": HOME, "description": says, "image": f"{HOME}social/{card}.jpg",
                  "applicationCategory": "MultimediaApplication", "operatingSystem": "M-VAVE FM-1", "isAccessibleForFree": True,
                  "license": "https://www.gnu.org/licenses/gpl-3.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]
-    trail = [("ReBorn-1", "")] + ([("Quick guide", "manual/")] if at == "manual/full.html" else []) + [({"play/": "Play online", "manual/": "Quick guide"}.get(at, "Manual"), at)]
+    trail = [("ReBorn-1", "")] + ([("Quick guide", "manual/")] if at == "manual/full.html" else []) + [({"play/": "Play online", "control/": "Control page", "manual/": "Quick guide"}.get(at, "Manual"), at)]
     crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": HOME + a} for i, (n, a) in enumerate(trail, 1)]}
     if at == "play/":
         return [{"@type": "WebApplication", **page, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Needs JavaScript and WebAssembly",
+                 "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, crumbs]
+    if at == "control/":
+        return [{"@type": "WebApplication", **page, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Needs Web Bluetooth or Web MIDI, and an FM-1 with ReBorn-1",
                  "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, crumbs]
     return [{"@type": "TechArticle", "headline": title, **page, "publisher": ORG}, crumbs]
 

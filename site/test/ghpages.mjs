@@ -25,7 +25,7 @@ await ctx.route("https://reborn-1.netlify.app/**", async (r) => {
 const p = await ctx.newPage();
 p.on("console", (m) => m.type() === "error" && wrong.push(m.text()));
 p.on("pageerror", (e) => wrong.push(String(e)));
-for (const at of ["/", "/?skin=level-one", "/?skin=second-summer", "/?skin=sixteen-teeth", "/manual/", "/manual/full.html", "/play/", "/play/?skin=sixteen-teeth"]) {
+for (const at of ["/", "/?skin=level-one", "/?skin=second-summer", "/?skin=sixteen-teeth", "/manual/", "/manual/full.html", "/play/", "/control/", "/play/?skin=sixteen-teeth"]) {
   await p.goto(HOME + at, { waitUntil: "networkidle" });
   ok(wrong.length === 0, `${at} loads clean${wrong.length ? ": " + wrong.splice(0).join(" | ") : ""}`);
 }

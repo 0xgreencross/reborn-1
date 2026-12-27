@@ -20,11 +20,11 @@ module.exports = async ok => {
       if ((m = /^rack reply: (.*)/.exec(l))) f = m[1].trim().split(' ').map(x => parseInt(x, 16));
       else if ((m = /^rack push (\d+):(.*)/.exec(l))) f = [0xF0, 0x7D, 0x46, 0x4C, +m[1], ...m[2].trim().split(' ').map(Number), 0xF7];
       else continue;
-      last[f[4]] = f.slice(5, -1); pg.evaluate(f => window.__notify && window.__notify(f), f).catch(() => {});
+      last[f[4]] = last[`${f[4]}.${f[5]}.${f[6]}`] = f.slice(5, -1); pg.evaluate(f => window.__notify && window.__notify(f), f).catch(() => {});
     }
   });
-  const mine = (r, a) => r && ([42, 47, 68].includes(a[0]) ? r[0] === a[1] && r[1] === a[2] : true);       // (the page asks too: not its answer)
-  const ask = async (...a) => { delete last[a[0]]; pipe.write('rack ' + a.join(' ') + '\n'); for (let i = 0; i < 200 && !mine(last[a[0]], a); i++) await new Promise(r => setTimeout(r, 5)); return last[a[0]]; };
+  // (the page asks too, all the time: the answer about this row, pattern or bar)
+  const ask = async (...a) => { const k = [42, 47, 68].includes(a[0]) ? a.slice(0, 3).join('.') : a[0]; delete last[k]; pipe.write('rack ' + a.join(' ') + '\n'); for (let i = 0; i < 200 && !last[k]; i++) await new Promise(r => setTimeout(r, 5)); return last[k]; };
   const value = async (t, v, i) => (await ask(42, t, v))[5 + i];
   await pg.exposeFunction('__write', f => { pipe.write('rack ' + f.join(' ') + '\n'); });
   await pg.addInitScript(() => {

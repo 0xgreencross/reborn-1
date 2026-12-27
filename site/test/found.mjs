@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const dir = process.argv[2], HOME = "https://reborn.greencross.art/", ALL = { "": 1, "play/": 1, "manual/": 1, "manual/full.html": 1, "install/": 0 };
+const dir = process.argv[2], HOME = "https://reborn.greencross.art/", ALL = { "": 1, "play/": 1, "manual/": 1, "manual/full.html": 1, "control/": 1, "install/": 0 };
 let bad = 0;
 const ok = (yes, what) => { console.log(yes ? "ok  " : "FAIL", what); if (!yes) bad++; };
 const file = (url) => join(dir, new URL(url, HOME).pathname.replace(/\/$/, "/index.html"));

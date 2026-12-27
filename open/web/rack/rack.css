@@ -1,7 +1,7 @@
 /* ReBorn-1 external display: a long rack, ReBirth-style, original art. */
-@font-face { font-family: "Barlow SC"; font-weight: 500; src: url(../../assets/fonts/BarlowSemiCondensed-Medium.ttf); }
-@font-face { font-family: "Barlow SC"; font-weight: 600; src: url(../../assets/fonts/BarlowSemiCondensed-SemiBold.ttf); }
-@font-face { font-family: "Barlow SC"; font-weight: 700; src: url(../../assets/fonts/BarlowSemiCondensed-Bold.ttf); }
+@font-face { font-family: "Barlow SC"; font-weight: 500; src: url(../fonts/barlow-sc-medium.woff2), url(../../assets/fonts/BarlowSemiCondensed-Medium.ttf); }
+@font-face { font-family: "Barlow SC"; font-weight: 600; src: url(../fonts/barlow-sc-semibold.woff2), url(../../assets/fonts/BarlowSemiCondensed-SemiBold.ttf); }
+@font-face { font-family: "Barlow SC"; font-weight: 700; src: url(../fonts/barlow-sc-bold.woff2), url(../../assets/fonts/BarlowSemiCondensed-Bold.ttf); }
 :root {
   --c909: #ff9628; --c808: #ff4840; --cA: #82f05a; --cB: #46cdff; --cHOT: #d678ff; --cMIX: #f2d16b; --cFX: #7fb8ff;
   --led: #ff3b22; --ledoff: #2a0d09; --rail: #2b2d31; --ink: #e9e7e1;
@@ -15,8 +15,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #fff; outlin
 /* transport (ReBirth's top bar) */
 .transport { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px;
   background: linear-gradient(#1d1f23, #111214); border-bottom: 1px solid #000; box-shadow: 0 2px 12px #0008; }
-.brand { display: flex; align-items: baseline; gap: 6px; margin-right: 6px; }
-.brand b { font-size: 22px; letter-spacing: .02em; }
+.brand { color: inherit; text-decoration: none; display: flex; align-items: baseline; gap: 6px; margin-right: 6px; }
+.brand h1 { margin: 0; font-size: 22px; letter-spacing: .02em; }
 .brand span { font-size: 11px; font-weight: 700; color: #8d9096; letter-spacing: .2em; }
 .tbtn { min-height: 40px; min-width: 44px; border: 1px solid #000; border-radius: 4px; background: linear-gradient(#45484e, #2a2c30); box-shadow: inset 0 1px #ffffff30; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .tbtn.play svg { width: 18px; height: 18px; fill: #5be36a; }
@@ -222,6 +222,7 @@ body.back .cables { display: block; }
 .tbtn.rec { justify-content: center; }
 .say { margin: 0; font-size: 14px; color: #b8bbc1; } .say a { color: #fff; }
 .say.top { max-width: 1136px; margin: 14px auto 0; padding: 10px 22px; font-size: 16px; line-height: 1.4; color: var(--ink); } .say.look { background: #3a1a14; }
+.say.top.more { margin-top: 0; padding-top: 0; }
 body.live .say.top { display: none; }
 .newer { display: none; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 3px; background: #f2d16b; color: #151515; } body.older .newer { display: inline-block; } .usbsay { font-size: 12px; font-weight: 700; color: #9a9ca3; } .older .usbsay { display: none; }
 body.older .pad:not(.mute), body.older .songedit, body.older .song { opacity: .4; pointer-events: none; }

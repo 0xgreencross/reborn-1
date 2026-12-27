@@ -87,7 +87,7 @@ def manual(tmp):
 
     def inline(m):
         f = SRC / "docs" / m[1]
-        kind = "image/svg+xml" if f.suffix == ".svg" else "image/png"
+        kind = "image/svg+xml" if f.suffix == ".svg" else "image/jpeg" if f.suffix == ".jpg" else "image/png"
         data = renamed(f.read_text(encoding="utf-8")).encode() if f.suffix == ".svg" else f.read_bytes()
         return f'src="data:{kind};base64,{base64.b64encode(data).decode()}"'
     page = re.sub(r'src="(img/[^"]+)"', inline, page)

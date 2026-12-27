@@ -14,7 +14,7 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   const w0 = await pg.evaluate(() => window.__writes);
   await drag('#u-A [aria-label="CUTOFF"]', -60); ok(await value(2, 0, 0) === await shown('#u-A [aria-label="CUTOFF"]') && await value(2, 0, 0) !== 48, 'a dragged knob ends on the same value on both');
   console.log('writes for a 30-move drag:', await pg.evaluate(() => window.__writes) - w0);
-  for (const [n, t, v, i] of [['909 level', 5, 0, 0], ['303 2 level', 5, 3, 0], ['REVERB level', 4, 4, 8], ['Master level', 4, 0, 0]]) {
+  for (const [n, t, v, i] of [['909 level', 5, 0, 0], ['303B level', 5, 3, 0], ['REVERB level', 4, 4, 8], ['Master level', 4, 0, 0]]) {
     const was = await value(t, v, i); await drag(`[aria-label="${n}"]`, 40); const is = await value(t, v, i); ok(is !== was && is === await shown(`[aria-label="${n}"]`), `fader ${n}: ${was} to ${is}`); }
   await pg.click('.inbtn'); await pg.click('[aria-label="REVERB mute"]'); await pg.click('#u-A .sw button'); await wait(200);
   ok(await value(6, 1, 8) === 1 && await value(4, 4, 10) === 1 && await value(2, 0, 5) === 1, 'the bus compressor\'s IN, a return\'s mute, the 303\'s wave');
@@ -35,6 +35,9 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   // effects
   await pg.selectOption('[aria-label="SEND 3 model"]', { index: 1 }); await wait(900);
   const names = await pg.locator('.fxslot.spring .knob:not([hidden]) label').allTextContents(); ok(await value(4, 2, 0) === 1 && names.length > 1 && !names.includes('-'), 'send C\'s model brings its knobs: ' + names);
+  // what the FM-1 changes without a word (an undo): the page reads it by itself
+  for (const c of ['press HOME', 'tap REC', 'release HOME']) { pipe.write(c + '\n'); await wait(150); }
+  let undone = false; for (let i = 0; i < 24 && !undone; i++) { await wait(500); undone = await value(4, 2, 0) === 0 && await pg.evaluate(() => rackDev.rows['4.2'][0].val) === 0; } ok(undone, 'an undo on the FM-1 shows on the page');
   // the transport
   await pg.locator('[data-bpm="1"]').click(); await wait(200); await pg.click('#play'); await wait(900);
   const st = last[57]; ok(st[0] === 1 && (st[2] | st[3] << 7) === Math.round(parseFloat(await txt('#bpmLed')) * 10), 'PLAY, and the tempo'); console.log('tempo', await txt('#bpmLed'));
@@ -48,7 +51,7 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   const click = async s => { await pg.click(s); await wait(60); }, mine = () => pg.evaluate(() => S.song.map(b => [...b.pat, b.mute, b.rep].join(',')));
   const alike = async m => { await wait(700); const a = await song(), b = await mine(); ok(a.length && a.join('|') === b.join('|'), `${m}: ${a.length} bars, the same on both` + (a.join('|') === b.join('|') ? '' : `\n  FM-1 ${a.join('|')}\n  page ${b.join('|')}`)); return a; };
   for (let i = 0; i < 3; i++) await click('[aria-label="Add a bar at the end"]');
-  await click('.bar >> nth=1'); await click('[aria-label="808 next pattern"]'); await click('[aria-label="808 next pattern"]'); await click('[aria-label="303 2 silent in this bar"]'); await click('[aria-label="Repeat more"]');
+  await click('.bar >> nth=1'); await click('[aria-label="808 next pattern"]'); await click('[aria-label="808 next pattern"]'); await click('[aria-label="303B silent in this bar"]'); await click('[aria-label="Repeat more"]');
   let sg = await alike('a song made on the page'); ok(sg.length === 3 && sg[1].split(',')[5] === '8' && sg[1].split(',')[6] === '1' && sg[1] !== sg[0], 'its second bar as set: ' + sg[1]);
   await click('[aria-label="Move the bar later"]'); let s2 = await alike('a bar moved to the end'); ok(s2[2] === sg[1] && s2[1] === sg[2], 'and it is that bar');
   await click('[aria-label="Move the bar earlier"]'); await click('[aria-label="Insert a bar"]'); await click('[aria-label="Delete the bar"]'); await alike('moved back, one in, one out');
@@ -74,7 +77,7 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   await click('[data-tg="2"]'); await click('[data-rl="5"]'); await click('[aria-label="More fall"]'); await click('#pq'); await click('#pfill'); await click('#psa'); await click('#psb');
   await pg.fill('[aria-label="Scene crossfader"]', '90'); await pg.fill('[aria-label="Effect amount"]', '33'); await wait(400);
   ok(push(10) === 2 && push(11) === 5 && push(12) === 1 && push(13) === 33 && push(15) === 90 && push(17) === 15, 'target, repeat, fall, amount, crossfader, scenes, FILL, QUANTISE: ' + last[67].slice(10));
-  await click('#pq'); await click('#pfill'); await click('[data-pm="2"]'); await wait(300); ok(await pg.getAttribute('[data-pm="2"]', 'aria-pressed') === 'false' && await pg.getAttribute('[aria-label="303 1 mute"]', 'aria-pressed') === 'true', 'a part muted from here'); await click('[data-pm="2"]');
+  await click('#pq'); await click('#pfill'); await click('[data-pm="2"]'); await wait(300); ok(await pg.getAttribute('[data-pm="2"]', 'aria-pressed') === 'false' && await pg.getAttribute('[aria-label="303A mute"]', 'aria-pressed') === 'true', 'a part muted from here'); await click('[data-pm="2"]');
   { const r = await pg.locator('.xy').boundingBox(); await pg.mouse.move(r.x + r.width * .2, r.y + r.height * .3); await pg.mouse.down(); await pg.mouse.move(r.x + r.width * .25, r.y + r.height * .25, { steps: 5 }); await pg.mouse.up(); await wait(400); const f = await value(6, 0, 13), q = await value(6, 0, 10); ok(Math.abs(f - 32) < 3 && Math.abs(q - 95) < 3, `the filter pad: ${f} ${q}`); }
   await click('#prec'); await wait(300); ok(push(17) & 16, 'REC to the song'); await click('#prec'); await wait(300); ok(!(push(17) & 16), 'and off');
   await click('#preload'); await wait(500); ok(push(15) === 0, 'RELOAD');

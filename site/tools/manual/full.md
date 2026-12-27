@@ -5,6 +5,7 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 |---|---|
 | choose a part | Turn [ALGORITHM]. |
 | make a groove without an FM-1 | Open [the online version](../play/). See [Play it online](#online). |
+| control the FM-1 from a bigger screen | Open [the control page](../control/). See [Control it from another screen](#control). |
 | try it here on a phone or tablet | Tap Play this FM-1 in [the quick guide](./). Drag a knob sideways to turn it. To hold a button, use a second finger, or tap Hold a button down and then the button. |
 | write a beat | Choose the 909 or 808 and press [SEQ]. A black key chooses a drum, the white keys place it. |
 | take a hit off | Tap its white key again. |
@@ -909,6 +910,41 @@ The drums count as the black keys do. The 909's rim shot has no DECAY, so CC 75 
 | 102 to 105 | The level of the 909, 808, 303A and 303B |
 
 To send CCs, set CC OUT to KNOBS or ALL. ReBorn-1 never sends back a CC it received.
+
+# Control it from another screen | control | unavy
+[The control page](../control/) puts the whole of ReBorn-1 on one large screen: the mixer, both 303s, the 808, the 909, the effects and the song. It follows what you do on the FM-1, and the FM-1 follows the page. The sound comes out of the FM-1.
+
+!photo control | The control page on a computer: the mixer with a strip for each part, and the first 303 under it
+
+## Connect it {control-connect}
+Switch the FM-1 on, open [the control page](../control/) and press Bluetooth. Choose the name that starts with ReBorn-1. You don't have to pair it first.
+
+| On | Do this |
+|---|---|
+| Computer | Use Chrome or Edge. With a cable, press USB. |
+| Android phone or tablet | Use Chrome or Edge. |
+| iPhone, iPad | Open the page in the app Bluefy. Safari, Chrome and Brave can't use Bluetooth there. |
+
+If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
+
+> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. Tell us how it goes on yours.
+
+Until you connect, the page is a demo: you can look around, but you won't hear anything.
+
+## Knobs, steps and patterns {control-use}
+Drag a knob or a fader up or down. Double-tap a knob for its default. M mutes a part and S solos it.
+
+On the 909 and 808, tap a step to place or remove a hit. On a 303, tap a step and then a key to set its note, and tap the step again to turn it off. STEPS sets the pattern's length. Past 16 steps, SHOW picks which 16 you see.
+
+The page calls patterns 1 to 32 A1 to D8: A1 to A8 are 1 to 8, B1 is 9, C1 is 17 and D1 is 25.
+
+The page doesn't have the inserts, the velocity and conditions of single steps, or SAVE. Those are on the FM-1.
+
+## Song, cables and PERFORM {control-more}
+- SONG: tap a bar, then set each part's pattern, mute parts, or change how often the bar repeats. INSERT, DELETE, ADD BAR and MOVE shape the song. You can also drag a bar to its new place. With a finger, hold it first. PLAY FROM HERE plays the song from that bar.
+- BACK, CABLES: tap an output, then an input, and a cable goes in. That send comes up on the FM-1. Do the same again to pull it out. A kick's BD TRIG into PUMP IN makes that kick pump the mix.
+- PERFORM: hold a pad for its [punch-in](#punch). Tap it twice quickly and it stays, and tap it again to stop it. If the connection drops while you hold a pad, the FM-1 lets go after 3 seconds. The filter pad moves the master's filter sideways and its resonance up and down.
+- USB AUDIO shows the level of each channel while a computer records.
 
 # Play it online | online | uvio
 [The online version](../play/) runs the same firmware in your browser, on a computer, a tablet or a phone. You don't need an FM-1 or a link. The small FM-1 on the front page stays as it is on the real one, and this is the version with room to work.

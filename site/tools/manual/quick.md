@@ -101,6 +101,8 @@ Connect the FM-1 with a USB cable that carries data. It shows up as an audio inp
 ## Play it from something else
 MIDI goes in and out over the same USB cable, and into the jack. ReBorn-1 also sends and receives MIDI over Bluetooth. [The full manual](full.html#midi) says how to connect each device, and lists every channel.
 
+[The control page](../control/) shows the mixer, the steps, the effects and the song on one large screen, and turns the FM-1's knobs from there. It runs in Chrome or Edge and connects over Bluetooth or USB. [How it works](full.html#control).
+
 ## Play it without an FM-1
 [The online version](../play/) runs the same firmware in your browser, with every step of the four machines, their sounds and the effects on one page. It works with a mouse and with fingers. [How it works](full.html#online).
 

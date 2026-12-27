@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 D = Path(sys.argv[1])
-KIND = {".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".svg": "image/svg+xml"}
+CONTROL = "https://reborn.greencross.art/control/"      # (it needs Bluetooth or MIDI, which a preview may not use)
+KIND = {".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".svg": "image/svg+xml"}
 
 
 def data(f):
@@ -66,7 +67,7 @@ OUT = Path(sys.argv[2])
 OUT.mkdir(exist_ok=True)
 
 
-html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"').replace('href="play/"', 'href="editor.html"')
+html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"').replace('href="play/"', 'href="editor.html"').replace('href="control/"', f'href="{CONTROL}"').replace('src="img/control.jpg"', f'src="{data("img/control.jpg")}"')
 css = re.sub(r"url\((fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "style.css").read_text())
 html = re.sub(r'<link rel="preload".*\n', "", html)
 html = html.replace('<link rel="stylesheet" href="style.css">',
@@ -139,7 +140,8 @@ for f, to, what, script in (
     page = re.sub(r'<link rel="preload".*\n', "", (M / f).read_text())
     page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="manual.css">', f'<meta name="claude:search" content="{what}">\n{mcss}')
     page = re.sub(r'(src|href)="(img/[^"]+)"', lambda m: f'{m[1]}="{data("manual/" + m[2])}"', page)
-    for a, b in (("../install/#stock", "install.html"), ("../play/", "editor.html"), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
+    page = page.replace('src="../img/control.jpg"', f'src="{data("img/control.jpg")}"')
+    for a, b in (("../install/#stock", "install.html"), ("../play/", "editor.html"), ("../control/", CONTROL), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
         page = page.replace(f'href="{a}"', f'href="{b}"')
     page = page.replace('href="full.html', 'href="manual-full.html')
     page = dressed(page, script, "manual", wasm=script == "play.js")

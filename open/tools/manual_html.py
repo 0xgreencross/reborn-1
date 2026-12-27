@@ -165,7 +165,7 @@ EMBED = False                                         # --fragment: images as da
 def figure(alt, src, caption=None):
     path = IMG_BASE / src
     if EMBED:
-        mime = "image/svg+xml" if src.endswith(".svg") else "image/png"
+        mime = "image/svg+xml" if src.endswith(".svg") else "image/jpeg" if src.endswith(".jpg") else "image/png"
         url = f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
     else:
         url = src

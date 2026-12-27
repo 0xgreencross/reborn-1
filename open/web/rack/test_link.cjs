@@ -41,7 +41,7 @@ const fix = require(__dirname + '/test_fixture.json');
     [...document.querySelectorAll('#u-A .patsel .grp button.on')].slice(0, 2).map(b => b.textContent).join(''), document.querySelectorAll('.strip')[3].querySelector('.m').getAttribute('aria-pressed')]));
   // the STATE's solos (the 909's SD, the whole 808), and the S buttons
   const lit = await pg.evaluate(() => [...document.querySelectorAll('.ms button[aria-pressed="true"]')].map(b => b.getAttribute('aria-label') || b.textContent).join(', '));
-  console.log(lit === '909 solo, 808 solo, 303 2 mute, SD solo' ? 'mutes and solos lit' : 'FAIL lit: ' + lit);
+  console.log(lit === '909 solo, 808 solo, 303B mute, SD solo' ? 'mutes and solos lit' : 'FAIL lit: ' + lit);
   await pg.click('[data-grid="909"] .tms .s[data-t="2"]');
   console.log('drum solo sends:', await pg.evaluate(() => window.__sent.slice(-1)[0].slice(4, -1)));
   await pg.click('.strip .s');

@@ -32,7 +32,7 @@ let r = seed * 7919 % 2147483647; const rnd = n => { r = r * 16807 % 2147483647;
   const bag = [...Array(9).fill('click'), 'drag', 'drag', 'drag', 'drag', 'range', 'xy', 'select', 'key', 'key', 'pad', 'pad', 'view', 'view', 'bar', 'song', 'song', 'song', 'jack', 'jack', 'steps', 'steps', 'steps', 'panel', 'panel', 'panel', 'panel', 'drop', 'size'];
   for (let n = 0; n < rounds && bad < 3; n++) {
     for (let i = 0; i < 25; i++) { const a = pick(bag); try { await act[a](); } catch (e) { ok(false, `${a}: ${e.message.split('\n')[0]}`); } await wait(rnd(60)); }
-    await wait(1900);
+    await wait(1900 + 250 * await pg.evaluate(() => Object.keys(rackDev.rows).length));       // (every row read again: an undo or RELOAD on the FM-1)
     // both sides, now
     const dev = { rows: {}, pats: [] }, keys = await pg.evaluate(() => Object.keys(rackDev.rows));
     for (const k of keys) { const [t, v] = k.split('.').map(Number); dev.rows[k] = await ask(42, t, v); }

@@ -7,6 +7,7 @@ and an audio input with ten channels, with no driver needed.
 
 - **Play it in your browser** (no FM-1 needed): <https://reborn.greencross.art/play/>
 - **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://reborn.greencross.art/#beta>
+- **Control it from a bigger screen** (Bluetooth or USB): <https://reborn.greencross.art/control/>
 - **Read the manual**: <https://reborn.greencross.art/manual/>, or [docs/MANUAL.md](docs/MANUAL.md)
 - **What's new**: [docs/NEW.md](docs/NEW.md)
 

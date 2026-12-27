@@ -114,6 +114,9 @@ def convert(text):
                 pts.append(m.groups())
                 i += 1
             sec[2 if pts else 1].append(screen(name, alt, pts))
+        elif ln.startswith("!photo "):
+            name, alt = (x.strip() for x in ln[7:].split("|", 1))
+            sec[2].append(f'<figure class="wide photo"><img src="../img/{name}.jpg" width="1280" height="800" loading="lazy" alt="{escape(alt, True)}"></figure>\n')
         elif ln.startswith(("!draw ", "!keys ")):
             kind, name = ln.split()
             sec[2].append(f'<figure class="wide" tabindex="0">{(draw.DIAGRAMS[name]() if kind == "!draw" else draw.keymap(name)) if name != "panel" else draw.panel("img/live.png")}</figure>\n')

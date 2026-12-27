@@ -87,7 +87,7 @@ page's cables need no command: each stands for a send (`ROUTES` in rack.js).
 
 Tests: `web/rack/test_link.cjs` (USB) and `test_bt.cjs` (Bluetooth) against recorded replies; over Bluetooth against the
 firmware itself in the simulator, `test_sim.cjs` (every control) and `test_random.cjs SEED ROUNDS` (a restless hand on the page
-and one on the FM-1, then both must agree on everything). `web/rack/build.sh` makes the one-file page to put online.
+and one on the FM-1, then both must agree on everything). The page is online at https://reborn.greencross.art/control/, put there by `site/build.sh`.
 
 ## Over Bluetooth
 

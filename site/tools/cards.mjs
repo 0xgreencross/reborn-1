@@ -2,7 +2,7 @@
 // The pictures that social networks and messengers show for a link:  node tools/cards.mjs   (after build.sh; writes src/social/*.jpg, 1200 x 630)
 // They're made of the site itself: its FM-1 while it plays, its screens and its lettering, so a new firmware only needs a new run.
 import { createServer } from "node:http";
-import { mkdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -72,5 +72,19 @@ await manual("#e3b52f", "#15171a", "TEN<br>STEPS<br>TO A<br>SONG", "The ReBorn-1
 await save("guide");
 await manual("#29251e", "#eee6cf", "EVERY<br>KNOB<br>AND<br>KEY", "The full ReBorn-1 manual", "img/fx.png");
 await save("manual");
+// the control page: its picture for the front page and the manual (img/control.jpg), and its card
+await p.setViewportSize({ width: 1280, height: 800 });
+await p.goto(at + "control/", { waitUntil: "networkidle" });
+await p.addStyleTag({ content: ".say.top { display: none !important; }" });
+await p.waitForTimeout(700);
+writeFileSync(dist + "img/control.jpg", await p.screenshot({ path: `${OUT}../img/control.jpg`, type: "jpeg", quality: 82 }));
+await p.setViewportSize({ width: 1200, height: 630 });
+await page(`<style>
+  body { background: #15171a; color: #eee6cf; }
+  h1 { position: absolute; left: 50px; top: 52px; font: 120px/.9 Black; }
+  p { position: absolute; left: 50px; bottom: 50px; width: 400px; font: 600 40px/1.12 Barlow; }
+  img { position: absolute; left: 560px; top: 60px; width: 960px; height: 600px; border-radius: 12px 0 0 0; box-shadow: 0 0 0 3px #3a3e45; image-rendering: auto; }
+</style><h1>ALL OF<br>IT IN<br>REACH</h1><p>Control your FM-1 from a phone, tablet or computer</p><img src="img/control.jpg">`);
+await save("control");
 await browser.close();
 server.close();

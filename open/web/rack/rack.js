@@ -92,7 +92,7 @@ const jg = (title, ...jacks) => h('div', { class: 'jgroup' }, h('h4', {}, title)
 // the mixer's strips: the four parts (T_MIX) and the returns of the reverb and the delay (T_FX's voices 4 and 5)
 const RETURNS = { REV: 4, DLY: 5 };
 function mixerUnit() {
-  const ch = [['909', '909'], ['808', '808'], ['A', '303 1'], ['B', '303 2'], ['REV', 'REVERB'], ['DLY', 'DELAY']];
+  const ch = [['909', '909'], ['808', '808'], ['A', '303A'], ['B', '303B'], ['REV', 'REVERB'], ['DLY', 'DELAY']];
   const strips = ch.map(([k, n], i) => {
     const part = i < 4, at = name => (part ? [5, i, name] : [4, RETURNS[k], name]);
     const send = (label, name) => (part || (k === 'DLY' && name === 'REV') ? knob(label, rnd() * .4, { sm: 1, cap: '#b9b2a0', hi: '#fff', ptr: '#222', bind: at(part ? name : 'TO REV') }) : h('div', { class: 'knob sm' }));
@@ -185,7 +185,7 @@ function bassUnit(k, num) {
   const pbtn = n => h('div', { class: 'pb' }, h('i', { 'data-led': n }), h('button', { 'aria-label': n, onclick: () => bassBtn(k, n) }), n);
   const front = [h('div', { class: 'panel' }, knobs), h('div', { class: 'darkpart b303' }, h('div', { class: 'lane' }, g), h('div', { class: 'kb303' }, kb, h('div', { class: 'pbtns' }, ['REST', 'DOWN', 'UP', 'ACCENT', 'SLIDE'].map(pbtn))), h('p', { class: 'say' }, 'Tap a step, then a key to set its note.'), patBar(k))];
   const rear = [jg('AUDIO', jack(`${k}.out`, 'OUT', true))];
-  return unit(k, '303 · ' + num, 'COMPUTER CONTROLLED BASS LINE', col, 'silver brushed', front, rear);
+  return unit(k, '303' + k, 'BASS LINE', col, 'silver brushed', front, rear);
 }
 
 function drumUnit(k) {
@@ -203,7 +203,7 @@ function drumUnit(k) {
   const grp = is909 ? ['#f2f0ea', '#f2f0ea', '#f2f0ea', '#f2f0ea'] : ['#d6402e', '#f07a2a', '#f2c23a', '#efe6cc'];
   const keys = h('div', { class: 'stepkeys', 'data-keys': k }, Array.from({ length: 16 }, (_, s) => h('button', { class: 'sk', style: `background:${grp[s >> 2]}`, 'aria-label': 'Step ' + (s + 1), onclick: () => { drumStep(k, S.sel[k], abs(k, s)); refreshGrid(k); } }, h('span', {}, s + 1))));
   const rear = [jg('INDIVIDUAL OUTS', ...kit.slice(0, 6).map(([n]) => jack(`${k}.${n}`, n, true))), jg('\u00a0', ...kit.slice(6).map(([n]) => jack(`${k}.${n}`, n, true))), jg('MIX', jack(`${k}.out`, 'MIX L/R', true), jack(`${k}.kick`, 'BD TRIG', true))];
-  return unit(k, k, 'RHYTHM COMPOSER', col, is909 ? 'grey909 brushed' : 'dark808', h('div', { class: 'panel' }, inst, h('div', { class: 'grid' }, grid), keys, patBar(k)), rear, extra);
+  return unit(k, k, 'DRUM MACHINE', col, is909 ? 'grey909 brushed' : 'dark808', h('div', { class: 'panel' }, inst, h('div', { class: 'grid' }, grid), keys, patBar(k)), rear, extra);
 }
 function selInst(k, i) { S.sel[k] = i; document.querySelectorAll(`#u-${k} .icol`).forEach((c, j) => c.classList.toggle('sel', j === i)); refreshGrid(k); }
 function refreshGrid(k) {
@@ -295,13 +295,13 @@ function fxUnit() {
 
 const NEWER = () => h('span', { class: 'newer' }, 'NEEDS THE NEXT FM-1 UPDATE');   // shown when the FM-1's build has no command for it
 function usbUnit() {
-  const chs = ['MAIN L', 'MAIN R', '303 1', '303 2', '808 L', '808 R', '909 L', '909 R', 'FX L', 'FX R'];
+  const chs = ['MAIN L', 'MAIN R', '303A', '303B', '808 L', '808 R', '909 L', '909 R', 'FX L', 'FX R'];
   return unit('usb', 'USB AUDIO', 'TEN CHANNELS TO YOUR DAW', '#cfd2d7', 'anth', h('div', { class: 'panel usb' }, chs.map((c, i) => h('div', { class: 'ch' }, h('div', { class: 'meter', 'data-meter': 'usb' + i }, h('b')), c))),
     [jg('TO COMPUTER', ...chs.slice(0, 5).map((c, i) => jack('usb.' + i, c, false))), jg('\u00a0', ...chs.slice(5).map((c, i) => jack('usb.' + (i + 5), c, false)))], [h('span', { class: 'usbsay' }), NEWER()]);
 }
 
 // the song: a bar holds a pattern for each part (five places on the wire: a fifth part's is kept as it came), which parts are silent, and how often it plays
-const PARTS = ['909', '808', 'A', 'B'], PART_NAME = ['909', '808', '303 1', '303 2'], NSONG = 192;
+const PARTS = ['909', '808', 'A', 'B'], PART_NAME = ['909', '808', '303A', '303B'], NSONG = 192;
 const patName = p => 'ABCD'[p >> 3] + ((p & 7) + 1);
 function songUnit() {
   const small = (label, text, f) => h('button', { 'aria-label': label, onclick: f }, text);
@@ -482,7 +482,7 @@ function buildPerform() {
   xy.addEventListener('pointerdown', e => { xy.setPointerCapture(e.pointerId); to(e); }); xy.addEventListener('pointermove', e => { if (xy.hasPointerCapture(e.pointerId)) to(e); });
   const mutes = PARTS.map((k, i) => h('button', { class: 'pad mute', 'data-pm': i, 'aria-pressed': 'true', style: `--c:${COL[k]}`, 'aria-label': PART_NAME[i] + ' playing', onclick: e => { if (dev.out) dev.send(RK.MUTE, i, 127, e.currentTarget.getAttribute('aria-pressed') === 'true' ? 1 : 0); else tog(e); } }, PART_NAME[i]));
   $('#perform').append(h('p', { class: 'hint' }, 'Hold a pad for the effect. Tap it twice quickly and it stays; tap once more to stop it. ', NEWER()),
-    h('div', { class: 'pset' }, h('b', {}, 'EFFECTS HIT'), pick('tg', ['ALL', 'DRUMS', 'BASSES', '909', '808', '303 1', '303 2'], 'target', PF.TARGET)),
+    h('div', { class: 'pset' }, h('b', {}, 'EFFECTS HIT'), pick('tg', ['ALL', 'DRUMS', 'BASSES', '909', '808', '303A', '303B'], 'target', PF.TARGET)),
     h('h3', { class: 'ph3' }, 'TIME AND RHYTHM'), h('div', { class: 'pads' }, FX_A.map((n, i) => pad(n, i, i ? 'var(--c909)' : 'var(--cMIX)'))),
     h('div', { class: 'pset' }, h('b', {}, 'REPEAT'), pick('rl', ['1 BAR', '1/2', 'BEAT', '1/8', '1/8T', '1/16', '1/16T', '1/32'], 'len', PF.LEN),
       h('span', { class: 'grp' }, 'PITCH FALL', h('button', { class: 'pstep', 'aria-label': 'Less fall', onclick: () => fall(-1) }, '−'), h('output', { id: 'pfall' }, '0'), h('button', { class: 'pstep', 'aria-label': 'More fall', onclick: () => fall(1) }, '+'))),
@@ -650,6 +650,26 @@ const dev = {
     const g = await this.ask(RK.GET, `${RK.GET}.4.${v}`, 4, v); if (!g) return;
     await this.descs(4, v, g, [1, 2, 3, 4, 5]); this.bind(k => k.bind[0] === 4 && k.bind[1] === v);
   },
+  // An undo, RELOAD or FACTORY RESET on the FM-1 changes many values and tells us none, so while a link is up the rows are
+  // read again, one at a time; the first that differs has all the others read at once.
+  async reread1(key) {
+    const [t, v] = key.split('.').map(Number), row = this.rows[key], at = Date.now(), g = await this.ask(RK.GET, `${RK.GET}.${key}`, t, v);
+    if (!g || this.rows[key] !== row) return false;
+    const off = Object.values(row).filter(p => g[5 + p.i] !== p.val && !this.late.has(p) && (p.touched || 0) < at - 400);     // (not what a hand here just set)
+    if ((t === 4 && (v === 2 || v === 3)) && off.some(p => p.i === 0)) this.changed(t, v, 0, g[5]);          // another effect: its knobs come with it
+    else for (const p of off) this.changed(t, v, p.i, g[5 + p.i]);
+    return off.length > 0;
+  },
+  async keepUp() {
+    const out = this.out;
+    for (let n = 0; this.out === out && out; n++) {
+      await new Promise(r => setTimeout(r, 200));
+      if (this.out !== out) return;
+      if (document.visibilityState !== 'visible' || this.late.size) continue;
+      const keys = Object.keys(this.rows);
+      if (await this.reread1(keys[n % keys.length])) await Promise.all(keys.map(k => this.reread1(k)));
+    }
+  },
   async readPat(k, again) {        // a machine's steps in the pattern it plays
     if (!k) return;
     const own = () => Date.now() - (this.edited[k] || 0) < 400;       // steps on their way there: an answer now would be old
@@ -751,6 +771,7 @@ const dev = {
     document.body.classList.toggle('older', !this.full);
     this.send(RK.SUB, 1 | 2 | 4); if (this.full) this.readSong(); else { S.song = []; drawSong(); }
     cablesLater();
+    this.keepUp();
     return true;
   },
 };

@@ -82,6 +82,9 @@ def main():
                     new.append("- " + p[1])
                     i += 1
                 new.append("")
+            elif m := re.match(r"!photo (\S+) \| (.*)", ln):
+                shutil.copy(SITE / f"src/img/{m[1]}.jpg", IMG / f"{m[1]}.jpg")
+                new += ["", f"![{m[2]}](img/ww/{m[1]}.jpg)", ""]
             elif m := re.match(r"!(draw|keys) (\S+)", ln):
                 new += ["", picture(m[1], m[2]), ""]
             elif m := re.match(r"## (.*?)(?: \{([\w-]+)\})?$", ln):
@@ -108,6 +111,7 @@ def main():
         return "](#" + re.sub(r"s\{(.*)\}", lambda k: f"s{number[k[1]]}", to) + ")"
     text = re.sub(r"\]\(#([\w-]+)\)", link, text)
     text = text.replace("](../play/)", "](https://reborn.greencross.art/play/)")     # (a page of the website, not a file beside this one)
+    text = text.replace("](../control/)", "](https://reborn.greencross.art/control/)")
     text = text.replace("This website wears", "The website wears")
     if left := re.findall(r"^!.{0,30}|\[[A-Z]\d+\]", re.sub(r"^!\[", "", text, flags=re.M), flags=re.M):
         raise SystemExit(f"not turned into Markdown: {left[:5]}")

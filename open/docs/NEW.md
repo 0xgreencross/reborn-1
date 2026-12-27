@@ -52,7 +52,7 @@ The newest version first. Install it with the [web installer](../install/); the
   comes first, and what is left of the save waits until you stop.
 - **A recording over USB stays in time after a save.** It slipped by about 4 ms, and a start right after a save could
   have short holes.
-- The [control page](https://reborn-1-rack.netlify.app) can edit the song, shows the levels and has PERFORM's pads.
+- The [control page](https://reborn.greencross.art/control/) can edit the song, shows the levels and has PERFORM's pads.
 - REVERB TONE and DECAY glide when they are set in one jump, from a computer or a step's lock.
 - **Knobs turn without clicks.** The mixer, the master, the reverb, the delay, the effects and the drums used to click
   when you turned them while something played. Each one now glides.

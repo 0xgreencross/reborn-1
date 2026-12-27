@@ -26,11 +26,12 @@ particular thing, look it up in [Find it fast](#s2).
 13. Mixer and master
 14. Effects
 15. Saving and settings
-16. Play it online
-17. MIDI and USB audio
-18. Troubleshooting
-19. Parameters
-20. Credits
+16. Control it from another screen
+17. Play it online
+18. MIDI and USB audio
+19. Troubleshooting
+20. Parameters
+21. Credits
 
 ---
 
@@ -69,7 +70,8 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | I want to | Do this |
 |---|---|
 | choose a part | Turn ALGORITHM. |
-| make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s16). |
+| make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s17). |
+| control the FM-1 from a bigger screen | Open [the control page](https://reborn.greencross.art/control/). See [Control it from another screen](#s16). |
 | write a beat | Choose the 909 or 808 and press SEQ. A black key chooses a drum, the white keys place it. |
 | take a hit off | Tap its white key again. |
 | add an accent | On STEPS, hold ENV and press the step's white key. |
@@ -1127,7 +1129,48 @@ as the ones the backup page makes.
 
 ---
 
-## 16. Play it online
+## 16. Control it from another screen
+
+[The control page](https://reborn.greencross.art/control/) puts the whole of ReBorn-1 on one large screen: the mixer, both 303s, the 808, the 909, the effects and the song. It follows what you do on the FM-1, and the FM-1 follows the page. The sound comes out of the FM-1.
+
+![The control page on a computer: the mixer with a strip for each part, and the first 303 under it](img/ww/control.jpg)
+
+### Connect it {#control-connect}
+
+Switch the FM-1 on, open [the control page](https://reborn.greencross.art/control/) and press Bluetooth. Choose the name that starts with ReBorn-1. You don't have to pair it first.
+
+| On | Do this |
+|---|---|
+| Computer | Use Chrome or Edge. With a cable, press USB. |
+| Android phone or tablet | Use Chrome or Edge. |
+| iPhone, iPad | Open the page in the app Bluefy. Safari, Chrome and Brave can't use Bluetooth there. |
+
+If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
+
+> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. Tell us how it goes on yours.
+
+Until you connect, the page is a demo: you can look around, but you won't hear anything.
+
+### Knobs, steps and patterns {#control-use}
+
+Drag a knob or a fader up or down. Double-tap a knob for its default. M mutes a part and S solos it.
+
+On the 909 and 808, tap a step to place or remove a hit. On a 303, tap a step and then a key to set its note, and tap the step again to turn it off. STEPS sets the pattern's length. Past 16 steps, SHOW picks which 16 you see.
+
+The page calls patterns 1 to 32 A1 to D8: A1 to A8 are 1 to 8, B1 is 9, C1 is 17 and D1 is 25.
+
+The page doesn't have the inserts, the velocity and conditions of single steps, or SAVE. Those are on the FM-1.
+
+### Song, cables and PERFORM {#control-more}
+
+- SONG: tap a bar, then set each part's pattern, mute parts, or change how often the bar repeats. INSERT, DELETE, ADD BAR and MOVE shape the song. You can also drag a bar to its new place. With a finger, hold it first. PLAY FROM HERE plays the song from that bar.
+- BACK, CABLES: tap an output, then an input, and a cable goes in. That send comes up on the FM-1. Do the same again to pull it out. A kick's BD TRIG into PUMP IN makes that kick pump the mix.
+- PERFORM: hold a pad for its [punch-in](#s12). Tap it twice quickly and it stays, and tap it again to stop it. If the connection drops while you hold a pad, the FM-1 lets go after 3 seconds. The filter pad moves the master's filter sideways and its resonance up and down.
+- USB AUDIO shows the level of each channel while a computer records.
+
+---
+
+## 17. Play it online
 
 [The online version](https://reborn.greencross.art/play/) runs the same firmware in your browser, on a computer, a tablet or a phone. You don't need an FM-1 or a link. The small FM-1 on the front page stays as it is on the real one, and this is the version with room to work.
 
@@ -1151,7 +1194,7 @@ Your pattern stays in that browser, on that device, and it's there when you come
 
 ---
 
-## 17. MIDI and USB audio
+## 18. MIDI and USB audio
 
 ### MIDI notes and clock
 
@@ -1192,31 +1235,7 @@ Bluetooth list in your phone's settings:
 | Mac | Open Audio MIDI Setup, choose Window > Show MIDI Studio, click the Bluetooth button and connect ReBorn-1. |
 | Windows | Pair ReBorn-1 in Settings > Bluetooth, then choose it in an app that supports Bluetooth MIDI. Not every Windows music app does. |
 
-**The rack on a bigger screen.** Open the ReBorn-1 rack page and press Bluetooth. This works in Chrome and Edge
-on a computer or an Android phone or tablet, with nothing to pair first. Safari on the iPhone and iPad can't
-reach Bluetooth devices, and neither can Chrome or Brave there, so you open the page in a browser app that can, such
-as Bluefy.
-
-The page has the mixer, both 303s, the 808, the 909 and the effects, and follows what you do on the FM-1.
-Drag a knob or fader up or down. Double-tap a knob for its default. On a 303, tap a step, then a key to set its
-note; tap the step again to turn the note off. STEPS sets a pattern's length, and past 16 steps SHOW picks which 16
-you see.
-
-- **SONG.** Tap a bar, then set each part's pattern, mute parts, or change how often the bar repeats. INSERT,
-  DELETE, ADD BAR and MOVE shape the song. You can also drag a bar to its new place; with a finger, hold it
-  first. PLAY FROM HERE plays the song from that bar. PATTERN and SONG at the top switch between the two.
-- **BACK · CABLES.** Tap an output, then an input, and a cable goes in: that send comes up on the FM-1. Do the
-  same again to pull it out. You can send the parts to the four effects and bus B, an effect into the effects
-  that run after it, and single drums to the reverb and the delay. A kick's BD TRIG into PUMP IN makes that kick
-  pump the mix. The thin grey lines are always there.
-- **PERFORM.** Hold a pad for its effect; tap it twice quickly and it stays, tap it again to stop it. If the
-  connection drops while you hold a pad, the FM-1 lets go after 3 seconds. The filter pad moves the master
-  filter sideways and its resonance up. FILL, QUANTISE, REC TO SONG, RELOAD and
-  the two scenes with their crossfader are there too.
-- **USB AUDIO** shows the level of each channel while a computer records.
-
-An FM-1 with an older ReBorn-1 plays along with everything but the song, the levels and PERFORM. The page
-marks those NEEDS THE NEXT FM-1 UPDATE.
+To control the FM-1 from a bigger screen, see [Control it from another screen](#s16).
 
 One device can be connected at a time. To connect another, disconnect the first.
 
@@ -1352,7 +1371,7 @@ same cable.
 
 ---
 
-## 18. Troubleshooting
+## 19. Troubleshooting
 
 ### A part makes no sound {#silent}
 - Press HOME. If the part's green lamp is out, it's muted. Press its black key, black keys 1 to 4.
@@ -1431,7 +1450,7 @@ and it checks everything it writes.
 
 ---
 
-## 19. Parameters
+## 20. Parameters
 
 Drum settings go from 0 to 127. DIST chooses the kind of distortion: DIODE, CLIP, SAT, BFZ, PDIST,
 FOLD or CRUSH. PAN goes from L64 through C (the middle) to R63.
@@ -1511,7 +1530,7 @@ one second play in the middle instead.
 
 ---
 
-## 20. Credits
+## 21. Credits
 
 ReBorn-1 is built on **X0X** by Charles Vestal. It is free software under the GNU General Public License, version 3. If you share the firmware,
 you must also share its source code.
