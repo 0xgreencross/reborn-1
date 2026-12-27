@@ -1,6 +1,0 @@
-dist/
-node_modules/
-.netlify/
-# the firmware and its source, for people with a link only: made by private.py
-netlify/lib/private.mjs
-__pycache__/

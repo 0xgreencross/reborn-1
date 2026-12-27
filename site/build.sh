@@ -1,9 +1,0 @@
-#!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-only
-# The ReBorn-1 website into site/dist: the page, and the firmware as WebAssembly (needs Emscripten).
-set -e
-cd "$(dirname "$0")"
-X0X_VERSION="$(sed -n 's/^#define X0X_VERSION "\(.*\)"/\1/p' ../open/firmware/src/app/x0x.h)" sh ../open/web/emu/build.sh
-rm -rf dist && cp -R src dist && cp ../open/build/emu/x0x.wasm dist/
-cp ../open/web/fm1ota.js ../open/web/fm1pkg.js dist/install/
-echo "site: site/dist"
