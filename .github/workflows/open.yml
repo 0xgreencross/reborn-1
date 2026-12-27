@@ -97,7 +97,7 @@ jobs:
           export SCHWUNG303="$PWD/build/refs/schwung-303" TB3PO_REF="$PWD/build/refs/schwung-tb3po/src/dsp/tb3po.c"
           sh tests/run_tests.sh
 
-      - name: Voice bench self-test (it listens to the drums: only where their sounds are)
+      - name: Voice bench self-test, only where the drum sounds are
         if: hashFiles('open/assets/rebirth/drums.rbp') != ''
         run: |
           set -euo pipefail
