@@ -447,12 +447,6 @@ def mmio_check():
     return errors
 
 
-def package(img, ota, exts, product):
-    """exts: the drum samples outside the image, a file for each place in RB_EXT"""
-    return fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, product,
-                           [(at, e) for (at, _), e in zip(gen_rb_samples.RB_EXT, exts)])
-
-
 def main():
     global PRODUCT, VERSION
     ap = argparse.ArgumentParser()
@@ -492,7 +486,9 @@ def main():
         print("  FAIL ", e)
     if errors:
         raise SystemExit("build: checks failed")
-    pkg = package(img, ota, [(GEN / f"x0x_rb_ext{k}.bin").read_bytes() for k in range(len(gen_rb_samples.RB_EXT))], PRODUCT)
+    pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT,
+                          [(at, (GEN / f"x0x_rb_ext{k}.bin").read_bytes())   # the drum samples outside the image
+                           for k, (at, _) in enumerate(gen_rb_samples.RB_EXT)])
     (OUT / name).write_bytes(pkg)
     print(f"app      {OUT / 'x0x.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")

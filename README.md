@@ -8,8 +8,8 @@ USB audio channel, a mixer with effects, and four skins to choose from, each wit
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
-**The drum sounds are not in this repository.** The 808 and the 909 play recordings that are kept apart, so a build from
-here is the whole firmware with silent drums ([why and how](open/assets/rebirth/README.txt)).
+The newest finished firmware is in [builds/](builds/). The 808 and the 909 play ReBirth RB-338's own drum recordings
+([where they come from](open/assets/rebirth/README.txt)).
 
 ReBorn-1 is built on [X0X](https://github.com/charlesvestal/fm1-x0x), a fork of Felucca, and is GPL-3.0-only like
 both. This repository also holds M-VAVE's own [FM1 Open V14](docs/FM1_OPEN_V14.md), which it grew out of. Everything

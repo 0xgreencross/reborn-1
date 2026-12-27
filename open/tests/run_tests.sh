@@ -11,18 +11,8 @@ CC="${CC:-cc}"
 FAIL=0
 OUT=build/host
 mkdir -p "$OUT" build/scenarios
-# without the drum sounds (assets/rebirth/README.txt) the 808 and the 909 are silent: what listens to them can't run
-NEED_DRUMS=" drum-decay drum-pan dsp-hash rbdrums midicc loudness cores scenario-cleanstart scenario-delayeq scenario-getting_started
- scenario-groove scenario-inserts scenario-keysound scenario-panelusb scenario-playsave scenario-punchfx scenario-rackproto
- scenario-resetclean scenario-returns scenario-savetail scenario-sendslots scenario-showcase scenario-solo scenario-solotails
- scenario-stopecho scenario-velocity "
-[ -f assets/rebirth/drums.rbp ] && NEED_DRUMS=" "
 run() {
     name="$1"; shift
-    if echo $NEED_DRUMS | tr ' ' '\n' | grep -qxF -- "$name"; then
-        echo "  skip $name (needs the drum sounds)"
-        return
-    fi
     if "$@" > "$OUT/$name.log" 2>&1; then
         echo "  ok   $name"
     else

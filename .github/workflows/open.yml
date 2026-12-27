@@ -97,8 +97,7 @@ jobs:
           export SCHWUNG303="$PWD/build/refs/schwung-303" TB3PO_REF="$PWD/build/refs/schwung-tb3po/src/dsp/tb3po.c"
           sh tests/run_tests.sh
 
-      - name: Voice bench self-test, only where the drum sounds are
-        if: hashFiles('open/assets/rebirth/drums.rbp') != ''
+      - name: Voice bench self-test
         run: |
           set -euo pipefail
           pip3 install --break-system-packages -q numpy scipy
@@ -136,23 +135,19 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish the firmware into builds/ on this branch
-        # builds are fetched over git; builds/ is
-        # outside this workflow's paths, so the commit does not start another run
+        # builds are fetched over git; builds/ is outside this workflow's paths, so the commit does not start another run
         if: success() && github.event_name == 'push' && startsWith(github.ref_name, 'claude/')
         working-directory: .
         run: |
           set -euo pipefail
           sha=${GITHUB_SHA::7}
           cp open/build/x0x.fwsc /tmp/build.fwsc
-          cp open/build/x0x.bin open/build/loader/ota.bin /tmp/
           git fetch -q origin "${GITHUB_REF_NAME}"
           git checkout -q -B "${GITHUB_REF_NAME}" "origin/${GITHUB_REF_NAME}"
           mkdir -p builds
-          mkdir -p builds/parts/sdk/cpu/wl82/tools/cfg   # what open/tools/put_samples.py needs; the SDK files: Apache-2.0
-          mv /tmp/build.fwsc builds/parts/x0x.fwsc
-          cp /tmp/x0x.bin /tmp/ota.bin builds/parts/
-          for t in uboot.boot cfg_tool.bin cfg/eq_cfg_hw.bin; do cp "$AC79_SDK/cpu/wl82/tools/$t" "builds/parts/sdk/cpu/wl82/tools/$t"; done
-          (cd builds && find parts -type f | sort | xargs sha256sum > SHA256SUMS && printf 'Built by CI from %s\n' "$GITHUB_SHA" > SOURCE)
+          rm -rf builds/parts builds/*.fwsc
+          cp /tmp/build.fwsc "builds/reborn-1-$sha.fwsc"
+          (cd builds && sha256sum *.fwsc > SHA256SUMS && printf 'Built by CI from %s\n' "$GITHUB_SHA" > SOURCE)
           git add -A builds
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "builds: ReBorn-1 firmware (silent drums) from $sha"
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "builds: ReBorn-1 firmware from $sha"
           for i in 1 2 3; do git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; git pull -q --rebase origin "${GITHUB_REF_NAME}"; done
