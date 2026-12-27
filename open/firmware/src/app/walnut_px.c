@@ -512,18 +512,15 @@ static void r_digit(float x, float y, float w, float h, char ch, uint16_t col, u
             r_seg(b, 4, col);
         return;
     }
-    if (ch == '0') {                                                  /* its two halves: no bar across, no seams */
-        const float o = t * 0.8f;
-        const float a[] = {o, 0, w / 2, 0, w / 2, t, t + 1, t, t, t + 1, t, h - t - 1, t + 1, h - t, w / 2, h - t, w / 2, h, o, h, 0, h - o, 0, o};
-        float b[24];
-        for (k = 0; k < 12; k++) {
-            b[2 * k] = w - a[2 * k];
-            b[2 * k + 1] = a[2 * k + 1];
-        }
-        r_seg(a, 12, col);
-        r_seg(b, 12, col);
-        r_seg((const float[]){w / 2 - 1, 0, w / 2 + 1, 0, w / 2 + 1, t, w / 2 - 1, t}, 4, col);
-        r_seg((const float[]){w / 2 - 1, h - t, w / 2 + 1, h - t, w / 2 + 1, h, w / 2 - 1, h}, 4, col);
+    if (ch == '0') {                                                  /* cut like the others, each side in one piece: no waist */
+        const float a[] = {u, 0, w - u, 0, w - t - u, t, t + u, t};
+        const float d[] = {t + u, h - t, w - t - u, h - t, w - u, h, u, h};
+        const float l[] = {0, u, t, t + u, t, h - t - u, 0, h - u};
+        const float r[] = {w, u, w, h - u, w - t, h - t - u, w - t, t + u};
+        r_seg(a, 4, col);
+        r_seg(d, 4, col);
+        r_seg(l, 4, col);
+        r_seg(r, 4, col);
         return;
     }
     on = ch >= '1' && ch <= '9' ? SEG[ch - '0'] : 0;

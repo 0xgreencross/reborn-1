@@ -4,7 +4,7 @@
 
 Every glyph is a test "is this point inside" over a cell 1 high; it is sampled 6 x 6 per pixel at each cap height in SIZES
 and kept as 2-bit coverage, rows packed from the left, 4 pixels a byte. Narrower and bigger letters are made from these
-on the FM-1 (app/walnut.c). The 0 is one open ring; the 8 is two rings, the upper one smaller.
+on the FM-1 (app/walnut.c). The 0 is one open ring cut by a slanting gap, so it is no O; the 8 is two rings, the upper one smaller.
 usage: walnut_font.py OUT.h
 """
 import sys
@@ -76,7 +76,7 @@ GL = {
     'Y': (.76, lambda x, y: dg(x, y, .13, 0, .38, .6, .26) or dg(x, y, .63, 0, .38, .6, .26)
           or box(x, y, .28, .5, .48, 1)),
     'Z': (.64, lambda x, y: y < .19 or y > .81 or dg(x, y, .5, 0, .14, 1, .28)),
-    '0': (.64, lambda x, y: ring(x, y, 0, 0, .64, 1, .3)),
+    '0': (.64, lambda x, y: ring(x, y, 0, 0, .64, 1, .32) and not dg(x, y, .6, 0, .04, 1, .15)),
     '1': (.5, lambda x, y: box(x, y, .24, 0, .45, 1) or (.06 < y < .36 and x < .3 and abs(y + .62 * x - .28) < .1)),
     '2': (.62, lambda x, y: ((ring(x, y, 0, 0, .62, .62, .3) and (y < .24 or x > .36)) and not (x < .36 and y > .3)
                              and y < .42) or dg(x, y, .49, .4, .15, .86, .27) or y > .81),

@@ -7,8 +7,8 @@ cell 6 x 12) for body text. Styles are derived from the drawing:
   rack     as drawn: square corners, 1-pixel strokes
   led      every outer corner chamfered (the look of the LED readouts)
   console  heavy: round letters' corners cut, strokes doubled to the right (16-bit console style), one pixel wider
-The zero is open with its corners cut: a slash or a dot inside it closes up at these sizes and reads as an 8, and the cut
-corners tell it from the square O.
+The zero is open and as square as the other figures: a slash or a dot inside it closes up at these sizes and reads as an 8,
+and cut corners make it a stranger among them. The website's big one (XBLACK) has a slanting gap: without it, it is the O.
 Bigger sizes are integer enlargements. Writes BDF files that tools/gen_font.py reads.
 Lower case is drawn as small capitals for now (the UI is set in capitals).
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 # '#' lit, '.' off. MEDIUM: 9 cap rows, then optional descender rows. CUT: which corners the led style cuts.
 MEDIUM = {
-    '0': ".###. #...# #...# #...# #...# #...# #...# #...# .###.",
+    '0': "##### #...# #...# #...# #...# #...# #...# #...# #####",
     '1': "..#.. .##.. #.#.. ..#.. ..#.. ..#.. ..#.. ..#.. #####",
     '2': "##### ....# ....# ....# ##### #.... #.... #.... #####",
     '3': "##### ....# ....# ....# .#### ....# ....# ....# #####",
@@ -89,7 +89,7 @@ MEDIUM = {
 }
 
 SMALL = {
-    '0': ".##. #..# #..# #..# #..# #..# .##.",
+    '0': "#### #..# #..# #..# #..# #..# ####",
     '1': ".#.. ##.. .#.. .#.. .#.. .#.. ###.",
     '2': "#### ...# ...# #### #... #... ####",
     '3': "#### ...# ...# .### ...# ...# ####",
@@ -163,7 +163,7 @@ SMALL = {
 
 # TALL: 4 x 10 capitals, extra condensed (cell 5 x 12)
 TALL = {
-    '0': ".##. #..# #..# #..# #..# #..# #..# #..# #..# .##.",
+    '0': "#### #..# #..# #..# #..# #..# #..# #..# #..# ####",
     '1': ".#.. ##.. .#.. .#.. .#.. .#.. .#.. .#.. .#.. ###.",
     '2': "#### ...# ...# ...# #### #... #... #... #... ####",
     '3': "#### ...# ...# ...# .### ...# ...# ...# ...# ####",
@@ -328,7 +328,7 @@ XBLACK = {
     'X': "###..###x4 .######.x2 ..####..x4 .######.x2 ###..###x4",
     'Y': "###..###x6 .######.x2 ..####..x8",
     'Z': "########x3 .....###x2 ....####x1 ...####.x2 ..####..x2 .####...x2 ####....x1 ########x3",
-    '0': "..####..x1 .######.x2 ###..###x10 .######.x2 ..####..x1",
+    '0': "#####..#x2 ####..##x1 ###..###x10 ##..####x1 #..#####x2",
     '1': "..####..x1 .#####..x2 ..####..x10 ########x3",
     '2': "########x3 .....###x4 ########x3 ###.....x3 ########x3",
     '3': "########x3 .....###x4 .#######x3 .....###x3 ########x3",

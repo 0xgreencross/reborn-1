@@ -5,6 +5,8 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **A new zero in WALNUT & WIRE.** On the LED displays it is now cut from bars like the other digits, and still has no bar
+  across the middle, so you can't take it for an 8. In the lettering a slanting gap cuts it, so you can't take it for an O.
 - **Four skins.** WALNUT & WIRE has company: **LEVEL ONE**, a platform game in sixteen colours, dark or light; **SECOND
   SUMMER**, one big smiley; and **SIXTEEN TEETH**, grins, teeth and eyes. Each has its own start-up screen, and they all
   work with the same keys. Hold GLO: black keys 1 to 4 choose the skin, the white keys its colour, black key 5 turns LEVEL
