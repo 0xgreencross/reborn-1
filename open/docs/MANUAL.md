@@ -1021,7 +1021,14 @@ Use the Back up page, one of the downloads on your install page. Open it in Chro
 - **To restore**, stop ReBorn-1, choose the file and press Restore. The FM-1 asks first: SEL is yes.
 
 The file holds the whole project.
+
 ### Choose a skin {#skins}
+
+![LEVEL ONE: four little creatures run through a green platform level, one for each part](img/ww/skin-lv.png)
+
+![SECOND SUMMER: a big yellow smiley whose teeth are the steps](img/ww/skin-sm.png)
+
+![SIXTEEN TEETH: four grins with sixteen teeth each, and a pair of eyes above them](img/ww/skin-gr.png)
 
 The FM-1 has four looks. The knobs, keys and pages are the same in all of them, and so is the sound. Each has its own start-up picture.
 
@@ -1033,6 +1040,7 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 | SIXTEEN TEETH | Four grins, and eyes for knobs. |
 
 Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Press SAVE to keep it, or let autosave do it. SKIN, the last line in SETUP, chooses too.
+
 ### The settings {#settings-list}
 
 ![SETUP: one setting between the ones before and after it, its value in red digits](img/ww/global.png)
@@ -1063,6 +1071,7 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 | ABOUT | The version, and how full the memory is. |
 | BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
 | BLUETOOTH | ON or OFF, and whether something is connected. |
+| SKIN | How the screens look. [More](#skins). |
 
 ### More about saving {#more-saving}
 

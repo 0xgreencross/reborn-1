@@ -779,7 +779,11 @@ Use the Back up page, one of the downloads on your install page. Open it in Chro
 - **To restore**, stop ReBorn-1, choose the file and press Restore. The FM-1 asks first: [SEL] is yes.
 
 The file holds the whole project.
+
 ## Choose a skin {skins}
+!screen skin-lv | LEVEL ONE: four little creatures run through a green platform level, one for each part
+!screen skin-sm | SECOND SUMMER: a big yellow smiley whose teeth are the steps
+!screen skin-gr | SIXTEEN TEETH: four grins with sixteen teeth each, and a pair of eyes above them
 The FM-1 has four looks. The knobs, keys and pages are the same in all of them, and so is the sound. Each has its own start-up picture.
 
 | Skin | What it is |
@@ -790,6 +794,7 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 | SIXTEEN TEETH | Four grins, and eyes for knobs. |
 
 Hold [GLO]. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of [GLO] and you are back where you were. Press [SAVE] to keep it, or let autosave do it. SKIN, the last line in SETUP, chooses too.
+
 ## The settings {settings-list}
 !screen global | SETUP: one setting between the ones before and after it, its value in red digits
 Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that do something, such as SAVE PROJECT, press a key on the right half, [W9] to [W16].
@@ -818,6 +823,7 @@ Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that 
 | ABOUT | The version, and how full the memory is. |
 | BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
 | BLUETOOTH | ON or OFF, and whether something is connected. |
+| SKIN | How the screens look. [More](#skins). |
 
 # MIDI, Bluetooth and USB audio | midi | plug
 Everything goes over one USB cable: MIDI in both directions, and ten channels of audio.

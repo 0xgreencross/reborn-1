@@ -31,6 +31,9 @@
     "blank": true,
     "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; tap PLAY; wait 1500; tap SAVE; wait 100"
   },
+  "skin-lv": "press GLO; wait 400; keys b2; wait 100; release GLO; tap PLAY; wait 1400",
+  "skin-sm": "press GLO; wait 400; keys b3; wait 100; release GLO; tap PLAY; wait 1400",
+  "skin-gr": "press GLO; wait 400; keys b4; wait 100; release GLO; tap PLAY; wait 1400",
   "live": "READ; tap PLAY; wait 1400",
   "live-many": {
     "blank": true,

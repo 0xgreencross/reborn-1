@@ -8,7 +8,7 @@ The newest version first. Install it with the [web installer](../install/); the
 - **Four skins.** WALNUT & WIRE has company: **LEVEL ONE**, a platform game in sixteen colours, dark or light; **SECOND
   SUMMER**, one big smiley; and **SIXTEEN TEETH**, grins, teeth and eyes. Each has its own start-up screen, and they all
   work with the same keys. Hold GLO: black keys 1 to 4 choose the skin, the white keys its colour, black key 5 turns LEVEL
-  ONE light or dark. SETUP's last two lines do the same. The choice is saved with your project.
+  ONE light or dark. SETUP's SKIN and COLOUR do the same. The choice is saved with your project.
 - **Fixed:** a knob turned while recording could, very rarely, be recorded as something else when its lane had just been cleared.
 - **A completely new look: WALNUT & WIRE.** Four machines in a wooden rack, each with its own front, big pictures and big
   letters, and LED digits you can read from a distance. It replaces the interface you know and the five others.

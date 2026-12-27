@@ -72,7 +72,7 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Twelve moves to remember | moves | plain
+# Thirteen moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
@@ -87,6 +87,7 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Change one step | its white key, on STEPS | turn the knobs. [More](full.html#conditions) |
 | Play an effect from any screen | [FX] | press any key |
 | Look at a screen and come back | its button | let go when you've seen it |
+| Choose one of four skins | [GLO] | press one of the first four black keys. [More](full.html#skins) |
 | Ask what a button does | the button, for a moment | read the card. [More](full.html#help) |
 
 # Plug it in | plug | plain
