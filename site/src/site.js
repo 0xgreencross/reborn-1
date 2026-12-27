@@ -5,6 +5,7 @@ import { drawPlayable } from "./deck.js";
 import { PADS } from "./pads.js";
 import { screenOn } from "./screen.js";
 import { groove } from "./demo-data.js";
+import { live, loadStill, onSkin, put, SKINS, silent, skinChooser, startSkins, worn } from "./skins/skins.js";
 
 const $ = (id) => document.getElementById(id);
 const all = (q) => [...document.querySelectorAll(q)];
@@ -40,11 +41,7 @@ function decode(fb) {                          // RGB565, big-endian, as the dis
   smallCtx.putImageData(pixels, 0, 0);
 }
 const screens = new Map(all("canvas[data-still]").map((c) => [c, screenOn(c)]));
-for (const [c, put] of screens) {
-  const im = new Image();
-  im.onload = () => { if (!c.dataset.live) put(im); };
-  im.src = c.dataset.still;
-}
+function stills() { for (const [c, show] of screens) loadStill(c.dataset.still, (im) => { if (!c.dataset.live) show(im); }); }
 
 // ------------------------------------------------------------ the firmware: silent on the page until someone presses play
 let bytes = null, quiet = null, node = null, ac = null, gain = null, scene = null, ready = false, btn = 0, keys = 0, volume = .82, touched = false;
@@ -77,21 +74,23 @@ wasm.then(async (b) => {
   const fm = await FM1.load(b.slice(0));
   if (scene) return;
   fm.boot(store);
+  fm.wear(worn());
   if (still) fm.script(["tap PLAY", "wait 900"]);
   quiet = { fm, t0: performance.now(), last: performance.now(), splash: !still, blits: -1 };
   if (still) paint(); else requestAnimationFrame(tick);
 }).catch((e) => console.error(e));
 function paint() {
   const { fm } = quiet, l = fm.lights();
+  live({ around: fm.around() }, false);
   if (fm.blits !== quiet.blits) { quiet.blits = fm.blits; decode(fm.frame()); device.show(small); }
   device.lights(l.b, l.k, l.d);
 }
 function tick(now) {
   if (scene) { quiet = null; return; }
   const q = quiet;
-  if (heroSeen) {
+  if (heroSeen || worn() & 3) {                // (the pixel skins draw the groove all the way down the page)
     if (q.splash) {                            // the boot splash, then the groove
-      if (!q.fm.x.web_splash(Math.round(now - q.t0))) { q.splash = false; q.fm.script(["tap PLAY"]); }
+      if (!q.fm.x.web_splash(Math.max(0, Math.round(now - q.t0)))) { q.splash = false; if (q.fm.x.web_step(0) === 255) q.fm.script(["tap PLAY"]); }
       decode(q.fm.frame());
       device.show(small);
     } else {
@@ -138,7 +137,7 @@ async function play(id, script = SCENES[id].script) {
     ac.resume();
     await ac.loading;
     if (me !== turnId) return;
-    node.port.postMessage({ t: "scene", id: me, store, script });
+    node.port.postMessage({ t: "scene", id: me, store, script, skin: worn() });
     ready = true;
     if (btn) send({ t: "btn", v: btn });
     if (keys) send({ t: "key", v: keys });
@@ -152,10 +151,14 @@ function stop() {
   turnId++;
   if (ac) ac.suspend();
   scene = "off";
+  silent();
   marks();
 }
 function heard(m) {
   if (scene === "off") return;
+  live(m, true);
+  if (m.skin !== undefined && m.skin !== worn() && m.skin !== asking) put(m.skin, { said: false });   // chosen on the FM-1 itself
+  if (m.skin === asking) asking = -1;
   if (m.fb) {
     decode(m.fb);
     device.show(small);
@@ -211,10 +214,12 @@ for (const [ch, name, id, color, part] of LANES) {
     const r = devicePixelRatio, w = c.clientWidth, h = c.clientHeight, x = c.getContext("2d"), p = peaks[id], n = p.length / 2;
     c.width = w * r; c.height = h * r;
     x.scale(r, r);
-    x.fillStyle = "#262b31";
+    const skin = SKINS[worn() & 3][1];
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = getComputedStyle(daw).getPropertyValue("--grid") || "#262b31";
     const lines = bars > 4 ? bars : bars * 4;               // the bars, and their beats while there is room
     for (let b = 1; b < lines; b++) x.fillRect(Math.round(w * b / lines), 0, bars <= 4 && b % 4 ? 1 : 2, h);
-    x.fillStyle = color;
+    x.fillStyle = skin.lane ? skin.lane(draws.indexOf(draw), x, h) : color;
     for (let i = 0; i < w; i++) {
       let lo = 0, hi = 0;
       for (let k = Math.floor(i / w * n); k <= Math.min(n - 1, Math.floor((i + 1) / w * n)); k++) { lo = Math.min(lo, p[2 * k]); hi = Math.max(hi, p[2 * k + 1]); }
@@ -258,6 +263,24 @@ PADS.forEach(([name, key, color]) => {
   $("pads").append(b);
 });
 
+// ------------------------------------------------------------ the four skins: the page and its FM-1 wear the same one
+let asking = -1;                               // sent to the FM-1, not there yet
+onSkin(() => { stills(); requestAnimationFrame(() => draws.forEach((d) => d())); });
+startSkins({ told(iface) {
+  asking = iface;
+  if (scene && scene !== "off") send({ t: "skin", v: iface });
+  else if (quiet) {                            // it starts again, with that skin's own splash
+    const other = (quiet.fm.skin & 3) !== (iface & 3);
+    quiet.fm.wear(iface);
+    if (other && !still) { quiet.splash = true; quiet.t0 = performance.now() + 420; }
+    else paint();
+  }
+} });
+skinChooser($("skins"));
+skinChooser($("pick"), { small: true });
+skinChooser($("dress"), { small: true });
+new IntersectionObserver(([e]) => { $("dress").classList.toggle("away", e.isIntersecting || e.boundingClientRect.top > 0); }).observe($("skins"));
+
 $("inserts").innerHTML = ("CLIP,FAT,CH COMP,FET,OPTO,VARI-MU,VCA,TRANS,LISTEN,CH EQ,TUBE EQ,TAPE,CONSOLE,RAT,SCREAM,MUFF,CRUSH,OTT,DEVIL,DECAP,TRASH,PUMP,PUNCH,SATURN," +
   "ONEKNOB,CHORUS,FLANGE,PHASER,AUTOFILT,SP12,BITS,TREMOLO").split(",").map((n) => `<span>${n}</span>`).join(" ");
 
@@ -279,7 +302,21 @@ $("signup").addEventListener("submit", async (e) => {
     if (r.status === 400) $("signed").textContent = "That doesn't look like an email address. Check it and press Join the beta again.";
     else if (r.status === 429) $("signed").textContent = "Too many tries from here. Wait a minute and press Join the beta again.";
     else if (!r.ok) throw new Error();
-    else { f.reset(); $("signed").textContent = `You're on the list. Your install link will come to ${v.email}.`; }
+    else {
+      const { link } = await r.json();
+      if (!link) throw new Error();
+      const url = new URL(link, location.href).href, here = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
+      $("mine").href = url;
+      $("mine").hidden = !here;
+      $("where").textContent = (here ? "Copy it if you want to install later." : "Installing needs Chrome or Edge on a computer. Copy the link and open it there.") + " We don't email it, so keep it somewhere safe.";
+      $("keep").onclick = async () => {
+        try { await navigator.clipboard.writeText(url); $("keep").firstElementChild.textContent = "Copied"; } catch { $("where").textContent = `Copy this address: ${url}`; }
+      };
+      f.hidden = true;
+      $("yours").hidden = false;
+      $("yours").focus();
+    }
   } catch { $("signed").textContent = "That didn't go through. Check your connection and press Join the beta again."; }
   b.disabled = false;
 });
+$("signup").querySelector("button").disabled = false;     // off until now: the browser would send the form itself

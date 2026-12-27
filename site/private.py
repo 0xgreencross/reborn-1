@@ -4,7 +4,7 @@
 
   python3 site/private.py ReBorn-1-beta-3.zip
 
-They stay out of dist/, so nobody gets them without a link. Not in git: the repository has the firmware in builds/."""
+They stay out of dist/, so nobody gets them without a link. Not in git."""
 import base64
 import hashlib
 import json

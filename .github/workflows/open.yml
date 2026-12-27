@@ -122,20 +122,21 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "builds: report from ${GITHUB_SHA::7}" || exit 0
           for i in 1 2 3; do git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; git pull -q --rebase origin "${GITHUB_REF_NAME}"; done
 
-      - name: Upload firmware
+      - name: Upload symbols and test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: groovebox-open-${{ github.sha }}
           path: |
-            open/build/*.fwsc
-            open/build/x0x.bin
             open/build/x0x.syms
             open/build/host/*.log
           if-no-files-found: warn
 
       - name: Publish the firmware into builds/ on this branch
-        # builds are fetched over git; builds/ is outside this workflow's paths, so the commit does not start another run
+        # Finished firmware is handed out by the website (README.md), so here it is encrypted to builds/firmware.crt:
+        #   openssl cms -decrypt -binary -inform DER -inkey KEY -in builds/reborn-1-SHA.fwsc.cms -out reborn-1-SHA.fwsc
+        # The key and the script that uses it are in the project's private repository. Anyone can build their own: open/BUILDING.md
+        # Builds are fetched over git; builds/ is outside this workflow's paths, so the commit does not start another run
         if: success() && github.event_name == 'push' && startsWith(github.ref_name, 'claude/')
         working-directory: .
         run: |
@@ -145,9 +146,10 @@ jobs:
           git fetch -q origin "${GITHUB_REF_NAME}"
           git checkout -q -B "${GITHUB_REF_NAME}" "origin/${GITHUB_REF_NAME}"
           mkdir -p builds
-          rm -rf builds/parts builds/*.fwsc
-          cp /tmp/build.fwsc "builds/reborn-1-$sha.fwsc"
-          (cd builds && sha256sum *.fwsc > SHA256SUMS && printf 'Built by CI from %s\n' "$GITHUB_SHA" > SOURCE)
+          rm -rf builds/parts builds/*.fwsc builds/*.fwsc.cms
+          openssl cms -encrypt -binary -aes256 -outform DER -in /tmp/build.fwsc -out "builds/reborn-1-$sha.fwsc.cms" builds/firmware.crt
+          (cd /tmp && cp build.fwsc "reborn-1-$sha.fwsc" && sha256sum "reborn-1-$sha.fwsc") > builds/SHA256SUMS
+          (cd builds && printf 'Built by CI from %s\n' "$GITHUB_SHA" > SOURCE)
           git add -A builds
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "builds: ReBorn-1 firmware from $sha"
           for i in 1 2 3; do git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; git pull -q --rebase origin "${GITHUB_REF_NAME}"; done

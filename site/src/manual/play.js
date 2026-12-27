@@ -3,6 +3,7 @@
 import { openAudio } from "../audio.js";
 import { drawPlayable } from "../deck.js";
 import { FM1, Guide, presses } from "./steps.js";
+import { live as follow, pageSkins, put, worn } from "../skins/page.js";
 
 const $ = (id) => document.getElementById(id);
 const steps = [...document.querySelectorAll(".step")];
@@ -50,13 +51,17 @@ function yours() {                              // someone plays it: a running d
   if (showing < 0) dock("Your FM-1");
 }
 
+let first = null, asking = -1;                  // the silent one; and the skin sent to the playing one, until it wears it
+function look() { first.wear(worn()); first.run(60); draw(first.frame()); }
+pageSkins((iface) => { asking = iface; if (ready) send({ t: "skin", v: iface }); else if (first && !live) look(); });
 const wasm = fetch("../x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); });
 wasm.then(async (b) => {                        // silent until someone presses something
   const fm = await FM1.load(b.slice(0));
   if (live) return;
   fm.boot({});
   fm.run(300);
-  draw(fm.frame());
+  first = fm;
+  look();
   const l = fm.lights();
   device.lights(l.b, l.k, l.d);
 }).catch((e) => console.error(e));
@@ -92,7 +97,7 @@ async function start(before) {                  // from an empty project, with t
     await ac.loading;
     if (me !== turn) return false;
     const up = new Promise((ok) => { waiting = ok; });
-    node.port.postMessage({ t: "scene", id: me, store: {}, script: [], before });
+    node.port.postMessage({ t: "scene", id: me, store: {}, script: [], before, skin: worn() });
     await up;
     if (me !== turn) return false;
     ready = true;
@@ -109,6 +114,9 @@ async function start(before) {                  // from an empty project, with t
 function heard(m) {
   if (m.ready) { if (m.ready === turn) waiting(); return; }
   if (!ready) return;                           // still the one before
+  follow(m, true);
+  if (m.skin !== worn() && m.skin !== asking) put(m.skin, { said: false });
+  if (m.skin === asking) asking = -1;
   if (m.fb) draw(m.fb);
   device.lights(m.b, m.k, m.d);
 }

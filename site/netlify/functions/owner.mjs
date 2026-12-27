@@ -9,7 +9,7 @@ export default async (req, context) => {
   const email = address(b?.email);
   if (!email) return answer(400, { error: "email" });
   if (b.do === "invite") {
-    const key = await invite(st, email);
+    const key = await invite(st, email, true);
     return key ? answer(200, { link: `${new URL(req.url).origin}/install/#${key}` }) : answer(404, { error: "not signed up" });
   }
   if (b.do === "revoke" || b.do === "forget") {

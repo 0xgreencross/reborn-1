@@ -86,6 +86,16 @@ export class FM1 {
 
   get blits() { return this.x.web_blits(); }
   frame() { return new Uint16Array(this.x.memory.buffer, this.x.web_fb(), 240 * 240).slice(); }
+  // what a page draws around the FM-1: where each part is (255: stopped), how loud it was since the last time, which sound, their 16 steps
+  around() {
+    const x = this.x, m = x.memory.buffer, s = [0, 1, 2, 3].map((p) => x.web_step(p)), pk = new Float32Array(m, x.web_peaks(), 20);
+    const v = [6, 4, 2, 3].map((c) => Math.max(-pk[c * 2], pk[c * 2 + 1])), rows = new Uint8Array(256);
+    x.web_peaks_clear();
+    for (let p = 0; p < 4; p++) rows.set(new Uint8Array(m, x.web_row(p, s[p] === 255 ? 0 : s[p] & 48), 64), p * 64);
+    return { s, v, on: x.web_parts_on(), rows };
+  }
+  get skin() { return this.x.web_skin(); }
+  wear(iface) { this.x.web_set_skin(iface); }
   lights() { return { b: this.x.web_lit_buttons() >>> 0, k: this.x.web_lit_keys() >>> 0, d: this.x.web_dim_keys() >>> 0 }; }
 }
 
@@ -99,6 +109,7 @@ export class Player {
       const fm = await FM1.load(this.wasm);
       if (this.id !== m.id) return;                 // another scene was asked for meanwhile
       fm.boot(m.store);
+      if (m.skin !== undefined) fm.wear(m.skin);
       fm.script(m.script);
       this.sent = -1;
       this.frames = 0;
@@ -107,6 +118,7 @@ export class Player {
     else if (m.t === "btn") this.fm.buttons(m.v);
     else if (m.t === "key") this.fm.keybed(m.v);
     else if (m.t === "enc") this.fm.turn(m.r, m.n);
+    else if (m.t === "skin") this.fm.wear(m.v);
     else if (m.t === "script") this.fm.script(m.script);
   }
   // n frames into l and r; about 30 times a second the screen (if it changed) and the lights go to the page
@@ -123,7 +135,7 @@ export class Player {
     }
     if (now - this.last < 1 / 31 && now >= this.last) return;
     this.last = now;
-    const m = { ...fm.lights(), at: this.frames / 44100 }, b = fm.blits;
+    const m = { ...fm.lights(), at: this.frames / 44100, skin: fm.skin, around: fm.around() }, b = fm.blits;
     if (b !== this.sent) { this.sent = b; m.fb = fm.frame(); }
     this.say(m);
   }

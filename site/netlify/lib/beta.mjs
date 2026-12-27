@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Who signed up, and who has an install link.
-//   people/<sha256 of the address>   { email, os, at, invite?, invitedAt? }
+//   people/<sha256 of the address>   { email, os, at, invitedAt? }
 //   invites/<sha256 of the key>      { person }
 // The key itself is only in the link: the store can't give anyone's link away.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -31,21 +31,36 @@ export async function people(st) {
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-// a new key for someone who signed up; the one they had stops working. null: they haven't signed up
-export async function invite(st, email) {
+// a new key for someone who signed up. null: they haven't
+// The ones they had keep working, because anyone can type someone else's address into the form: `only` takes them back
+export async function invite(st, email, only = false) {
   const id = `people/${sha(email)}`, p = await st.get(id, { type: "json" });
   if (!p) return null;
-  const key = randomBytes(24).toString("base64url"), hash = sha(key);
-  await st.setJSON(`invites/${hash}`, { person: id });
-  await st.setJSON(id, { ...p, invite: hash, invitedAt: new Date().toISOString() });
-  if (p.invite) await st.delete(`invites/${p.invite}`);
+  if (only) await takeBack(st, id);
+  const key = randomBytes(24).toString("base64url");
+  await st.setJSON(`invites/${sha(key)}`, { person: id });
+  await st.setJSON(id, { ...p, invitedAt: new Date().toISOString() });
   return key;
+}
+
+async function takeBack(st, id) {
+  const { blobs } = await st.list({ prefix: "invites/" });
+  await Promise.all(blobs.map(async (b) => { if ((await st.get(b.key, { type: "json" }))?.person === id) await st.delete(b.key); }));
+}
+
+// "Delete my email", by whoever has the link: the address goes, and this link with it. Other links stay, as above
+export async function forgetMe(st, key) {
+  if (!(await mayInstall(st, key))) return false;
+  const at = `invites/${sha(key)}`, { person } = await st.get(at, { type: "json" });
+  await st.delete(person);
+  await st.delete(at);
+  return true;
 }
 
 export async function revoke(st, email, forget) {
   const id = `people/${sha(email)}`, p = await st.get(id, { type: "json" });
   if (!p) return false;
-  if (p.invite) await st.delete(`invites/${p.invite}`);
+  await takeBack(st, id);
   if (forget) await st.delete(id);
   else await st.setJSON(id, { email: p.email, os: p.os, at: p.at });
   return true;

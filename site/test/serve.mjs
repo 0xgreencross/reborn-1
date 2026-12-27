@@ -17,7 +17,7 @@ export async function serve(port = 0, ownerKey = "an owner key for tests only") 
   process.env.NETLIFY_BLOBS_CONTEXT = Buffer.from(JSON.stringify({ edgeURL, uncachedEdgeURL: edgeURL, siteID: "test", token: "test" })).toString("base64");
   globalThis.Netlify = { env: { get: (k) => (k === "BETA_OWNER_KEY" ? ownerKey : process.env[k]) } };
   const routes = {};
-  for (const f of ["signup", "download", "owner"]) {
+  for (const f of ["signup", "download", "owner", "forget"]) {
     const m = await import(pathToFileURL(join(SITE, "netlify/functions", f + ".mjs")));
     routes[m.config.path] = m;
   }

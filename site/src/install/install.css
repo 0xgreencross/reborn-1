@@ -49,3 +49,6 @@
   .stock .small { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .keys i.now::before { animation: none; } }
+#forget { background: none; border: 0; padding: 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+[data-skin] #forget { background: none; box-shadow: none; }
+#forget:disabled { opacity: .5; }

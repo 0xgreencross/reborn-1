@@ -13,8 +13,11 @@ const post = async (path, v, headers = {}) => {
 const owner = (v, key = s.ownerKey) => post("/api/owner", v, { authorization: `Bearer ${key}` });
 const get = (key, file = "firmware") => post("/api/download", { key, file });
 
-ok((await post("/api/signup", { email: " Ann@Example.com ", os: "mac" })).status === 200, "signs up");
-ok((await post("/api/signup", { email: "ann@example.com", os: "linux" })).status === 200, "again: the same answer");
+const first = await post("/api/signup", { email: " Ann@Example.com ", os: "mac" }), again = await post("/api/signup", { email: "ann@example.com", os: "linux" });
+const own = [first, again].map((v) => v.json.link?.split("#")[1]);
+ok(first.status === 200 && /^\/install\/#[\w-]{32}$/.test(first.json.link), "signs up, and gets a link");
+ok(again.status === 200 && Object.keys(again.json).join() === "link" && own[0] !== own[1], "again: the same answer, with another link");
+ok((await get(own[0])).status === 200 && (await get(own[1])).status === 200, "both links open the firmware");
 for (const [v, what] of [[{ email: "nope", os: "mac" }, "no address"], [{ email: "a@b.co", os: "amiga" }, "another system"], ["{", "broken JSON"],
   [{ email: "a".repeat(3000) + "@b.co", os: "mac" }, "too long"], [{ email: "a@b.co\nBcc: x@y.z", os: "mac" }, "a line break"], ["null", "null"]])
   ok((await post("/api/signup", v)).status === 400, `refused: ${what}`);
@@ -26,6 +29,7 @@ ok((await owner({ do: "invite", email: "bob@example.com" })).status === 404, "no
 
 ok((await get(undefined)).status === 403 && (await get("x".repeat(32))).status === 403 && (await get("../people")).status === 403, "no firmware without a link");
 const link = (await owner({ do: "invite", email: "ann@example.com" })).json.link, key = link.split("#")[1];
+ok((await get(own[0])).status === 403 && (await get(own[1])).status === 403, "the owner's new link replaces the ones they had");
 ok(link.startsWith(s.url + "/install/#") && key.length === 32, "a link for Ann");
 const f = await get(key), raw = Buffer.from(await f.r.arrayBuffer());
 ok(f.status === 200 && raw.length > 500000 && createHash("sha256").update(raw).digest("hex") === f.r.headers.get("x-sha256"), `the firmware, ${raw.length} bytes, as the package has it`);
@@ -39,6 +43,9 @@ ok((await owner({ do: "revoke", email: "ann@example.com" })).status === 200 && (
 await owner({ do: "invite", email: "ann@example.com" });
 await owner({ do: "forget", email: "ann@example.com" });
 ok((await owner({ do: "list" })).json.people.length === 0, "forgotten");
+const bob = (await post("/api/signup", { email: "bob@example.com", os: "linux" })).json.link.split("#")[1];
+ok((await post("/api/forget", { key: "x".repeat(32) })).status === 403 && (await post("/api/forget", {})).status === 403, "nobody is forgotten without a link");
+ok((await post("/api/forget", { key: bob })).status === 200 && (await owner({ do: "list" })).json.people.length === 0 && (await get(bob)).status === 403, "Bob deletes his own email");
 await s.close();
 console.log(bad ? `${bad} FAILED` : "all ok");
 process.exit(bad ? 1 : 0);

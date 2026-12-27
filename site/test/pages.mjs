@@ -38,14 +38,34 @@ async function page(path, fake = {}, opt = {}) {
 const shot = (p, n, full = false) => shots && p.screenshot({ path: `${shots}/${n}.png`, fullPage: full });
 const settled = (p) => p.waitForFunction(() => document.getElementById("fails").textContent || /^Done/.test(document.getElementById("says").textContent), null, { timeout: 90000 });
 
+{ // before its script runs, the form can't be sent: the address would end up in the page's address
+  const p = await b.newPage();
+  await p.route("**/site.js", (r) => r.abort());
+  await p.goto(s.url + "/");
+  await p.fill("#email", "early@example.com");
+  await p.press("#email", "Enter");
+  await p.waitForTimeout(300);
+  ok(new URL(p.url()).search === "" && await p.locator("#signup button").isDisabled(), "nothing is sent before the page is ready");
+  await p.close();
+}
 { // sign up on the front page, then use the link
   const { p, errors, text } = await page("/");
   await p.fill("#email", "ann@example.com");
   await p.check("#os-win");
   await p.click("#signup button");
-  await p.waitForFunction(() => /list/.test(document.getElementById("signed").textContent));
+  await p.locator("#yours").waitFor();
+  const mine = await p.locator("#mine").getAttribute("href");
   const { people } = await owner({ do: "list" });
   ok(people.length === 1 && people[0].email === "ann@example.com" && people[0].os === "windows", "the form signs someone up");
+  const g = await page(new URL(mine).pathname + new URL(mine).hash);
+  await g.p.locator("#go").waitFor();
+  ok(true, "and gives them a link that works");
+  await g.p.click("#forget");
+  await g.p.click("#forget");
+  await g.p.waitForFunction(() => /^Deleted/.test(document.getElementById("gone").textContent));
+  ok((await owner({ do: "list" })).people.length === 0, "the install page deletes the email");
+  await g.p.close();
+  await p.evaluate(() => fetch("/api/signup", { method: "POST", body: JSON.stringify({ email: "ann@example.com", os: "windows" }) }));
   await p.locator("#beta").scrollIntoViewIfNeeded();
   await shot(p, "signed");
   await p.click('button[data-scene="808"]');

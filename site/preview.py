@@ -3,6 +3,7 @@
 """The pages and the pattern editor as one HTML file each, for looking at a design before it is live:  python3 site/preview.py site/dist OUT_DIR [FM1_BUILD]
 Nothing is sent, and the install page has a simulated FM-1 and an empty file for its firmware."""
 import base64
+import json
 import re
 import subprocess
 import sys
@@ -16,9 +17,37 @@ def data(f):
     return f"data:{KIND[Path(f).suffix]};base64," + base64.b64encode((D / f).read_bytes()).decode()
 
 
-def plain(f):                                        # a module's text, to stand in one script with the others
-    s = re.sub(r"^import .*\n", "", (D / f).read_text(), flags=re.M)
-    return re.sub(r"^export ", "", s, flags=re.M)
+def bundle(f, *how):
+    return subprocess.run(["npx", "--no-install", "esbuild", str(Path(f).resolve()), "--bundle", "--format=esm", "--charset=utf8", *how], cwd=Path(__file__).resolve().parent, check=True, capture_output=True, text=True).stdout
+
+
+def dressed(page, script, at="", patch=lambda js: js, wasm=False):
+    """A page (in the folder `at` of the site) with the skins in it, and its script, patched, in one piece with the pictures of the other skins."""
+    up = "../" if at else ""
+    sheet = re.sub(r"url\(\.\./(fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "skins" / "skins.css").read_text())
+    page = swap(page, f'<link rel="stylesheet" href="{up}skins/skins.css">\n<script src="{up}skins/first.js"></script>',
+                f"<style>\n{sheet}</style>\n<script>{(D / 'skins' / 'first.js').read_text()}</script>")
+    text = patch((D / at / script).read_text())
+    if wasm:
+        text = swap(text, f'fetch("{up}x0x.wasm").then((r) => {{ if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }})',
+                    "Promise.resolve(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer)")
+        text = swap(text, 'addModule("worklet.js")', 'addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))')
+    here = D / at / "_preview.js"
+    here.write_text(text)
+    try:
+        js = bundle(here)
+    finally:
+        here.unlink()
+    stills = {str(p.relative_to(D)): data(p.relative_to(D)) for p in sorted((D / "img").glob("**/*.png"))}
+    if at == "manual":
+        stills |= {str(p.relative_to(D / at)): data(p.relative_to(D)) for p in sorted((D / at / "img").glob("*/*.png"))}
+        stills["img/live.png"] = data("manual/img/live.png")
+    js = f"globalThis.STILLS = {json.dumps(stills)};\n{js}"
+    if wasm:
+        work = bundle(D / at / "worklet.js").replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+        js = f'const WASM = "{base64.b64encode((D / "x0x.wasm").read_bytes()).decode()}";\nconst WORKLET = `{work}`;\n{js}'
+    js = js.replace("</script", "<\\/script")
+    return swap(page, f'<script type="module" src="{script}"></script>', f'<script type="module">\n{js}</script>')
 
 
 OUT = Path(sys.argv[2])
@@ -38,17 +67,14 @@ html = html.replace('<link rel="stylesheet" href="style.css">',
                     '<meta name="robots" content="noindex">\n<meta name="claude:search" content="A design preview of the ReBorn-1 website: a landing page '
                     'for groovebox firmware, with a working FM-1 synthesizer you can play in the page, its machines, USB recording, performance pads and a beta sign-up.">\n'
                     f"<style>\n{css}</style>")
-html = re.sub(r'data-still="((?:manual/)?img/[^"]+)"', lambda m: f'data-still="{data(m[1])}"', html)
-core = plain("fm1.js")
-site = plain("site.js").replace('fetch("x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); })',
-                                "Promise.resolve(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer)")
-site = site.replace('addModule("worklet.js")', 'addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))')
-assert "WASM" in site and "WORKLET" in site
-sent = site.index('$("signup").addEventListener')
-site = site[:sent] + """$("signup").addEventListener("submit", (e) => {
+
+
+def quiet(site):                                     # nothing is sent; the pattern is the one kept by the editor
+    return site[:site.index('$("signup").addEventListener')] + """$("signup").addEventListener("submit", (e) => {
   e.preventDefault();
   $("signed").innerHTML = 'This is a design preview, so nothing was sent. <a href="install.html">See the install page</a>';
 });
+$("signup").querySelector("button").disabled = false;
 // the groove kept by the pattern editor, in place of the built-in one
 (async () => {
   const db = await globalThis.claude?.use?.("db");
@@ -59,18 +85,17 @@ site = site[:sent] + """$("signup").addEventListener("submit", (e) => {
   await wasm;
   const fm = await FM1.load(bytes.slice(0));
   fm.boot(store);
+  fm.wear(worn());
   if (scene || !quiet) return;
   if (!quiet.splash) fm.script(["tap HOME", "tap PLAY"]);
   quiet.fm = fm;
   quiet.blits = -1;
 })().catch((e) => console.error(e));
 """
+
+
 html = swap(html, '<a class="alt" href="#beta">Join the beta</a>\n', '<a class="alt" href="#beta">Join the beta</a>\n      <a class="alt" href="editor.html">Edit this pattern</a>\n')
-work = (core + plain("worklet.js")).replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
-# const names that two of the files share would clash in one script
-device = plain("audio.js") + plain("screen.js") + plain("device.js") + plain("deck.js") + plain("pads.js")
-js = f"const WASM = \"{base64.b64encode((D / 'x0x.wasm').read_bytes()).decode()}\";\nconst WORKLET = `{work}`;\n{core}\n{device}\n{plain('demo-data.js')}\n{site}"
-html = html.replace('<script type="module" src="site.js"></script>', '<script type="module">\n' + js.replace("</script", "<\\/script") + "</script>")
+html = dressed(html, "site.js", patch=quiet, wasm=True)
 (OUT / "index.html").write_text(html)
 
 page = (D / "install" / "index.html").read_text().replace('href="../"', 'href="index.html"')
@@ -79,12 +104,14 @@ page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="style
             'a simulated FM-1 synthesizer. Nothing real is written.">\n'
             f"<style>\n{css}{re.sub('^@font-face.*', '', (D / 'install' / 'install.css').read_text(), flags=re.M)}</style>")
 page = swap(page, '<p class="says" id="says"', '<p class="says">Preview: the FM-1 here is simulated, and nothing is written.</p>\n  <p class="says" id="says"')
-inst = plain("install/install.js")
-inst = swap(inst, "location.hash.slice(1)", '"preview"')
-inst = swap(inst, "!!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent)", "true")
-inst = swap(inst, "await navigator.requestMIDIAccess({ sysex: true })", '(await new Promise((r) => setTimeout(r, 600)), new FakeFM1(ours.image, ours.product).access)')
-a, b = inst.index("async function download"), inst.index("async function open")
-inst = inst[:a] + """async function download(file) {
+
+
+def simulated(inst):
+    inst = swap(inst, "location.hash.slice(1)", '"preview"')
+    inst = swap(inst, "!!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent)", "true")
+    inst = swap(inst, "await navigator.requestMIDIAccess({ sysex: true })", '(await new Promise((r) => setTimeout(r, 600)), new FakeFM1(ours.image, ours.product).access)')
+    a, b = inst.index("async function download"), inst.index("async function open")
+    return 'import { FakeFM1 } from "./_fake.js";\n' + inst[:a] + """async function download(file) {
   if (file !== "firmware") throw new Error("not in the preview");
   const raw = new Uint8Array(609795).map((_, i) => i * 31);
   for (let i = 0; i < 20; i++) raw[i * 48 + 47] = i < 8 ? "FM-1_900".charCodeAt(i) + i + 1 : 0x7D;
@@ -92,14 +119,16 @@ inst = inst[:a] + """async function download(file) {
 }
 
 """ + inst[b:]
-fake = re.sub(r"^import .*\n", "", (Path(__file__).parent / "test" / "fake-fm1.js").read_text(), flags=re.M).replace("export class", "class")
-fake = "\nconst { FakeFM1 } = (() => {" + fake + "return { FakeFM1 };\n})();\n"
-page = swap(page, '<script type="module" src="install.js"></script>',
-            '<script type="module">\n' + plain("install/fm1pkg.js") + plain("install/fm1ota.js") + fake + inst + "</script>")
+
+
+fake = D / "install" / "_fake.js"
+fake.write_text((Path(__file__).parent / "test" / "fake-fm1.js").read_text())
+page = dressed(page, "install.js", "install", simulated)
+fake.unlink()
 (OUT / "install.html").write_text(page)
 
 E = Path(__file__).resolve().parent / "editor"
-js = subprocess.run(["npx", "--no-install", "esbuild", str(E / "editor.js"), "--bundle", "--format=esm", "--charset=utf8"], cwd=E.parent, check=True, capture_output=True, text=True).stdout
+js = bundle(E / "editor.js")
 js = swap(js, 'fetch("x0x.wasm").then((r) => {\n    if (!r.ok) throw new Error(`HTTP ${r.status}`);\n    return r.arrayBuffer();\n  })',
           "Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer")
 page = swap((E / "index.html").read_text(), '<link rel="stylesheet" href="../src/style.css">\n<link rel="stylesheet" href="editor.css">\n<link rel="stylesheet" href="touch.css">',
@@ -114,24 +143,17 @@ if len(sys.argv) > 3:                                # the firmware's commit, to
 (OUT / "editor.html").write_text(page)
 
 M = D / "manual"
-play = subprocess.run(["npx", "--no-install", "esbuild", str(M.resolve() / "play.js"), "--bundle", "--format=esm", "--charset=utf8"], cwd=E.parent, check=True, capture_output=True, text=True).stdout
-work = subprocess.run(["npx", "--no-install", "esbuild", str(M.resolve() / "worklet.js"), "--bundle", "--format=esm", "--charset=utf8"], cwd=E.parent, check=True, capture_output=True, text=True).stdout
-play = swap(play, 'fetch("../x0x.wasm").then((r) => {\n  if (!r.ok) throw new Error("x0x.wasm " + r.status);\n  return r.arrayBuffer();\n})',
-            "Promise.resolve(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer)")
-play = swap(play, 'addModule("worklet.js")', 'addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))')
-work = work.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
-play = f'const WASM = "{wasm64}";\nconst WORKLET = `{work}`;\n{play}'
 mcss = f"<style>\n{css}{re.sub('^@font-face.*', '', (M / 'manual.css').read_text(), flags=re.M)}</style>"
-for f, to, what, script, text in (
-        ("index.html", "manual.html", "The quick guide to a groovebox firmware: ten steps from an empty FM-1 synthesizer to a short song, each played for you on a working drawing of it.", "play.js", play),
-        ("full.html", "manual-full.html", "The full manual of a groovebox firmware for the FM-1 synthesizer: every button, page, effect and setting, with a search and pictures of the screens.", "full.js", (M / "full.js").read_text())):
+for f, to, what, script in (
+        ("index.html", "manual.html", "The quick guide to a groovebox firmware: ten steps from an empty FM-1 synthesizer to a short song, each played for you on a working drawing of it.", "play.js"),
+        ("full.html", "manual-full.html", "The full manual of a groovebox firmware for the FM-1 synthesizer: every button, page, effect and setting, with a search and pictures of the screens.", "full.js")):
     page = re.sub(r'<link rel="preload".*\n', "", (M / f).read_text())
     page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="manual.css">', f'<meta name="claude:search" content="{what}">\n{mcss}')
     page = re.sub(r'(src|href)="(img/[^"]+)"', lambda m: f'{m[1]}="{data("manual/" + m[2])}"', page)
     for a, b in (("../install/#stock", "install.html"), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
         page = page.replace(f'href="{a}"', f'href="{b}"')
     page = page.replace('href="full.html', 'href="manual-full.html')
-    page = swap(page, f'<script type="module" src="{script}"></script>', '<script type="module">\n' + text.replace("</script", "<\\/script") + "</script>")
+    page = dressed(page, script, "manual", wasm=script == "play.js")
     (OUT / to).write_text(page)
 for f in ("index.html", "install.html", "editor.html", "manual.html", "manual-full.html"):
     print(OUT / f, (OUT / f).stat().st_size, "bytes")

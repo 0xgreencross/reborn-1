@@ -3,6 +3,7 @@
 // to our own server, which answers with the firmware. After X0X's installer page, itself Felucca's.
 import { logicalImage, productOf } from "./fm1pkg.js";
 import { Updater } from "./fm1ota.js";
+import { pageSkins } from "../skins/page.js";
 
 const $ = (id) => document.getElementById(id);
 const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -48,7 +49,7 @@ async function download(file) {
 
 async function open() {
   if (!key) {
-    lead("You need an install link.", "Join the beta on the front page. Your link comes by email.");
+    lead("You need an install link.", "Join the beta on the front page and you get one straight away.");
     const a = document.createElement("a");
     a.className = "alt"; a.href = "../#beta"; a.textContent = "Join the beta";
     $("acts").append(a);
@@ -69,7 +70,7 @@ async function open() {
     $("go").hidden = false;
     buttons();
   } catch (e) {
-    if (e.status === 403) lead("This link doesn't work any more.", "If you got a newer email from us, use the link in that one. If not, reply to it and we'll sort it out.");
+    if (e.status === 403) lead("This link doesn't work any more.", "Join the beta again on the front page and you get a new one.");
     else lead("The firmware didn't download.", `Check your connection and reload the page. (${e.message})`);
   }
 }
@@ -119,6 +120,17 @@ $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(location.href); $("copy").firstElementChild.textContent = "Copied"; }
   catch { $("more").textContent = `Copy this address: ${location.href}`; }
 });
+let sure = false;
+$("forget").addEventListener("click", async () => {
+  if (!sure) { sure = true; $("forget").textContent = "Yes, delete it"; $("gone").textContent = "This link stops working too, so install or download first."; return; }
+  $("forget").disabled = true;
+  try {
+    const r = await fetch("/api/forget", { method: "POST", body: JSON.stringify({ key }) });
+    if (!r.ok) throw new Error();
+    $("forget").hidden = true;
+    $("gone").textContent = "Deleted. You can join again whenever you like.";
+  } catch { $("forget").disabled = false; $("gone").textContent = "That didn't go through. Check your connection and press it again."; }
+});
 $("stockfile").addEventListener("change", async (e) => {
   stock = null; buttons();
   const f = e.target.files[0];
@@ -145,3 +157,5 @@ addEventListener("hashchange", () => { if (!/^#(stock)?$/.test(location.hash)) l
 
 buttons();
 open();
+
+pageSkins();

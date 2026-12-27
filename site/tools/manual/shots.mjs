@@ -25,9 +25,10 @@ function png(fb) {                                    // RGB565, big-endian, int
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), ...(few ? [chunk("PLTE", plte)] : []), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
-async function shot(name, script, { blank, out = OUT } = {}) {
+async function shot(name, script, { blank, out = OUT, skin } = {}) {
   const fm = await FM1.load(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.length));
   fm.boot(blank ? {} : store);
+  if (skin) fm.x.web_set_skin(skin);
   fm.run(300);
   fast(fm, script);
   writeFileSync(new URL(name + ".png", out), png(fm.frame()));
@@ -51,5 +52,11 @@ const HOMEPAGE = {
   fx: "tap FX; tap FX; wait 200; tap PLAY; wait 1400",
   punch: "tap FX; wait 1600; tap PLAY; wait 1400",
 };
-for (const [name, script] of Object.entries(HOMEPAGE)) await shot(name, script, { out: at("../../src/img/") });
+["", "lv/", "sm/", "gr/"].forEach((d) => mkdirSync(at("../../src/img/" + d), { recursive: true }));
+for (const [skin, dir] of ["", "lv/", "sm/", "gr/"].entries()) {
+  for (const [name, script] of Object.entries({ ...HOMEPAGE, "q-beat": SHOTS["q-beat"] })) await shot(name, script.do ?? script, { blank: script.blank, out: at("../../src/img/" + dir), skin });
+  if (!skin) continue;
+  mkdirSync(at("../../src/manual/img/" + dir), { recursive: true });       // the quick guide's, for a page that wears the skin
+  for (const name of new Set(["live", ...[...readFileSync(at("../../src/manual/index.html"), "utf8").matchAll(/<figure class="lcd"><img src="img\/([^"]+)\.png/g)].map((m) => m[1])])) await shot(name, SHOTS[name].do ?? SHOTS[name], { ...SHOTS[name], out: at("../../src/manual/img/" + dir), skin });
+}
 console.log(Object.keys(SHOTS).length + " screens, " + Object.keys(HOMEPAGE).length + " for the homepage");

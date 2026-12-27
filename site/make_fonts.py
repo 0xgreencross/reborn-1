@@ -6,6 +6,8 @@
 
 One pixel is 100 units and the em is the font's full height, so at a font-size that is a whole multiple of the em's
 pixels (12 or 16) every pixel of the letter lands on whole screen pixels."""
+import json
+import subprocess
 import sys
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
@@ -65,8 +67,30 @@ def outline(g):
     return pen.glyph()
 
 
+def pixel_skins():
+    """the letters of the three pixel skins, as read_bdf gives them; small letters stand in for missing capitals, and the other way round"""
+    here = Path(__file__).parent
+    for f in json.loads(subprocess.run(["node", here / "skin_fonts.mjs"], check=True, capture_output=True).stdout):
+        rows = len(next(iter(f["g"].values())))
+        desc, glyphs = rows - f["cap"], {32: {"cp": 32, "adv": f["sp"] + f["gap"], "bbx": [0, 0, 0, 0], "rows": []}}
+        for ch, g in f["g"].items():
+            w = len(g[0])
+            if ch != " ":
+                glyphs[ord(ch)] = {"cp": ord(ch), "adv": w + f["gap"], "bbx": [w, rows, 0, -desc], "rows": [(int(r.replace("#", "1").replace(".", "0"), 2), w) for r in g]}
+        for a in range(65, 91):
+            if a in glyphs or a + 32 in glyphs:
+                glyphs.setdefault(a, glyphs.get(a + 32))
+                glyphs.setdefault(a + 32, glyphs[a])
+        for a, b in ((0x2019, 39), (0x2018, 39), (0x201C, 34), (0x201D, 34), (0x2013, 45), (59, 44)):
+            glyphs.setdefault(a, glyphs[b])
+        yield f["name"], glyphs, f["cap"], desc
+
+
 def build(bdf, family, out):
-    glyphs, asc, desc = read_bdf(SRC / bdf)
+    write(*read_bdf(SRC / bdf), family, out)
+
+
+def write(glyphs, asc, desc, family, out):
     names = {cp: f"uni{cp:04X}" for cp in glyphs}
     order = [".notdef"] + list(names.values())
     fb = FontBuilder((asc + desc) * PX, isTTF=True)
@@ -89,3 +113,5 @@ if __name__ == "__main__":
     dst = Path(sys.argv[1])
     dst.mkdir(parents=True, exist_ok=True)
     build("reborn-tall-xb.bdf", "ReBorn Black", dst / "reborn-black.woff2")
+    for name, glyphs, asc, desc in pixel_skins():
+        write(glyphs, asc, desc, "ReBorn " + name, dst / (name.lower().replace(" ", "-") + ".woff2"))

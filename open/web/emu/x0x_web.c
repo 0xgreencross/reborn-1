@@ -258,3 +258,62 @@ static void web_stem(uint32_t ch, const float *l, const float *r, float g, uint3
 }
 __attribute__((used, visibility("default"))) float *web_peaks(void) { return stem_pk[0]; }
 __attribute__((used, visibility("default"))) void web_peaks_clear(void) { memset(stem_pk, 0, sizeof stem_pk); }
+
+/* the skin, for a page that wears the same one: web_skin gives proj.set.iface's skin | colour << 2 | 64 (LEVEL ONE dark on light), and
+ * web_set_skin puts on such a number. Then what the page draws around the FM-1: the step a part is at (255: stopped), and 16 steps
+ * of its pattern from step `from`, 4 bytes each: drums (1 the kick, 2 toms, 4 snare, rim, clap or bell, 8 hats and cymbals), 0, 0, accent;
+ * a 303's step where a note starts: 1, its height 0..255 within the line, its length in steps, accent | slide << 1 */
+__attribute__((used, visibility("default"))) uint32_t web_skin(void) { return (uint32_t)skin_now() | (uint32_t)hue_now() << 2 | (skin_now() == SK_LV ? proj.set.iface & 64u : 0u); }
+__attribute__((used, visibility("default"))) void web_set_skin(uint32_t f)
+{
+    const int k = (int)(f & 3u), h = (int)(f >> 2 & 15u);
+    if ((f & 127u) == web_skin())
+        return;
+    skin_set(k);
+    if (h <= HUE_P[k].max)
+        skin_hue(h);
+    if (k == SK_LV)
+        proj.set.iface = (uint8_t)((proj.set.iface & ~64u) | (f & 64u));
+}
+__attribute__((used, visibility("default"))) uint32_t web_step(uint32_t part)
+{
+    return !seq.playing || part >= NPARTS ? 255u : part < NKIT ? (uint32_t)engine_drum_step((int)part, 0) : eng_step[TRK_BASS0 + part - NKIT];
+}
+static uint8_t row_out[16][4];
+__attribute__((used, visibility("default"))) uint8_t *web_row(uint32_t part, uint32_t from)
+{
+    int i, lo, span;
+    memset(row_out, 0, sizeof row_out);
+    if (part >= NPARTS)
+        return row_out[0];
+    if (part < NKIT) {
+        for (i = 0; i < 16; i++) {
+            const int m = drum_mix((int)part, (int)(from + (uint32_t)i) % NSTEPS);
+            row_out[i][0] = (uint8_t)(m & 15);
+            row_out[i][3] = (uint8_t)(m >> 4);
+        }
+        return row_out[0];
+    }
+    {
+        const bpart_t *bp = &pat_of((int)part)->bass[part - NKIT];
+        span = line_span(bp, &lo, 40, 12);
+        for (i = 0; i < 16; i++) {
+            const int s = (int)from + i;
+            if (s >= bp->len || bstep_gate(&bp->step[s]) != G_NOTE)
+                continue;
+            row_out[i][0] = 1;
+            row_out[i][1] = (uint8_t)((held_note_of(bp, s) - lo) * 255 / span);
+            row_out[i][2] = (uint8_t)bass_note_len(bp, s);
+            row_out[i][3] = (uint8_t)((bp->step[s].flags & BS_ACCENT ? 1 : 0) | (bp->step[s].flags & BS_SLIDE ? 2 : 0));
+        }
+    }
+    return row_out[0];
+}
+/* the parts that sound now (not muted, or soloed): bit PART_* */
+__attribute__((used, visibility("default"))) uint32_t web_parts_on(void)
+{
+    uint32_t p, m = 0;
+    for (p = 0; p < NPARTS; p++)
+        m |= (uint32_t)!!vis((int)p) << p;
+    return m;
+}

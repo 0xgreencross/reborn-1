@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The full manual: the contents follow the page, and the table at the start can be searched.
+import { pageSkins } from "../skins/page.js";
+pageSkins();
 const toc = document.querySelector(".toc details"), wide = matchMedia("(min-width: 1101px)");
 const fit = () => { toc.open = wide.matches; };
 fit();
