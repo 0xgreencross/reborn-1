@@ -503,13 +503,15 @@ static void gr_splash(float t)
     if (light >= 1.0f)
         gr_skin(0, 0, 120, 120);
     else if (light > 0.0f && psee(0, 0, 120, 120, WH2(w_f(light * 60.0f), pp[G_SK]))) {   /* the light finds the face */
-        for (j = 0; j < 120; j++)
+        for (j = 0; j < 120; j++) {
+            prun_t u = {0, -1};
             for (i = 0; i < 120 && 2 * j + 2 > wy0 && 2 * j < wy1; i++) {
                 const float x = (float)(i < 60 ? i - 34 : i - 86), y = (float)(j - 26), d = fm_sqrtf(x * x + y * y) + phash(i >> 1, j >> 1) * 5.0f - light * 128.0f;
-                const uint32_t q = w_noise(i, j);
-                if (d <= 0.0f)
-                    pr(i, j, 1, 1, pp[d > -12.0f || q > 0xFC28F5C2u ? G_SD : q < 0x03126E98u ? G_SL : G_SK]);
+                const uint32_t q = d > -12.0f ? 0 : w_noise(i, j);
+                prun(&u, i, j, d > 0.0f ? -1 : pp[d > -12.0f || q > 0xFC28F5C2u ? G_SD : q < 0x03126E98u ? G_SL : G_SK]);
             }
+            prun(&u, i, j, -1);
+        }
         pdone();
     }
     if (mo > 0.0f && t < 2.2f) {                                      /* the mouth */

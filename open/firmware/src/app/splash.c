@@ -6,10 +6,12 @@
  *   1.44         lock: a warm glowing wipe turns the LEDs into the chrome logo
  *   1.92 - 3.00  outro: the splash fades back into its rules, the rules glide to the first screen's
  *                lines, the first screen fades up out of them and its keys rise in
- * Included by ui.c (it needs the canvas, the fonts and draw_header/main/knobs). No framebuffer: frames
- * before the outro are drawn into the canvas in two bands of 120 rows; in the outro the UI draws the
- * first screen as usual and each block it would send is caught (cv_commit / cv_commit_rect) and mixed
- * with the splash row by row, bottom-up, before it goes out. Data: splash_data.h (tools/gen_splash.py). */
+ * Included by ui.c (it needs the canvas, the fonts and the pages). No framebuffer: a frame is drawn in bands, in two
+ * halves of the canvas by turns, one drawn while the other is still on its way to the screen. In the outro the splash's
+ * last picture and the first screen are drawn once, packed (sq_pack) into the rest of the canvas and only mixed from there.
+ * What counts is the time per pixel: a frame is 57600 of them, 21 ms on the way to the screen alone, and at 16 frames a
+ * second it was choppy (BETA 11's first build). So: plain colours are filled two pixels at a time, and a mix with one
+ * colour goes through a table of what it makes of each channel's values (mixt_t). Data: splash_data.h (tools/gen_splash.py). */
 #include "splash_data.h"
 
 #define SPL_B (60.0f / 125.0f)
@@ -27,6 +29,7 @@
 #define SPL_WY1 114
 
 typedef struct { float r, g, b; } spc_t;
+typedef uint32_t __attribute__((may_alias)) sp2_t;                /* two pixels */
 static uint16_t *sp_px;                        /* target rows [sp_y0, sp_y1), 240 wide, RGB565 not swapped */
 static int32_t sp_y0, sp_y1;
 static float spl_k;                            /* outro position 0..1 */
@@ -73,6 +76,47 @@ static inline void sp_mix(int32_t x, int32_t y, spc_t c, float a)
     if ((uint32_t)x < 240u && y >= sp_y0 && y < sp_y1)
         sp_px[(y - sp_y0) * 240 + x] = spack(smix(sp_get(x, y), c, a));
 }
+/* what a mix makes of every value a channel can have: the same sums, done once for many pixels */
+typedef struct { uint16_t r[32], g[64], b[32]; } mixt_t;
+static void mt_same(mixt_t *t)
+{
+    uint32_t i;
+    for (i = 0; i < 64; i++) {
+        t->g[i] = (uint16_t)(i << 5);
+        if (i < 32) {
+            t->r[i] = (uint16_t)(i << 11);
+            t->b[i] = (uint16_t)i;
+        }
+    }
+}
+/* after what t does: mixed with c by a; how 1: c is mixed with it by a; 2: it is mixed with the value it began as */
+static void mt_mix(mixt_t *t, spc_t c, float a, int how)
+{
+    uint32_t i;
+    for (i = 0; i < 64; i++) {
+        spc_t v = sunpack((uint32_t)t->g[i] | (i < 32 ? (uint32_t)t->r[i] | t->b[i] : 0u));
+        const uint32_t m = spack(how == 1 ? smix(c, v, a) : smix(v, how ? sunpack(i << 5 | (i < 32 ? i << 11 | i : 0u)) : c, a));
+        t->g[i] = (uint16_t)(m & 0x07E0u);
+        if (i < 32) {
+            t->r[i] = (uint16_t)(m & 0xF800u);
+            t->b[i] = (uint16_t)(m & 0x001Fu);
+        }
+    }
+}
+static inline uint16_t mt_of(const mixt_t *t, uint32_t v) { return (uint16_t)(t->r[v >> 11] | t->g[v >> 5 & 63u] | t->b[v & 31u]); }
+static void sp_fill(uint16_t *p, int32_t n, uint32_t v)
+{
+    sp2_t *q;
+    if (n > 0 && (uintptr_t)p & 2u) {
+        *p++ = (uint16_t)v;
+        n--;
+    }
+    v |= v << 16;
+    for (q = (sp2_t *)(void *)p; n >= 2; n -= 2)
+        *q++ = v;
+    if (n > 0)
+        *(uint16_t *)(void *)q = (uint16_t)v;
+}
 static void sp_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, spc_t c, float a)   /* [x0,x1) x [y0,y1) */
 {
     int32_t x, y;
@@ -80,9 +124,25 @@ static void sp_rect(int32_t x0, int32_t y0, int32_t x1, int32_t y1, spc_t c, flo
     if (y1 > sp_y1) y1 = sp_y1;
     if (x0 < 0) x0 = 0;
     if (x1 > 240) x1 = 240;
-    for (y = y0; y < y1; y++)
-        for (x = x0; x < x1; x++)
-            sp_px[(y - sp_y0) * 240 + x] = a >= 1.0f ? spack(c) : spack(smix(sp_get(x, y), c, a));
+    if (x0 >= x1 || y0 >= y1 || a <= 0.0f)
+        return;
+    if (a >= 1.0f) {
+        const uint32_t v = spack(c);
+        for (y = y0; y < y1; y++)
+            sp_fill(sp_px + (y - sp_y0) * 240 + x0, x1 - x0, v);
+    } else if ((x1 - x0) * (y1 - y0) > 100) {
+        mixt_t t;
+        mt_same(&t);
+        mt_mix(&t, c, a, 0);
+        for (y = y0; y < y1; y++) {
+            uint16_t *p = sp_px + (y - sp_y0) * 240 + x0;
+            for (x = x1 - x0; x > 0; x--, p++)
+                *p = mt_of(&t, *p);
+        }
+    } else
+        for (y = y0; y < y1; y++)
+            for (x = x0; x < x1; x++)
+                sp_px[(y - sp_y0) * 240 + x] = spack(smix(sp_get(x, y), c, a));
 }
 
 /* ---- maths (no libm) ---- */
@@ -130,57 +190,65 @@ static inline int spl_l1(int32_t gx, int32_t gy)
         return 0;
     return (SPL_L1[gy * ((SPL_L1_W + 7) / 8) + gx / 8] >> (7 - (gx & 7))) & 1;
 }
-static inline int spl_m(int32_t x, int32_t y)  /* the 3x mask, in logo coordinates */
+/* a row of the 3x mask and its margin, a bit a pixel: bit 8 is the logo's left edge */
+#define SPL_BW 8
+_Static_assert(SPL_LW + 16 <= SPL_BW * 32, "spl_bits");
+static void spl_bits(int32_t y, uint32_t *m)
 {
-    if (x < 0 || y < 0)
-        return 0;
-    return spl_l1(x / 3, y / 3);
+    int32_t gx, p;
+    for (gx = 0; gx < SPL_BW; gx++)
+        m[gx] = 0;
+    if (y < 0 || y >= SPL_LH)
+        return;
+    for (gx = 0, p = 8; gx < SPL_L1_W; gx++, p += 3)
+        if (spl_l1(gx, y / 3)) {
+            m[p >> 5] |= 7u << (p & 31);
+            if ((p & 31) > 29)
+                m[(p >> 5) + 1] |= 7u >> (32 - (p & 31));
+        }
 }
-static inline int spl_dil(int32_t x, int32_t y)
+/* the mask grown by a pixel all around */
+static void spl_grow(int32_t y, uint32_t *m)
 {
-    int32_t dx, dy;
-    for (dy = -1; dy <= 1; dy++)
-        for (dx = -1; dx <= 1; dx++)
-            if (spl_m(x + dx, y + dy))
-                return 1;
-    return 0;
-}
-/* the art pixel at logo coordinates (x, y): 0 none, else 1 and *c */
-static int spl_art(int32_t x, int32_t y, spc_t *c)
-{
-    if (spl_m(x, y)) {
-        if (!spl_m(x, y - 1) || !spl_m(x - 1, y))
-            *c = spc(255, 255, 255);
-        else
-            *c = sunpack(x >= SPL_LED_X ? SPL_LEDB[y] : SPL_CHROME[y]);
-        return 1;
-    }
-    if (spl_dil(x, y)) {
-        *c = spc(0, 0, 0);
-        return 1;
-    }
-    if (spl_dil(x - 2, y - 2)) {
-        *c = spc(8, 8, 10);
-        return 1;
-    }
-    return 0;
+    uint32_t a[3][SPL_BW], o[SPL_BW];
+    int32_t i;
+    for (i = 0; i < 3; i++)
+        spl_bits(y - 1 + i, a[i]);
+    for (i = 0; i < SPL_BW; i++)
+        o[i] = a[0][i] | a[1][i] | a[2][i];
+    for (i = 0; i < SPL_BW; i++)
+        m[i] = o[i] | o[i] << 1 | (i ? o[i - 1] >> 31 : 0u) | o[i] >> 1 | (i < SPL_BW - 1 ? o[i + 1] << 31 : 0u);
 }
 static void spl_logo(float lock)               /* revealed left of the lock wipe, with its warm edge */
 {
-    int32_t x, y, cut = (int32_t)lock, ya = SPL_LY - SPL_P, yb = SPL_LY + SPL_LH + SPL_P;
+    int32_t p, y, cut = (int32_t)lock, ya = SPL_LY - SPL_P, yb = SPL_LY + SPL_LH + SPL_P;
     if (ya < sp_y0) ya = sp_y0;
     if (yb > sp_y1) yb = sp_y1;
-    for (y = ya; y < yb; y++)
-        for (x = SPL_LX - SPL_P; x < SPL_LX + SPL_LW + SPL_P; x++) {
-            int32_t lx = x - SPL_LX, ly = y - SPL_LY;
-            spc_t c;
-            if (!spl_art(lx, ly, &c))
+    for (y = ya; y < yb; y++) {
+        const int32_t ly = y - SPL_LY;
+        uint32_t m[SPL_BW], up[SPL_BW], dil[SPL_BW], sh[SPL_BW];
+        spl_bits(ly, m);
+        spl_bits(ly - 1, up);
+        spl_grow(ly, dil);
+        spl_grow(ly - 2, sh);
+        for (p = 8 - SPL_P; p < 8 + SPL_LW + SPL_P && p - 8 < cut + 8; p++) {
+            const uint32_t k = (uint32_t)p >> 5, b = 1u << (p & 31);
+            const int32_t lx = p - 8, x = SPL_LX + lx;
+            uint32_t v;
+            if (m[k] & b)                      /* chrome, lit from the top and the left */
+                v = !(up[k] & b) || !(m[(p - 1) >> 5] >> ((p - 1) & 31) & 1u) ? 0xFFFFu : lx >= SPL_LED_X ? SPL_LEDB[ly] : SPL_CHROME[ly];
+            else if (dil[k] & b)
+                v = 0;
+            else if (sh[(p - 2) >> 5] >> ((p - 2) & 31) & 1u)
+                v = RGB(8, 8, 10);
+            else
                 continue;
             if (lx < cut)
-                sp_set(x, y, c);
-            else if (lx < cut + 8)
+                sp_px[(y - sp_y0) * 240 + x] = (uint16_t)v;
+            else
                 sp_mix(x, y, SC_WARM, 1.0f - (float)(lx - cut) / 8.0f);
         }
+    }
 }
 
 /* ---- the layout ---- */
@@ -213,6 +281,14 @@ static void spl_key(int32_t x, int32_t y, spc_t c, float lvl, float a)
     int32_t i, j;
     if (y + 13 <= sp_y0 || y >= sp_y1)
         return;
+    if (a >= 1.0f) {
+        sp_rect(x, y, x + 13, y + 13, spc(10, 10, 12), 1.0f);
+        sp_rect(x + 1, y + 1, x + 12, y + 12, base, 1.0f);
+        sp_rect(x + 2, y + 1, x + 11, y + 2, hi, 1.0f);
+        sp_rect(x + 2, y + 11, x + 11, y + 12, lo, 1.0f);
+        sp_rect(x + 3, y + 3, x + 10, y + 5, glint, 1.0f);
+        return;
+    }
     for (j = 0; j < 13; j++)
         for (i = 0; i < 13; i++) {
             spc_t v = spc(10, 10, 12);
@@ -250,6 +326,7 @@ static void spl_scene(float t, int keys)
 {
     float tw = 2.0f * SPL_B, s16 = tw / 16.0f, hdr_a = ssm(t / 0.16f), ph, lock, kick, e, lv;
     int32_t step = t < tw ? (int32_t)(t / s16) : 15, s, k, gx, gy;
+    spc_t under;
     const spl_text_t *bpm = spl_text("125 BPM");
     char pos[6];
     if (step > 15)
@@ -279,6 +356,7 @@ static void spl_scene(float t, int keys)
     ph = t / tw * (float)(SPL_L1_W + 1);
     lock = t >= tw ? (t - tw) / 0.12f * (float)(SPL_LW + 30) - 15.0f : -99.0f;
     kick = t >= tw ? senv(smod(t - tw, SPL_B), 0.02f, 0.12f) : 0.0f;
+    under = spc(SC_PANEL.r + SC_DIM.r * 0.35f * kick, SC_PANEL.g + SC_DIM.g * 0.35f * kick, SC_PANEL.b + SC_DIM.b * 0.35f * kick);
     if (sp_y0 < SPL_LY + SPL_LH + 2 && sp_y1 > SPL_LY - 2)
         for (gy = 0; gy < SPL_L1_H; gy++) {
             int32_t y = SPL_LY + gy * 3;
@@ -290,8 +368,7 @@ static void spl_scene(float t, int keys)
                 if (on <= 0.0f)
                     continue;
                 if ((float)(x + 2) < (float)SPL_LX + lock) {
-                    sp_rect(x, y, x + 2, y + 2, smix(SC_PANEL, spc(SC_PANEL.r + SC_DIM.r * 0.35f * kick,
-                            SC_PANEL.g + SC_DIM.g * 0.35f * kick, SC_PANEL.b + SC_DIM.b * 0.35f * kick), 1.0f), 1.0f);
+                    sp_rect(x, y, x + 2, y + 2, under, 1.0f);
                     continue;
                 }
                 if (spl_l1(gx, gy) && (float)gx < ph) {
@@ -428,149 +505,318 @@ static void spl_draw(float t, int keys)
     spl_scene(t - SPL_TIN, keys);
 }
 
-/* ---- the outro: mixed into the UI's own blocks as they are sent ---- */
-static const uint8_t SPL_HKEYX[16] = {5, 19, 33, 47, 62, 76, 90, 104, 119, 133, 147, 161, 176, 190, 204, 218};
-static uint16_t *spl_home;                         /* the UI block: rows [spl_hy0, spl_hy1), swapped */
-static int32_t spl_hy0, spl_hy1;
-static inline spc_t spl_hget(int32_t x, int32_t y)
+/* ---- pictures packed into the canvas ---- */
+/* Bands of SQ_H rows, each by itself: words n (0x4000: the pixel before again, 0x8000: the row above again, else as they
+ * follow), so that unpacking is copying. The splash's last picture takes about 6 KB, the first screen 29. */
+#define SQ_H 16
+#define SQ_N (240 / SQ_H)
+#define SQ_B (240u * SQ_H)
+#define SQ_AT (SQ_B * 4u)                           /* two bands to unpack into, two to send, then the packed ones */
+#define SQ_NONE 0xFFFFu
+#ifdef X0X_HOST
+static uint32_t SQ_END = CV_MAX;                     /* (tests: what if it does not all fit) */
+#else
+#define SQ_END CV_MAX
+#endif
+static uint16_t sq_at[2][SQ_N], sq_n;                /* where each band of the two pictures lies; SQ_NONE: not kept */
+static int8_t sq_in[2], sq_done;                     /* the first screen's bands unpacked now; how many are packed */
+static void sq_pack(int pic, int32_t band, const uint16_t *s)
 {
-    if (y < spl_hy0 || y >= spl_hy1)
-        return SC_HBG;
-    return sunpack(swap16(spl_home[(y - spl_hy0) * 240 + x]));
+    uint16_t *o = cv_px + SQ_AT + sq_n, *const end = cv_px + SQ_END, *lit = 0;
+    const uint16_t *const s0 = s, *const e = s + 240 * SQ_H;
+    sq_at[pic][band] = SQ_NONE;
+    while (s < e) {
+        const uint16_t *a = s, *b = s;
+        if (end - o < 2)
+            return;                                 /* no room: drawn again each time */
+        if (s > s0)
+            while (a < e && *a == a[-1])
+                a++;
+        if (s - s0 >= 240)
+            while (b < e && *b == b[-240])
+                b++;
+        if (a - s >= 2 || b - s >= 2) {
+            *o++ = (uint16_t)(a > b ? 0x4000 | (a - s) : 0x8000 | (b - s));
+            s = a > b ? a : b;
+            lit = 0;
+        } else {
+            if (!lit) {
+                lit = o++;
+                *lit = 0;
+            }
+            *o++ = *s++;
+            ++*lit;
+        }
+    }
+    sq_at[pic][band] = sq_n;
+    sq_n = (uint16_t)(o - (cv_px + SQ_AT));
 }
-static void spl_outro_row(int32_t y, uint16_t *row, uint16_t *srcrow)
+_Static_assert(240 * SQ_H < 0x4000 && CV_MAX < SQ_NONE, "sq_pack");
+
+/* ---- the outro ---- */
+static const uint8_t SPL_HKEYX[16] = {5, 19, 33, 47, 62, 76, 90, 104, 119, 133, 147, 161, 176, 190, 204, 218};
+#define SPL_KEY_Y0 191                               /* the rows the first screen's keys rise through */
+#define SPL_KEY_Y1 234
+
+/* a band of the splash as it stood when the outro began, or of the first screen */
+static void spl_paint(int pic, int32_t band, uint16_t *d)
+{
+    uint32_t i;
+    if (!pic) {
+        sp_px = d;
+        sp_y0 = band * SQ_H;
+        sp_y1 = sp_y0 + SQ_H;
+        spl_draw(SPL_TOUT - 0.000001f, 0);
+        return;
+    }
+    wx0 = 0;
+    wx1 = 240;
+    wy0 = band * SQ_H;
+    wy1 = wy0 + SQ_H;
+    cv_w = 240;
+    cv_h = SQ_H;
+    w_paint = w_quiet = 1;                           /* (nothing is noted: the screen gets all of it after the splash) */
+    w_page();
+    w_paint = w_quiet = 0;
+    for (i = 0; i < SQ_B; i++)                       /* (it always paints at the canvas's start) */
+        d[i] = swap16(cv_px[i]);
+}
+static void sq_band(int pic, int32_t band, uint16_t *d)
+{
+    const uint16_t *s = cv_px + SQ_AT + sq_at[pic][band], *const e = d + 240 * SQ_H;
+    if (sq_at[pic][band] == SQ_NONE) {
+        spl_paint(pic, band, d);
+        return;
+    }
+    while (d < e) {
+        const uint32_t w = *s++;
+        int32_t n = (int32_t)(w & 0x3FFFu);
+        if (w & 0x4000u) {
+            sp_fill(d, n, d[-1]);
+            d += n;
+        } else {
+            const uint16_t *q = w & 0x8000u ? d - 240 : s;
+            if (!(w & 0x8000u))
+                s += n;
+            for (; n > 0; n--)
+                *d++ = *q++;
+        }
+    }
+}
+/* the first screen's band where it can be read, the one above it too if asked for */
+static const uint16_t *spl_first(int32_t band, int above)
+{
+    const int s = band & 1;
+    if (sq_in[s] != band)
+        sq_band(1, band, cv_px + SQ_B * (uint32_t)s);
+    sq_in[s] = (int8_t)band;
+    if (sq_at[1][band] == SQ_NONE && s)
+        sq_in[0] = -1;                               /* (painted there first) */
+    if (above && sq_in[!s] != band - 1) {
+        sq_band(1, band - 1, cv_px + SQ_B * (uint32_t)!s);
+        sq_in[!s] = (int8_t)(band - 1);
+        if (sq_at[1][band - 1] == SQ_NONE && !s) {
+            sq_band(1, band, cv_px);
+            sq_in[0] = (int8_t)band;
+        }
+    }
+    return cv_px + SQ_B * (uint32_t)s;
+}
+static void spl_outro(int32_t band, uint16_t *o)
 {
     static const int16_t SB[3][2] = {{0, 20}, {26, 113}, {120, 176}};
     static const int16_t HB[6][2] = {{0, 19}, {19, 34}, {34, 114}, {114, 127}, {127, 191}, {222, 240}};
-    float k = spl_k, gl, mv, ts = SPL_TOUT - SPL_TIN - 0.000001f;
-    int32_t x, j;
-    spc_t bg = smix(SC_BG, SC_HBG, ssm((k - 0.3f) / 0.2f));
-    sp_px = row;
-    sp_y0 = y;
-    sp_y1 = y + 1;
-    sp_rect(0, y, 240, y + 1, bg, 1.0f);
+    const int32_t y0 = band * SQ_H, y1 = y0 + SQ_H;
+    const float k = spl_k, gl = ssm(k / 0.12f) * (1.0f - ssm((k - 0.55f) / 0.3f)), mv = ssm((k - 0.22f) / 0.3f), f = ssm((k - 0.88f) / 0.12f);
+    const spc_t bg = sunpack(spack(smix(SC_BG, SC_HBG, ssm((k - 0.3f) / 0.2f))));
+    const uint16_t *home = 0;
+    int32_t x, y, i, j;
+    mixt_t t;
     /* 1) the splash fades back into its rules */
-    for (j = 0; j < 3; j++) {
-        float c = ssm((k - 0.03f * (float)j) / 0.26f);
-        if (c >= 1.0f || y < SB[j][0] || y >= SB[j][1])
-            continue;
-        sp_px = srcrow;                            /* the splash as it stood when the outro began */
-        spl_draw(SPL_TOUT - 0.000001f, 0);
-        sp_px = row;
-        for (x = 0; x < 240; x++)
-            sp_mix(x, y, sunpack(srcrow[x]), 1.0f - c);
-    }
-    if (y >= 179 && y < 240) {                     /* ... and its keys sink away */
-        for (j = 0; j < 16; j++) {
-            float ck = ssm((k - (float)j * 0.008f) / 0.24f);
-            int32_t dy = sround(ck * 10.0f), xk = 1 + j * 15, i;
-            if (ck >= 1.0f || y < 180 + dy || y >= 207 + dy)
-                continue;
-            sp_px = srcrow;                        /* the key's 14 x 27 block, on the splash background */
-            for (i = 0; i < 14; i++)
-                srcrow[xk + i < 240 ? xk + i : 239] = spack(SC_BG);
-            spl_keynum(ts, j, dy, 1.0f);
-            sp_px = row;
-            for (i = 0; i < 14 && xk + i < 240; i++)
-                sp_mix(xk + i, y, sunpack(srcrow[xk + i]), 1.0f - ck);
+    for (j = 0; j < 3 && !home; j++)
+        if (k - 0.03f * (float)j < 0.26f && y0 < SB[j][1] && y1 > SB[j][0]) {
+            sq_in[0] = -1;
+            sq_band(0, band, cv_px);
+            home = cv_px;
         }
+    sp_px = o;
+    sp_y0 = y0;
+    sp_y1 = y1;
+    sp_rect(0, y0, 240, y1, bg, 1.0f);
+    for (j = 0; j < 3; j++) {
+        const float c = ssm((k - 0.03f * (float)j) / 0.26f);
+        const int32_t a = SB[j][0] > y0 ? SB[j][0] : y0, b = SB[j][1] < y1 ? SB[j][1] : y1;
+        if (c >= 1.0f || a >= b)
+            continue;
+        mt_same(&t);
+        mt_mix(&t, bg, 1.0f - c, 1);
+        for (i = (a - y0) * 240; i < (b - y0) * 240; i++)
+            o[i] = mt_of(&t, home[i]);
+    }
+    for (j = 0; j < 16 && y1 > 180; j++) {         /* ... and its keys sink away */
+        const float ck = ssm((k - (float)j * 0.008f) / 0.24f);
+        const int32_t dy = sround(ck * 10.0f), xk = 1 + j * 15, a = 180 + dy > y0 ? 180 + dy : y0, b = 207 + dy < y1 ? 207 + dy : y1;
+        if (ck >= 1.0f || a >= b)
+            continue;
+        sp_rect(xk, a, xk + 14, b, SC_BG, 1.0f);
+        spl_keynum(SPL_TOUT - SPL_TIN - 0.000001f, j, dy, 1.0f);
+        mt_same(&t);
+        mt_mix(&t, bg, 1.0f - ck, 1);
+        for (y = a; y < b; y++)
+            for (x = xk; x < xk + 14 && x < 240; x++)
+                o[(y - y0) * 240 + x] = mt_of(&t, o[(y - y0) * 240 + x]);
     }
     /* 2) the copper rules glow, glide to the first screen's lines and cool */
-    gl = ssm(k / 0.12f) * (1.0f - ssm((k - 0.55f) / 0.3f));
-    mv = ssm((k - 0.22f) / 0.3f);
     for (j = 0; j < 7; j++)
         spl_copper(sround((float)SPL_RULE_YS[j] + (float)(SPL_RULE_YH[j] - SPL_RULE_YS[j]) * mv), spl_rulec(j), gl, 0, 240);
-    /* 3) the first screen fades up out of them, top to bottom */
-    for (j = 0; j < 6; j++) {
-        float o = ssm((k - 0.45f - 0.04f * (float)j) / 0.3f);
-        if (o <= 0.0f || y < HB[j][0] || y >= HB[j][1])
-            continue;
-        for (x = 0; x < 240; x++)
-            sp_mix(x, y, spl_hget(x, y), o);
-    }
-    /* 4) its keys rise in one by one */
-    for (j = 0; j < 16; j++) {
-        float e = ssm((k - 0.5f - (float)j * 0.014f) / 0.22f);
-        int32_t dy, xk, i;
-        if (e <= 0.0f)
-            continue;
-        dy = sround((1.0f - e) * 12.0f);
-        xk = SPL_HKEYX[j] - 1;
-        if (y < 191 + dy || y >= 222 + dy)
-            continue;
-        for (i = 0; i < 13; i++)
-            sp_mix(xk + i, y, spl_hget(xk + i, y - dy), e);
-    }
-    /* 5) and settles exactly onto it */
-    {
-        float f = ssm((k - 0.88f) / 0.12f);
-        if (f > 0.0f)
+    if (k <= 0.45f)
+        return;
+    /* 3) the first screen fades up out of them, top to bottom, its keys rise in one by one, and all settles onto it */
+    home = spl_first(band, y1 > SPL_KEY_Y0 && y0 < SPL_KEY_Y1);
+    i = -1;                                         /* what t is for: the row's colour and place */
+    for (y = y0; y < y1; y++) {
+        uint16_t *p = o + (y - y0) * 240;
+        const uint16_t *h = home + (y - y0) * 240;
+        const int keys = y >= SPL_KEY_Y0 && y < SPL_KEY_Y1;
+        float a = 0.0f;
+        for (j = 0; j < 6 && (y < HB[j][0] || y >= HB[j][1]); j++)
+            ;
+        if (j < 6)
+            a = ssm((k - 0.45f - 0.04f * (float)j) / 0.3f);
+        if (a > 0.0f || (f > 0.0f && !keys)) {     /* (by now a row is one colour) */
+            if (i != ((int32_t)*p | j << 16 | keys << 20)) {
+                i = (int32_t)*p | j << 16 | keys << 20;
+                mt_same(&t);
+                mt_mix(&t, sunpack(*p), a, 1);
+                if (f > 0.0f && !keys)
+                    mt_mix(&t, bg, f, 2);
+            }
             for (x = 0; x < 240; x++)
-                sp_mix(x, y, spl_hget(x, y), f);
+                p[x] = mt_of(&t, h[x]);
+        }
+        if (!keys)
+            continue;
+        for (j = 0; j < 16; j++) {
+            const float e = ssm((k - 0.5f - (float)j * 0.014f) / 0.22f);
+            const int32_t dy = sround((1.0f - e) * 12.0f), r = y - dy;
+            if (e <= 0.0f || r < SPL_KEY_Y0 || r >= 222)
+                continue;
+            h = cv_px + SQ_B * (uint32_t)(r / SQ_H & 1) + r % SQ_H * 240;
+            for (x = SPL_HKEYX[j] - 1; x < SPL_HKEYX[j] + 12; x++)
+                p[x] = e >= 1.0f ? h[x] : spack(smix(sunpack(p[x]), sunpack(h[x]), e));
+        }
+        h = home + (y - y0) * 240;
+        for (x = 0; x < 240 && f > 0.0f; x++)
+            p[x] = p[x] == h[x] ? p[x] : spack(smix(sunpack(p[x]), sunpack(h[x]), f));
     }
+}
+/* the two pictures, the splash's last and then the first screen: two bands a frame from the lock on, and whatever is
+ * missing when it is needed. The start of the canvas must have left for the screen. */
+static void spl_pack(int32_t upto)
+{
+    int32_t n;
+    if (!sq_done) {
+        sq_n = 0;
+        w_now();
+    }
+    for (n = 2; sq_done < 2 * SQ_N && (n > 0 || sq_done < upto); n--, sq_done++) {
+        const int pic = sq_done / SQ_N;
+        const int32_t band = sq_done % SQ_N;
+        if (!pic && band * SQ_H >= 176) {            /* (only its keys are there, which are drawn as they sink) */
+            n++;
+            continue;
+        }
+        spl_paint(pic, band, cv_px);
+        sq_pack(pic, band, cv_px);
+    }
+    sq_in[0] = sq_in[1] = -1;
 }
 
-/* a block the UI would send (canvas rows 0 .. h-1 = screen rows y0 ..): mixed bottom-up, then sent */
-static void spl_compose(int32_t y0, int32_t h)
+/* the FM-1's own byte order, two pixels at a time (from an even place) */
+static void sp_send(uint16_t *p, int32_t y, int32_t h)
 {
-    uint16_t *row = cv_px + 240u * 142u, *srcrow = cv_px + 240u * 143u;   /* the canvas' last two rows: the
-                                                     * UI's blocks use at most 100 (no RAM to spare) */
-    int32_t y, x;
-    spl_home = cv_px;
-    spl_hy0 = y0;
-    spl_hy1 = y0 + h;
-    for (y = y0 + h - 1; y >= y0; y--) {           /* bottom-up: the rising keys read the rows above */
-        spl_outro_row(y, row, srcrow);
-        for (x = 0; x < 240; x++)
-            cv_px[(y - y0) * 240 + x] = swap16(row[x]);
+    sp2_t *q = (sp2_t *)(void *)p;
+    uint32_t i, v;
+    for (i = (uint32_t)h * 120u; i; i--, q++) {
+        v = *q;
+        *q = (v >> 8 & 0x00FF00FFu) | (v & 0x00FF00FFu) << 8;
     }
-    lcd_blit(0, (uint32_t)y0, 240, (uint32_t)h, cv_px);
+    lcd_blit(0, (uint32_t)y, 240, (uint32_t)h, p);
 }
+
+/* a pixel skin's splash: drawn at its own size, 120 x 120, in one go (pixel.c pr), then doubled on its way out */
+#define SPP_H 40
+static void spp_frame(float t)
+{
+    uint16_t *const buf = cv_px + 120 * 120;
+    int32_t b, x, y;
+    w_now();
+    wx0 = wy0 = 0;
+    wx1 = wy1 = 240;
+    w_paint = w_quiet = p_own = 1;
+    p_t = t;
+    p_page();
+    p_t = -1.0f;
+    w_paint = w_quiet = p_own = 0;
+    for (b = 0; b < 240 / SPP_H; b++) {
+        sp2_t *o = (sp2_t *)(void *)(buf + (b & 1) * 240 * SPP_H);
+        const uint16_t *s = cv_px + b * (SPP_H / 2) * 120;
+        lcd_sync();                                  /* the band before is on its way out; the one before that has left */
+        for (y = 0; y < SPP_H / 2; y++, o += 120)
+            for (x = 0; x < 120; x++, o++) {
+                const uint32_t v = *s++;
+                o[0] = o[120] = v | v << 16;
+            }
+        lcd_blit(0, (uint32_t)(b * SPP_H), 240, SPP_H, buf + (b & 1) * 240 * SPP_H);
+    }
+}
+_Static_assert(120 * 120 + 2 * 240 * SPP_H <= CV_MAX, "spp_frame");
 
 /* the frame at ms since the splash began; 0 once it is over */
+#define SPL_H 24                                    /* rows in a band before the outro: two of them clear of SQ_AT */
+_Static_assert(2u * 240u * SPL_H <= SQ_AT, "splash");
 int ui_splash_frame(uint32_t ms)
 {
-    float t = (float)ms / 1000.0f;
-    int32_t band, i;
-    if (skin_now()) {                                  /* a pixel skin draws its own, through the UI's hand */
-        if (t >= 3.0f)
-            return 0;
-        p_t = t;
-        w_look();
-        while (w_send())
-            ;
-        p_t = -1.0f;
-        return 1;
-    }
+    const float t = (float)ms / 1000.0f;
+    int32_t b;
     if (t >= SPL_TEND)
         return 0;
-    if (t < SPL_TOUT) {
-        for (band = 0; band < 2; band++) {
-            cv_begin(240, 120, C_BLACK);
-            sp_px = cv_px;
-            sp_y0 = band * 120;
-            sp_y1 = sp_y0 + 120;
-            spl_draw(t, 1);
-            for (i = 0; i < 240 * 120; i++)
-                cv_px[i] = swap16(cv_px[i]);
-            cv_blit(0, (uint32_t)sp_y0);
-        }
-        return 1;
+    if (!spl_on) {
+        cv_begin_raw(240, CV_MAX / 240);             /* all of the canvas is the splash's */
+        spl_on = 1;
+        sq_done = 0;
     }
-    spl_k = (t - SPL_TOUT) / (SPL_TEND - SPL_TOUT);
-    spl_cap = 1;
-    w_reset();
-    w_look();
-    while (w_send())
-        ;
-    spl_cap = 0;
+    if (skin_now())
+        spp_frame(t);
+    else if (t < SPL_TOUT) {
+        if (t >= SPL_TIN + 2.0f * SPL_B) {
+            lcd_sync();
+            spl_pack(0);
+        }
+        for (b = 0; b < 240 / SPL_H; b++) {
+            sp_px = cv_px + (b & 1) * 240 * SPL_H;
+            sp_y0 = b * SPL_H;
+            sp_y1 = sp_y0 + SPL_H;
+            spl_draw(t, 1);
+            sp_send(sp_px, sp_y0, SPL_H);
+        }
+    } else {
+        spl_k = (t - SPL_TOUT) / (SPL_TEND - SPL_TOUT);
+        lcd_sync();
+        spl_pack(spl_k > 0.4f ? 2 * SQ_N : SQ_N);
+        for (b = 0; b < SQ_N; b++) {
+            uint16_t *const o = cv_px + SQ_B * (uint32_t)(2 + (b & 1));
+            spl_outro(b, o);
+            sp_send(o, b * SQ_H, SQ_H);
+        }
+    }
     return 1;
 }
 
 /* after the last frame: the UI sends its whole screen on its next frame */
 void ui_splash_end(void)
 {
-    spl_cap = 0;
+    spl_on = 0;
     lcd_sync();
     w_reset();
 }

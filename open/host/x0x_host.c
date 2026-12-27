@@ -73,7 +73,15 @@
 
 /* ------------------------------------------------------------ screen --- */
 static uint16_t fb[240 * 240];          /* RGB565, byte-swapped as the panel takes it (gfx.c) */
-static void lcd_sync(void) {}
+static struct { const uint16_t *px; uint32_t x, y, w, h; } lcd_way;   /* (tests: on the FM-1 a picture is still read after lcd_blit) */
+static int lcd_late;
+static void lcd_put(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px);
+static void lcd_sync(void)
+{
+    if (lcd_way.px)
+        lcd_put(lcd_way.x, lcd_way.y, lcd_way.w, lcd_way.h, lcd_way.px);
+    lcd_way.px = 0;
+}
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
     uint32_t i, j;
@@ -83,7 +91,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
             fb[j * 240u + i] = sc;
 }
 static uint32_t blits;
-static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
+static void lcd_put(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
 {
     uint32_t i, j;
     blits++;
@@ -91,6 +99,17 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
         for (i = 0; i < w; i++)
             if (x + i < 240u && y + j < 240u)
                 fb[(y + j) * 240u + x + i] = px[j * w + i];
+}
+static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
+{
+    lcd_sync();
+    lcd_way.px = px;
+    lcd_way.x = x;
+    lcd_way.y = y;
+    lcd_way.w = w;
+    lcd_way.h = h;
+    if (!lcd_late)
+        lcd_sync();
 }
 #include "../firmware/src/gfx.c"
 

@@ -3639,8 +3639,7 @@ static void input(void)
 }
 
 /* ================================================================== drawing === */
-static uint8_t spl_cap;                        /* the boot splash's outro catches the rectangles (splash.c) */
-static void spl_compose(int32_t y0, int32_t h);
+static uint8_t spl_on;                         /* the boot splash has the whole canvas (splash.c) */
 #include "walnut_px.c"
 #include "walnut.c"
 #include "pixel.c"

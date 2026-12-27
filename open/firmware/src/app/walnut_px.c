@@ -607,17 +607,12 @@ static int w_send(void)
         ;
     if (j == WT_Y)
         return 0;
-    if (spl_cap) {                                                    /* the splash mixes itself into whole rows */
-        a = 0;
-        b = WT_X;
-    } else {
-        for (a = 0; !(w_dirty[j] >> a & 1u); a++)
-            ;
-        for (b = a; w_dirty[j] >> b & 1u; b++)
-            ;
-    }
+    for (a = 0; !(w_dirty[j] >> a & 1u); a++)
+        ;
+    for (b = a; w_dirty[j] >> b & 1u; b++)
+        ;
     m = (1u << b) - (1u << a);
-    for (r = 1; r < WT_ROWS && j + r < WT_Y && (spl_cap || (w_dirty[j + r] & m) == m); r++)
+    for (r = 1; r < WT_ROWS && j + r < WT_Y && (w_dirty[j + r] & m) == m; r++)
         ;
     wx0 = a * WT_W;
     wx1 = b * WT_W;
@@ -639,9 +634,6 @@ static int w_send(void)
         for (k = a; k < b; k++)
             w_old[i * WT_X + k] = w_new[i * WT_X + k];
     }
-    if (spl_cap)
-        spl_compose(wy0, wy1 - wy0);
-    else
-        cv_blit((uint32_t)wx0, (uint32_t)wy0);
+    cv_blit((uint32_t)wx0, (uint32_t)wy0);
     return 1;
 }

@@ -19,7 +19,7 @@ static uint16_t cv_px[CV_MAX] __attribute__((aligned(4)));
 static int16_t *volatile eng_hist;
 static volatile uint32_t eng_hist_w;
 static int16_t eng_scope[256];
-static int spl_cap;
+static int spl_on;
 static struct { int overlay, view, help; } ui = {0, V_SPEC, 0};
 static struct { int playing; } seq;
 static uint32_t now = 1000;

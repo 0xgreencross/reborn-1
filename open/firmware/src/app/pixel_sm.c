@@ -73,22 +73,29 @@ static void sm_rays(int x, int y, int w, int h, uint16_t a, uint16_t b, int n, f
     int i, j;
     if (!psee(x, y, w, h, wh(WH4(a, b, n, w_f(tw * 256.0f)), WH4(w_f(cx), w_f(cy), w_f(r), w_f(ring * 16.0f)))))
         return;
-    for (j = y; j < y + h; j++)
-        for (i = x; i < x + w && 2 * j + 2 > wy0 && 2 * j < wy1; i++) {
-            const float dx = (float)i + 0.5f - cx, dy = (float)j + 0.5f - cy;
-            uint16_t c;
-            if (2 * i + 2 <= wx0 || 2 * i >= wx1 || (r < 0.0f && dx * dx + dy * dy < r * r))   /* (r under 0: a face covers it) */
+    for (j = y; j < y + h; j++) {
+        const float dy = (float)j + 0.5f - cy;
+        prun_t u = {0, -1};
+        if (2 * j + 2 <= wy0 || 2 * j >= wy1)
+            continue;
+        for (i = x; i < x + w; i++) {
+            const float dx = (float)i + 0.5f - cx, dd = dx * dx + dy * dy;
+            int32_t c = -1;
+            int edge = 0;
+            if (2 * i + 2 <= wx0 || 2 * i >= wx1 || (r < 0.0f && dd < r * r) || (r > 0.0f && dd > (r + 4.0f) * (r + 4.0f))) {   /* (r under 0: a face covers it) */
+                prun(&u, i, j, c);
                 continue;
-            c = (int)((turns(dy, dx) + tw + 1.0f) * (float)(2 * n)) & 1 ? a : b;
-            if (r > 0.0f) {
-                const float d = fm_sqrtf(dx * dx + dy * dy);
-                if (d > r + 4.0f)
-                    continue;
-                if (d > r || (ring > 0.0f && fm_fabsf(d - (1.0f - ring) * 110.0f - 26.0f) < 5.0f * ring + 1.0f))
-                    c = pp[S_D3];
             }
-            pr(i, j, 1, 1, c);
+            if (r > 0.0f)
+                edge = dd > r * r || (ring > 0.0f && fm_fabsf(fm_sqrtf(dd) - (1.0f - ring) * 110.0f - 26.0f) < 5.0f * ring + 1.0f);
+            if (edge)
+                c = pp[S_D3];
+            else
+                c = (int)((turns(dy, dx) + tw + 1.0f) * (float)(2 * n)) & 1 ? a : b;
+            prun(&u, i, j, c);
         }
+        prun(&u, i, j, -1);
+    }
     pdone();
 }
 static void sm_knob(int x, int y, int r, float q)                     /* a face that fills up with yellow and cheers up */

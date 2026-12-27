@@ -164,7 +164,7 @@ static void spx_tick(void)
             spx_mx[k] = 0;
     }
     spx_was = seq.playing;
-    if (on && !eng_hist && !spl_cap) {            /* (the splash's last frames use the canvas's last rows) */
+    if (on && !eng_hist && !spl_on) {             /* (the splash uses the canvas's last rows) */
         lcd_sync();                               /* the last transfer may still read them */
         eng_hist_w = 0;
         eng_hist = (int16_t *)(cv_px + CV_MAX - CV_LENT);

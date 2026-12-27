@@ -49,6 +49,7 @@ static float p_cnt;                                                   /* steps s
 /* ------------------------------------------------------------------ the 120 x 120 canvas */
 static int32_t p_skip = -1;                                           /* a colour that is left out */
 static int p_ox, p_oy, p_x0, p_y0, p_x1 = 120, p_y1 = 120;            /* moved by; the window that is drawn in */
+static uint8_t p_own;                                                 /* the splash: a canvas of just that size, painted in one go (splash.c spp_frame) */
 static void pclip(int x, int y, int w, int h)
 {
     p_x0 = x < 0 ? 0 : x;
@@ -67,8 +68,29 @@ static void pr(int x, int y, int w, int h, uint16_t c)
     y = y < p_y0 ? p_y0 : y;
     w = w > p_x1 ? p_x1 : w;
     h = h > p_y1 ? p_y1 : h;
-    if (x < w && y < h && c != p_skip)
+    if (x >= w || y >= h || c == p_skip)
+        return;
+    if (p_own) {
+        uint16_t *p = cv_px + y * 120 + x;
+        c = swap16(c);
+        for (; y < h; y++, p += 120 - (w - x)) {
+            int i;
+            for (i = w - x; i > 0; i--)
+                *p++ = c;
+        }
+    } else
         g_rect(2 * x, 2 * y, 2 * (w - x), 2 * (h - y), c);
+}
+/* pixel after pixel along row y, the same ones in one go: colour c (-1 none) at x; at the end of the row once more with -1 */
+typedef struct { int x; int32_t c; } prun_t;
+static inline void prun(prun_t *r, int x, int y, int32_t c)
+{
+    if (c == r->c)
+        return;
+    if (r->c >= 0)
+        pr(r->x, y, x - r->x, 1, (uint16_t)r->c);
+    r->x = x;
+    r->c = c;
 }
 /* a picture in this box that depends on key; 1: draw it now, and note nothing of it (pdone) */
 static int psee(int x, int y, int w, int h, uint32_t key)
@@ -1280,15 +1302,18 @@ static void p_page(void)
     else if (ws.show)
         preadout();
 }
+static void w_now(void)                                               /* what the next pictures show */
+{
+    w_snap();
+    p_clock();
+    if (p_was != proj.set.iface)
+        p_pick(proj.set.iface);
+    px_on = K != 0;
+}
 static void w_page(void)
 {
-    if (!w_paint) {
-        w_snap();
-        p_clock();
-        if (p_was != proj.set.iface)
-            p_pick(proj.set.iface);
-    }
-    px_on = K != 0;
+    if (!w_paint)
+        w_now();
     if (K)
         p_page();
     else

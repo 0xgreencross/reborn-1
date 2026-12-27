@@ -115,6 +115,9 @@ run reach sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_H
 # every skin: every screen, every value, each text fits
 run skins sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/skins_test tests/host/skins_test.c \
     $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/skins_test"
+# the boot splash in every skin: the same picture whether its two pictures fit packed or not, and it ends on the first screen
+run splash sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/splash_test tests/host/splash_test.c \
+    $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/splash_test"
 # the MIDI CC map (engine.c): the drum voices' pots by name, every CC its pot's own (or an alias), a value out and
 # back in unchanged (after the host build: the engine needs its generated tables)
 ENG_U="$(echo firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c firmware/src/dsp/bass303.c firmware/src/dsp/rb303.c \

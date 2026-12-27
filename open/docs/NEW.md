@@ -13,7 +13,7 @@ The newest version first. Install it with the [web installer](../install/); the
   ONE light or dark. SETUP's SKIN and COLOUR do the same.
 - **Fixed: the skin you chose is still there after switching off.** It is kept the moment you choose it, with each skin's own
   colour, also while a pattern plays and with AUTOSAVE off.
-- **Fixed: the start-up screen moves smoothly again.**
+- **Fixed: the start-up screens of all four skins move smoothly.** They are drawn several times faster.
 - **The MIDI port is called ReBorn-1 for everyone.** Computers remember a device's old name, so an FM-1 that ran X0X before
   could still show up as X0X FM-1. It now introduces itself as a new device. If your DAW had it chosen, choose it once more.
 - **Fixed:** a knob turned while recording could, very rarely, be recorded as something else when its lane had just been cleared.
