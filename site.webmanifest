@@ -1,0 +1,29 @@
+{
+ "name": "ReBorn-1",
+ "short_name": "ReBorn-1",
+ "description": "Make a groove without an FM-1. Two drum machines and two acid bass lines, with every step, sound and effect on one page. Works on phones, tablets and computers.",
+ "id": "/play/",
+ "start_url": "/play/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#15171a",
+ "theme_color": "#15171a",
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

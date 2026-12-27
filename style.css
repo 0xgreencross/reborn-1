@@ -20,6 +20,7 @@ canvas { display: block; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px 14px; z-index: 9; }
 .small { font-size: 17px; }
+h1.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 20px; margin: 0; }
 
 h2 { font: 80px/.92 Black, monospace; text-transform: uppercase; text-wrap: balance; }   /* the typeface has capitals only */
 h3 { font: 600 23px/1.25 Barlow, sans-serif; }
