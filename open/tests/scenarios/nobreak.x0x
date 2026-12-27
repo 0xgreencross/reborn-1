@@ -1,0 +1,61 @@
+# A project from BETA 6, the last with the break player (tests/fixtures/beta6_store.bin, made in its simulator: drums, a
+# 303 line, levels with tenths of a dB, a song, and a break with steps, a pinned slice, sounds, motion, step locks, a
+# chance and a velocity): everything but the break loads as it was, the break's motion lanes are free for others, and what
+# is stored where its steps and sounds were stays, so an older firmware still reads the project.
+wait 100
+storeload tests/fixtures/beta6_store.bin
+wait 300
+expect tempo 125
+expect hit0.0.0 1
+expect hit0.0.8 1
+expect hit0.0.12 1
+expect hit1.1.4 1
+expect songlen 3
+expect songbar1.0 1
+expect songbar2.0 2
+expect songbar3.0 1
+# the levels, and their tenths (303 A's EQ +/-, in cells beside the break's own)
+expect sound5.2.0 72
+expect sound5.2.6 62
+expect sound3.1.13 1
+expect sound3.2.9 1
+# the break's six lanes are gone, the others are there
+expect lanes 2
+expect laneval0.0.0.4 90
+expect laneval7.0.0.8 185
+expect laneval3.0.2.3 -1
+expect laneval7.64.0.6 -1
+# a step that waited for the break's mute, on the screen: never plays, never crashes
+listen
+page SOUND
+key w8 down
+wait 300
+shot nobreak_cond.png
+turn SELECT 1
+wait 300
+key w8 up
+wait 300
+# its steps are still in the project
+expect patfree0 1089
+part 303B
+expect part 3
+page LIVE
+wait 300
+shot nobreak_home.png
+tap PLAY
+wait 2500
+tap PLAY
+wait 300
+# saved by this firmware and loaded again: the same
+tap SAVE
+wait 7000
+reboot
+page SOUND
+wait 300
+expect patfree0 1089
+expect sound3.0.2 30
+expect sound3.1.13 1
+expect sound5.4.0 70
+expect lanes 2
+expect songlen 3
+expect hit1.1.4 1

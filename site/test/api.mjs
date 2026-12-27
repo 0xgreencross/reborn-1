@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The sign-up and the install links, end to end:  node test/api.mjs   (after private.py)
+import { createHash } from "node:crypto";
+import { serve } from "./serve.mjs";
+
+let bad = 0;
+const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) bad++; };
+const s = await serve();
+const post = async (path, v, headers = {}) => {
+  const r = await fetch(s.url + path, { method: "POST", headers, body: typeof v === "string" ? v : JSON.stringify(v) });
+  return { status: r.status, r, json: (r.headers.get("content-type") ?? "").includes("json") ? await r.json() : null };
+};
+const owner = (v, key = s.ownerKey) => post("/api/owner", v, { authorization: `Bearer ${key}` });
+const get = (key, file = "firmware") => post("/api/download", { key, file });
+
+ok((await post("/api/signup", { email: " Ann@Example.com ", os: "mac" })).status === 200, "signs up");
+ok((await post("/api/signup", { email: "ann@example.com", os: "linux" })).status === 200, "again: the same answer");
+for (const [v, what] of [[{ email: "nope", os: "mac" }, "no address"], [{ email: "a@b.co", os: "amiga" }, "another system"], ["{", "broken JSON"],
+  [{ email: "a".repeat(3000) + "@b.co", os: "mac" }, "too long"], [{ email: "a@b.co\nBcc: x@y.z", os: "mac" }, "a line break"], ["null", "null"]])
+  ok((await post("/api/signup", v)).status === 400, `refused: ${what}`);
+ok((await post("/api/signup", { email: "robot@example.com", os: "mac", company: "x" })).status === 200, "a robot is told yes");
+let list = (await owner({ do: "list" })).json.people;
+ok(list.length === 1 && list[0].email === "ann@example.com" && list[0].os === "mac", "and only Ann is on the list, once");
+ok((await owner({ do: "list" }, "wrong")).status === 403 && (await post("/api/owner", { do: "list" })).status === 403, "the list needs the owner's key");
+ok((await owner({ do: "invite", email: "bob@example.com" })).status === 404, "no link for someone who didn't sign up");
+
+ok((await get(undefined)).status === 403 && (await get("x".repeat(32))).status === 403 && (await get("../people")).status === 403, "no firmware without a link");
+const link = (await owner({ do: "invite", email: "ann@example.com" })).json.link, key = link.split("#")[1];
+ok(link.startsWith(s.url + "/install/#") && key.length === 32, "a link for Ann");
+const f = await get(key), raw = Buffer.from(await f.r.arrayBuffer());
+ok(f.status === 200 && raw.length > 500000 && createHash("sha256").update(raw).digest("hex") === f.r.headers.get("x-sha256"), `the firmware, ${raw.length} bytes, as the package has it`);
+for (const n of ["source", "manual", "backup"]) ok((await get(key, n)).status === 200, `and the ${n}`);
+ok((await get(key, "__proto__")).status === 404 && (await get(key, "x")).status === 404, "nothing else");
+list = (await owner({ do: "list" })).json.people;
+ok(list[0].invitedAt && !JSON.stringify(list).includes(key), "the list shows who has a link, not the link");
+const key2 = (await owner({ do: "invite", email: "ann@example.com" })).json.link.split("#")[1];
+ok((await get(key)).status === 403 && (await get(key2)).status === 200, "a new link replaces the old one");
+ok((await owner({ do: "revoke", email: "ann@example.com" })).status === 200 && (await get(key2)).status === 403, "taken back");
+await owner({ do: "invite", email: "ann@example.com" });
+await owner({ do: "forget", email: "ann@example.com" });
+ok((await owner({ do: "list" })).json.people.length === 0, "forgotten");
+await s.close();
+console.log(bad ? `${bad} FAILED` : "all ok");
+process.exit(bad ? 1 : 0);

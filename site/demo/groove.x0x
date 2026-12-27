@@ -1,0 +1,79 @@
+# The groove the website's FM-1 starts with: written with the buttons and knobs, as on the device.
+wait 300
+driven
+# 909: four on the floor, clap, hats, a ride at the end
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+tapkey b6
+tapkey w4
+tapkey w12
+tapkey b7
+tapkey w0
+tapkey w3
+tapkey w4
+tapkey w7
+tapkey w8
+tapkey w11
+tapkey w12
+tapkey w15
+tapkey b8
+tapkey w2
+tapkey w6
+tapkey w10
+tapkey w14
+press ENV
+tapkey w0
+tapkey w8
+release ENV
+# 808: the long kick under the 909's, cowbell, rim shot, a low tom
+turn ALGO 1
+tapkey b0
+tapkey w0
+tapkey w7
+tapkey w10
+tapkey b7
+tapkey w3
+tapkey w6
+tapkey w11
+tapkey b5
+tapkey w5
+tapkey w13
+tapkey b2
+tapkey w10
+tapkey w15
+# 303A and 303B: lines from the generator
+turn ALGO 1
+tap ARP
+tap ARP
+tap OCT+
+tap EDIT
+turn ALGO 1
+tap ARP
+tap ARP
+wait 100
+turn K1 -20
+tap OCT+
+wait 200
+tap EDIT
+# BREAK
+turn ALGO 1
+tapkey w0
+tapkey w2
+tapkey w4
+tapkey w6
+tapkey w7
+tapkey w8
+tapkey w10
+tapkey w12
+tapkey w14
+tapkey w15
+press HOME
+turn SELECT 3
+release HOME
+wait 200
+tap SAVE
+wait 1500
+storedump groove.store

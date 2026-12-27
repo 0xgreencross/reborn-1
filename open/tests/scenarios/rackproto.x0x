@@ -1,0 +1,173 @@
+# ReBorn-1 rack protocol (web/rack/PROTOCOL.md): HELLO, PARAM_DESC / GET / SET, SUBSCRIBE and the
+# CHANGE pushes, as the external display sends them
+wait 200
+rack 40
+expect rackreplies 1
+expect rackbyte0 1
+rack 41 2 0 1
+expect rackreplies 2
+expect rackbyte0 2
+expect rackbyte2 1
+rack 41 2 0 15
+expect rackreplies 2
+rack 51 1
+expect rackreplies 3
+rack 43 2 0 1 99
+wait 50
+expect snd2_0_1 99
+expect rackpushes 1
+rack 42 2 0
+expect rackbyte6 99
+page SOUND
+part 303A
+wait 100
+turn K2 5
+wait 100
+expect rackpushes >1
+rack 51 0
+wait 50
+# a voice the target does not have: no reply
+rack 41 2 5 0
+expect rackreplies 5
+# step 2: the transport, patterns, mutes; STATE and PLAYHEAD pushes
+rack 51 5
+wait 50
+expect rackstates >1
+rack 49 3 108 9
+wait 50
+expect bpm10 1260
+expect rackstates >2
+rack 49 1
+wait 500
+expect playing 1
+expect rackheads >3
+rack 53 2 127 1
+wait 50
+expect mute >0
+rack 53 2 127 0
+wait 50
+expect mute 0
+rack 52 127 3
+wait 50
+expect cue 4
+rack 49 0
+wait 50
+expect playing 0
+rack 51 0
+# step 3: patterns over the link. A 303 A note written from the app, read back; a 909 hit; a panel
+# edit tells the app (PATTERN_CHANGED)
+rack 51 1
+wait 50
+rack 48 2 0 45 3
+wait 50
+rack 47 2 3
+expect rackbyte6 45
+expect rackbyte7 3
+rack 48 0 4 0 1
+wait 50
+rack 47 0 3
+expect rackbyte6 16
+part 909
+wait 50
+tapkey b2
+tapkey w8
+wait 100
+expect rackchanged >0
+rack 51 0
+# PERFORM from the app: an effect held, let go, latched; one whose app went silent ends by itself
+rack 51 3
+wait 60
+rack 49 1
+wait 100
+rack 54 0 1
+wait 50
+expect perfon 1
+expect rackpush.67.0 1
+rack 54 0 0
+wait 50
+expect perfon 0
+expect rackpush.67.0 0
+rack 54 3 2
+wait 50
+expect perflatched 8
+expect rackpush.67.5 8
+rack 54 0 1
+wait 2000
+rack 54 127 0
+wait 2000
+expect perfon 9
+wait 1500
+expect perfon 8
+rack 54 3 0
+expect perfon 0
+# a new SUBSCRIBE lets the old page's fingers go
+rack 54 0 1
+rack 51 3
+expect perfon 0
+# the slots without an effect do nothing
+rack 54 13 1
+expect perfon 0
+rack 54 32 2
+rack 54 33 3
+rack 54 35 99
+wait 50
+expect rackpush.67.10 2
+expect rackpush.67.11 3
+expect rackpush.67.13 99
+rack 54 38 0
+rack 54 38 1
+wait 50
+expect rackpush.67.17 3
+rack 54 40 1
+rack 54 39 1
+wait 50
+expect rackpush.67.17 15
+rack 54 40 0
+rack 54 39 0
+# METERS: the main output and the parts; the USB channels once a computer records
+wait 500
+expect rackpush.58.0 >20
+usbrec 1
+wait 500
+expect rackpush.58.7 >20
+usbrec 0
+rack 49 0
+wait 50
+# the song: bars made, set, read back; the song played from bar 2; UNDO takes a burst of edits as one step
+rack 69 0 0 0 4
+rack 69 0 1 0 5
+rack 69 2 1 0 7
+rack 69 5 1 0 3
+rack 69 6 1 0 1
+wait 50
+expect songlen 2
+expect songbar2.0 6
+expect songbar2.2 8
+expect rackpush.70.0 >0
+rack 68 0 0
+expect rackbyte2 2
+expect rackbyte4 4
+expect rackbyte11 5
+expect rackbyte13 7
+expect rackbyte16 3
+expect rackbyte17 1
+rack 69 8 1 0 0
+expect songlen 3
+rack 69 9 1 0 0
+expect songlen 2
+rack 69 7 6 0 0
+expect songlen 6
+rack 69 7 2 0 0
+expect songlen 2
+rack 69 0 9 0 1
+expect songlen 2
+rack 69 10 0 0 1
+rack 69 11 1 0 0
+rack 49 1
+wait 100
+expect songon 1
+expect songpos 2
+rack 69 10 0 0 0
+expect songon 0
+rack 49 0
+rack 51 0

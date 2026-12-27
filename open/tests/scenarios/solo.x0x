@@ -1,0 +1,131 @@
+# SOLO: LIVE, black 6-9 a part (the rack's order: 303 A, 303 B, 808, 909); MUTES, a black key held a drum, after OCT+
+# a tap; its white keys 3, 4 of each part's four the part. Solos add up, win over mutes, leave the mutes as they are;
+# SEL + HOME takes them all off.
+# "silent" is what is not heard: bits 0-10 the 909's drums, 11-21 the 808's, 22, 23 the 303s.
+wait 300
+listen
+expect solo 0
+expect silent 0
+# a drum: the 909's SD alone
+page MUTES
+tap OCT+
+tapkey b1
+expect solo 2
+expect silent 16777213
+expect view MUTES
+whole
+# a second adds up: SD and CH
+tapkey b7
+expect silent 16777085
+# the 303 A with them
+tapkey w2
+expect solo 4194434
+expect silent 12582781
+# the 909 as a whole as well: its soloed drums still come first
+tapkey w14
+expect silent 12582781
+# their solos off: the whole 909 (without the drum muted on its own) and the 303 A
+tap OCT-
+tapkey b2
+expect vmute 4
+tap OCT+
+tapkey b1
+tapkey b7
+expect silent 12580868
+# a muted drum soloed is heard; the mute is still there once the solos are off
+tapkey b2
+expect silent 12582907
+press SEL
+tap HOME
+release SEL
+said ALL SOLOS OFF
+expect view MUTES
+expect solo 0
+expect vmute 4
+expect silent 4
+tap OCT-
+tapkey b2
+expect silent 0
+# LIVE: black 6-9 solo the parts, 1-4 mute them
+page LIVE
+tapkey b6
+expect solo 8388608
+expect silent 8388607
+expect mute 0
+tapkey b1
+expect mute 8388608
+expect silent 8388607
+press SEL
+tap HOME
+release SEL
+expect view LIVE
+expect silent 8388608
+tapkey b1
+expect silent 0
+# the same keys on the mixer and on a 303's steps; no step is written
+page MIXER
+tapkey b8
+expect solo 33554432
+expect view MIXER
+tapkey b8
+part 303A
+page STEPS
+tapkey b6
+expect solo 8388608
+tapkey b6
+tapkey b0
+expect mute 4194304
+tapkey b0
+expect mute 0
+expect solo 0
+part 909
+# what plays: kicks on 1 and 9, snares on 5 and 13. The snare soloed: the kicks are not heard
+tapkey b0
+tapkey w0
+tapkey w8
+page MUTES
+tap OCT+
+tapkey b1
+tap PLAY
+wait 300
+peakreset
+wait 4000
+expect peak_db_max -70
+tapkey b1
+wait 4000
+expect peak_db_min -40
+tap PLAY
+wait 200
+# SCENES: RELOAD takes the solos off
+tapkey w2
+expect solo 4194304
+page SCENES
+tapkey w8
+said RELOADED
+expect solo 0
+# DROP silences a soloed 303 too, and gives it back at the bar
+page LIVE
+tapkey b5
+page PUNCH
+tap PLAY
+wait 200
+key w15 down
+wait 100
+expect silent 16777215
+key w15 up
+wait 2200
+expect solo 4194304
+expect silent 12582911
+tap PLAY
+wait 100
+press SEL
+tap HOME
+release SEL
+# the external display: SOLO (55) and STATE's last four bytes
+rack 55 2 127 1
+expect solo 4194304
+rack 55 0 5 1
+expect solo 4194336
+rack 51 1
+rack 55 127 0 0
+expect solo 0

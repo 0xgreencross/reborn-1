@@ -1,0 +1,13 @@
+# SAVE while playing waits for the stop and for the sound to end (writing the flash stops the audio: savetail.x0x)
+wait 300
+page SOUND
+tapkey w0
+tap PLAY
+wait 500
+expect store_writes 0
+tap SAVE
+wait 500
+expect store_writes 0
+tap PLAY
+wait 6500
+expect store_writes >0

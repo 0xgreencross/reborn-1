@@ -1,0 +1,36 @@
+# TB-3PO: the settings are the next line's. Turning them leaves the line as it is (and marks the
+# screen); white 1-4 write a new line, 5-8 bend it.
+wait 300
+page SOUND
+part 303A
+expect part 2
+page LINE
+expect view LINE
+tapkey w0
+wait 100
+snapline 0
+# GENERATE: density, accent, slide, octaves
+turn K1 20
+turn K2 -20
+turn K3 15
+turn K4 1
+wait 100
+expect linechg0 0
+wait 1200
+shot t01_stale.png
+# SCALE: root, scale, octave
+tap OCT+
+turn K1 3
+turn K2 2
+turn K3 1
+wait 100
+expect linechg0 0
+# now they apply
+tapkey w0
+wait 100
+expect linechg0 1
+shot t02_new.png
+snapline 0
+tapkey w4
+wait 100
+expect linechg0 1

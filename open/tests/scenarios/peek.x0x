@@ -1,0 +1,64 @@
+# Hold to peek: a page button shows its page at once; let go after a while and the old page is back, a tap stays there,
+# and a tap on the group's own button goes to its next page. GLO + a button shows that button's card and does not run it
+wait 300
+page LIVE
+press EDIT
+wait 40
+expect view EDIT
+wait 460
+shot p01_peek_edit.png
+release EDIT
+wait 50
+expect view LIVE
+tap EDIT
+wait 50
+expect view EDIT
+tap HOME
+expect view LIVE
+press LFO
+wait 500
+expect view MIXER
+shot p02_peek_mix.png
+release LFO
+wait 50
+expect view LIVE
+tap LFO
+expect view MIXER
+tap LFO
+expect view CHANNEL
+tap LFO
+expect view MASTER
+tap LFO
+expect view MIXER
+# a key while it is held works on that page, and it still goes back, however quick
+tap HOME
+press SEL
+wait 40
+tapkey b1
+release SEL
+wait 50
+expect vmute 2
+expect view LIVE
+# FX held on: no card, its keys are played
+press FX
+wait 1200
+expect help 0
+release FX
+wait 50
+expect view LIVE
+# GLO + SAVE: SAVE's card, nothing saved, the settings not opened
+expect store_writes 0
+press GLO
+wait 50
+press SAVE
+wait 100
+expect help 8
+shot p03_glo_save.png
+whole
+release SAVE
+wait 50
+expect help 0
+release GLO
+wait 50
+expect store_writes 0
+expect view LIVE

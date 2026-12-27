@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// For whoever runs the beta (tools/beta.mjs): the list, a link for someone, taking it back, forgetting someone.
+import { address, answer, body, invite, isOwner, people, revoke, store } from "../lib/beta.mjs";
+
+export default async (req, context) => {
+  if (!isOwner(req, Netlify.env.get("BETA_OWNER_KEY"))) return answer(403, { error: "owner" });
+  const b = await body(req), st = store(context);
+  if (b?.do === "list") return answer(200, { people: await people(st) });
+  const email = address(b?.email);
+  if (!email) return answer(400, { error: "email" });
+  if (b.do === "invite") {
+    const key = await invite(st, email);
+    return key ? answer(200, { link: `${new URL(req.url).origin}/install/#${key}` }) : answer(404, { error: "not signed up" });
+  }
+  if (b.do === "revoke" || b.do === "forget") {
+    return (await revoke(st, email, b.do === "forget")) ? answer(200, { ok: true }) : answer(404, { error: "not signed up" });
+  }
+  return answer(400, { error: "do" });
+};
+
+export const config = {
+  path: "/api/owner",
+  method: "POST",
+  rateLimit: { action: "rate_limit", aggregateBy: ["ip", "domain"], windowSize: 60, windowLimit: 60 },
+};

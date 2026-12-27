@@ -1,0 +1,117 @@
+# Help cards: a button held 0.7 s without a key shows what it does; letting go after the card does nothing else; a
+# key, a turn or another button puts the card away and the combination works. GLO + a button: its card at once.
+wait 300
+# SAVE held: first where to copy to, then the card, and letting go does not save
+expect store_writes 0
+press SAVE
+wait 300
+expect help 0
+expect over 2
+wait 600
+expect help 8
+shot h01_save.png
+whole
+release SAVE
+wait 100
+expect help 0
+expect store_writes 0
+# a short press of SAVE still saves
+tap SAVE
+expect store_writes 6
+# HOME held, then SELECT turned: the card goes, the tempo moves, the page stays
+page STEPS
+press HOME
+wait 1000
+expect help 7
+shot h02_home.png
+turn SELECT 5
+expect help 0
+release HOME
+expect tempo 130
+expect view STEPS
+# ENV held long, then a white key: the card goes and the key still works (an accent there)
+tapkey b0
+tapkey w0
+press ENV
+wait 1000
+expect help 3
+tapkey w0
+expect help 0
+release ENV
+expect hit0.0.0 1
+expect view STEPS
+# every button's card, by GLO, whole and gone again
+press GLO
+wait 40
+press FX
+wait 60
+expect help 1
+whole
+release FX
+press SEL
+wait 60
+expect help 2
+whole
+release SEL
+press ENV
+wait 60
+expect help 3
+whole
+release ENV
+press LFO
+wait 60
+expect help 4
+whole
+release LFO
+press EDIT
+wait 60
+expect help 5
+whole
+release EDIT
+press HOME
+wait 60
+expect help 7
+whole
+release HOME
+press SAVE
+wait 60
+expect help 8
+whole
+release SAVE
+press ARP
+wait 60
+expect help 9
+whole
+release ARP
+press SEQ
+wait 60
+expect help 10
+whole
+release SEQ
+press PLAY
+wait 60
+expect help 11
+whole
+release PLAY
+press REC
+wait 60
+expect help 12
+whole
+release REC
+press OCT-
+wait 60
+expect help 13
+whole
+release OCT-
+press OCT+
+wait 60
+expect help 14
+whole
+release OCT+
+release GLO
+wait 60
+expect help 0
+expect view STEPS
+expect playing 0
+expect rec 0
+whole

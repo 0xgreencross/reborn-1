@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReBorn-1 boot splash options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #16171a; --card: #202227; --ink: #e9eaec; --dim: #9a9ca3; --acc: #ff9628; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Barlow Semi Condensed", system-ui, sans-serif; }
+  header { padding: 28px 24px 8px; max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 6px; font-weight: 800; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--dim); max-width: 760px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 20px 24px 40px; max-width: 1240px; margin: 0 auto; }
+  .opt { background: var(--card); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #2c2f35; }
+  .screen { position: relative; width: 100%; aspect-ratio: 1; background: #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 6px #0b0b0c, 0 0 0 7px #34373d; margin: 7px; width: calc(100% - 14px); }
+  canvas { width: 100%; height: 100%; display: block; }
+  h2 { margin: 4px 0 0; font-size: 20px; font-weight: 800; }
+  h2 span { color: var(--acc); margin-right: 6px; }
+  .opt p { margin: 0; color: #c9cbd0; }
+  .cost { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cost b { font-weight: 700; background: #2b2e34; border-radius: 4px; padding: 2px 8px; font-size: 13px; color: var(--ink); }
+  .row { display: flex; gap: 8px; }
+  button { font: inherit; font-weight: 700; background: #2f3238; color: var(--ink); border: 1px solid #44474e; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover { background: #3a3d44; }
+  footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ReBorn-1 boot splash: five options</h1>
+  <p>Each one plays for about 2 seconds while the FM-1 starts up, at its real 240 × 240 size (shown larger here). Every option is drawn by code from the rack parts the firmware already has, so none of them stores pictures. Any button skips it.</p>
+</header>
+<main class="grid" id="grid"></main>
+<footer>Flash numbers are estimates of the drawing code; I'll measure the one you pick in the real build. None of them uses extra RAM, because each draws into the screen buffer the UI already has.</footer>
+<script>
+'use strict';
+const W = 240, DUR = 2.6, HOLD = 1.2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = t => 1 - Math.pow(1 - clamp(t), 3);
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const FONT = '"Barlow Semi Condensed", sans-serif';
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function brushed(g, x, y, w, h, c0, c1, grain = 14) {
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  seed = 7; g.globalAlpha = .07;
+  for (let i = 0; i < h; i++) { g.fillStyle = rnd() < .5 ? '#fff' : '#000'; g.fillRect(x, y + i, w, 1); }
+  g.globalAlpha = 1;
+}
+function screw(g, x, y) { g.fillStyle = '#777b82'; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.strokeStyle = '#2a2c30'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 2, y - 2); g.lineTo(x + 2, y + 2); g.stroke(); }
+function led(g, x, y, r, on, c) {
+  if (on > 0) { g.globalAlpha = .35 * on; g.fillStyle = c; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill(); g.globalAlpha = 1; }
+  g.fillStyle = on > 0 ? c : '#2a2120'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - r * .3, y - r * .35, r * .35, 0, 7); g.fill();
+}
+function knob(g, cx, cy, r, v, col) {
+  g.lineWidth = 3; g.lineCap = 'round';
+  g.strokeStyle = '#000'; g.beginPath(); g.arc(cx, cy, r + 5, Math.PI * .75, Math.PI * 2.25); g.stroke();
+  if (v > 0) { g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, r + 5, Math.PI * .75, Math.PI * (.75 + 1.5 * v)); g.stroke(); }
+  const gr = g.createRadialGradient(cx - r * .35, cy - r * .4, 1, cx, cy, r); gr.addColorStop(0, '#6c7078'); gr.addColorStop(1, '#18191c');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  const a = Math.PI * (.75 + 1.5 * v); g.strokeStyle = '#f4f4f4'; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(cx + Math.cos(a) * r * .3, cy + Math.sin(a) * r * .3); g.lineTo(cx + Math.cos(a) * r * .85, cy + Math.sin(a) * r * .85); g.stroke();
+}
+function word(g, x, y, size, fill, alpha = 1, glow) {
+  g.save(); g.globalAlpha = alpha; g.font = `800 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (glow) { g.shadowColor = glow; g.shadowBlur = 14; }
+  g.fillStyle = fill; g.fillText('ReBorn-1', x, y); g.restore();
+}
+function small(g, s, x, y, c, size = 10, alpha = 1) { g.save(); g.globalAlpha = alpha; g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = c; g.letterSpacing = '2px'; g.fillText(s, x, y); g.restore(); }
+// 7-segment digits as on the transport strip
+const SEG = { '0': 'abcdef', '1': 'bc', '8': 'abcdefg', 'r': 'eg', 'b': 'cdefg', '-': 'g', 'P': 'abefg', 'S': 'acdfg' };
+function seg7(g, x, y, h, s, on, off) {
+  const w = h * .55, t = Math.max(1.5, h * .13);
+  for (const ch of s) {
+    const lit = SEG[ch] || '';
+    const P = { a: [x + t, y, w - 2 * t, t], b: [x + w - t, y + t, t, h / 2 - t * 1.5], c: [x + w - t, y + h / 2 + t / 2, t, h / 2 - t * 1.5],
+      d: [x + t, y + h - t, w - 2 * t, t], e: [x, y + h / 2 + t / 2, t, h / 2 - t * 1.5], f: [x, y + t, t, h / 2 - t * 1.5], g: [x + t, y + h / 2 - t / 2, w - 2 * t, t] };
+    for (const k in P) { g.fillStyle = lit.includes(k) ? on : off; g.fillRect(...P[k]); }
+    x += w + h * .22;
+  }
+}
+const STEPC = ['#d6402e', '#f07a2a', '#f2c23a', '#efe6cc'];
+
+// ---------------------------------------------------------------- the options
+const OPTS = [
+{ id: 'A', name: 'Power-on rack', cost: ['~2 KB flash', '1.8 s'],
+  text: 'The LED window wakes up with a segment test (8.8.8.8), a faceplate slides down with its screws, the name is stamped on, and the 16 step lights chase once like a drum machine starting its pattern.',
+  draw(g, t) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
+    const drop = ease(seg(t, .15, .7)), py = -150 + 150 * drop + 45;
+    brushed(g, 0, py, W, 150, '#c9cbcf', '#8f9298'); screw(g, 8, py + 8); screw(g, 232, py + 8); screw(g, 8, py + 142); screw(g, 232, py + 142);
+    // LED window
+    g.fillStyle = '#120404'; g.fillRect(52, py + 16, 136, 34); g.strokeStyle = '#000'; g.strokeRect(52.5, py + 16.5, 135, 33);
+    const test = t < 1.05 && Math.floor(t * 14) % 2 === 0;
+    seg7(g, 64, py + 22, 22, t < 1.05 ? (test ? '8888' : '    ') : 'rb-1', '#ff3020', '#2a0806');
+    // the name, stamped on
+    const st = seg(t, 1.0, 1.25); if (st > 0) word(g, 120, py + 82, 40 + (1 - ease(st)) * 18, '#1f2024', ease(st));
+    small(g, 'RHYTHM  ·  BASS  ·  FX', 120, py + 108, '#3a3c41', 10, seg(t, 1.2, 1.5));
+    // step lights chase
+    for (let s = 0; s < 16; s++) {
+      const x = 22 + s * 12.4 + (s >> 2) * 2, on = t > 1.25 && t < 2.1 ? (Math.floor((t - 1.25) / .045) === s ? 1 : 0) : t >= 2.1 && t < 2.35 ? 1 : 0;
+      led(g, x, py + 128, 3, on, STEPC[s >> 2]);
+    }
+  } },
+{ id: 'B', name: 'Patch cables', cost: ['~3 KB flash', '2.2 s'],
+  text: 'The back of the rack: two patch cables swing in and plug into the jacks, each one lighting its LED with a click. When the second one connects, the name lights up like a powered sign.',
+  draw(g, t) {
+    brushed(g, 0, 0, W, W, '#2a2c31', '#141518', 10);
+    small(g, 'OUT', 60, 182, '#7d8088', 9); small(g, 'IN', 180, 182, '#7d8088', 9);
+    const jack = (x, y, lit, c) => { g.fillStyle = '#0c0c0d'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.strokeStyle = '#5c5f66'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); led(g, x, y - 20, 2.6, lit, c); };
+    const c1 = ease(seg(t, .1, .8)), c2 = ease(seg(t, .6, 1.3));
+    jack(60, 160, c1 >= 1 ? 1 : 0, '#ff9628'); jack(180, 160, c2 >= 1 ? 1 : 0, '#46cdff');
+    const cable = (x0, y0, x1, y1, col, k) => {
+      if (k <= 0) return;
+      const xe = x0 + (x1 - x0) * k, ye = y0 + (y1 - y0) * k, sag = 40 * (1 - Math.abs(.5 - k));
+      g.strokeStyle = '#000'; g.lineWidth = 9; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + xe) / 2, Math.max(y0, ye) + sag, xe, ye); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 6; g.stroke();
+      g.fillStyle = '#c9cbcf'; g.fillRect(xe - 5, ye - 12, 10, 12);
+    };
+    cable(-20, 60, 60, 160, '#ff9628', c1); cable(260, 60, 180, 160, '#46cdff', c2);
+    const on = seg(t, 1.35, 1.7), flick = t > 1.35 && t < 1.7 ? (Math.sin(t * 90) > 0 ? 1 : .3) : 1;
+    word(g, 120, 78, 44, '#ffd9a8', on * flick, '#ff9628');
+    small(g, 'PATCHED  ·  READY', 120, 108, '#ff9628', 10, seg(t, 1.7, 2.0));
+  } },
+{ id: 'C', name: 'Acid scope', cost: ['~2 KB flash', '2.0 s'],
+  text: 'An oscilloscope draws a sawtooth, then its filter sweeps open with a resonant squelch, the sound the 303 is known for. The trace settles and the name fades in above it.',
+  draw(g, t) {
+    g.fillStyle = '#030805'; g.fillRect(0, 0, W, W);
+    g.strokeStyle = '#0f2a18'; g.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 30 + .5, 100); g.lineTo(i * 30 + .5, 220); g.stroke(); }
+    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, 100 + i * 30 + .5); g.lineTo(W, 100 + i * 30 + .5); g.stroke(); }
+    // a saw through a resonant 2-pole low-pass whose cutoff sweeps up, then down
+    const sweep = t < 1.4 ? seg(t, .2, 1.4) : 1 - seg(t, 1.4, 2.0) * .7, fc = .02 + .25 * sweep * sweep, q = 4.5;
+    let lp = 0, bp = 0; const pts = [];
+    for (let n = 0; n < 960; n++) {
+      const x = ((n / 60) % 1) * 2 - 1;
+      const hp = x - lp - bp / q; bp += fc * hp; lp += fc * bp;
+      if (n >= 720) pts.push(lp);
+    }
+    const reveal = seg(t, 0, .35);
+    g.save(); g.shadowColor = '#4dff8a'; g.shadowBlur = 8; g.strokeStyle = '#7dffa8'; g.lineWidth = 2; g.beginPath();
+    pts.forEach((v, i) => { const x = i, y = 160 - clamp(v, -1.8, 1.8) * 30; if (x > W * reveal) return; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke(); g.restore();
+    word(g, 120, 52, 44, '#bfffd2', seg(t, 1.3, 1.8), '#29d86a');
+    small(g, '303  ·  808  ·  909', 120, 84, '#4dff8a', 10, seg(t, 1.6, 2.0));
+  } },
+{ id: 'D', name: 'Seven knobs', cost: ['~2 KB flash', '2.2 s'],
+  text: 'Seven knobs, one for each of the FM-1\'s seven encoders, turn up one after another in the machines\' colours. Each one lights a letter underneath until the row spells the name.',
+  draw(g, t) {
+    brushed(g, 0, 0, W, W, '#3a3c42', '#1b1c20', 10);
+    const COLS = ['#ff9628', '#ff4840', '#82f05a', '#46cdff', '#c86bff', '#ffd23c', '#ffffff'], L = 'REBORN1';
+    for (let i = 0; i < 7; i++) {
+      const v = ease(seg(t, .15 + i * .19, .45 + i * .19)), cx = 22 + i * 32.6, cy = 98;
+      knob(g, cx, cy, 8, v, COLS[i]);
+      g.save(); g.font = `800 30px ${FONT}`; g.textAlign = 'center'; g.globalAlpha = v; g.shadowColor = COLS[i]; g.shadowBlur = 10 * v;
+      g.fillStyle = v >= 1 ? '#f2f2f2' : COLS[i]; g.fillText(L[i], cx, cy + 50); g.restore();
+    }
+    const fin = seg(t, 1.75, 2.1);
+    if (fin > 0) { g.globalAlpha = fin; g.fillStyle = '#f2f2f2'; g.fillRect(22 + 5.5 * 32.6 - 4, 135, 8, 3); g.globalAlpha = 1; }
+    small(g, 'GROOVEBOX FIRMWARE', 120, 190, '#9a9ca3', 10, fin);
+  } },
+{ id: 'E', name: 'Embers', cost: ['~3 KB flash', '2.4 s'],
+  text: 'For the name: sparks rise from the bottom of the screen, gather into the words ReBorn-1 and flare up, then cool to the steady rack colours. It\'s the most dramatic of the five.',
+  init() {           // target points from the wordmark, drawn once off-screen
+    const c = document.createElement('canvas'); c.width = W; c.height = W; const g = c.getContext('2d');
+    word(g, 120, 110, 50, '#fff'); const d = g.getImageData(0, 0, W, W).data, pts = [];
+    for (let y = 0; y < W; y += 3) for (let x = 0; x < W; x += 3) if (d[(y * W + x) * 4 + 3] > 128) pts.push([x, y]);
+    seed = 3; this.p = pts.map(([x, y]) => ({ x, y, sx: rnd() * W, sy: W + rnd() * 80, d: rnd() * .5 }));
+  },
+  draw(g, t) {
+    g.fillStyle = '#0a0606'; g.fillRect(0, 0, W, W);
+    const glow = g.createRadialGradient(120, 260, 10, 120, 260, 200); glow.addColorStop(0, `rgba(255,90,20,${.35 * (1 - seg(t, 1.6, 2.4))})`); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, W);
+    for (const p of this.p) {
+      const k = ease(seg(t, .1 + p.d, 1.1 + p.d)), x = p.sx + (p.x - p.sx) * k + Math.sin((t + p.d) * 9) * 3 * (1 - k), y = p.sy + (p.y - p.sy) * k;
+      const heat = 1 - seg(t, 1.5, 2.3);
+      g.fillStyle = heat > .5 ? '#ffd27a' : heat > 0 ? '#ff8a3a' : '#e9eaec';
+      g.globalAlpha = k < 1 ? .5 + .5 * k : 1; g.fillRect(x - 1, y - 1, 2.4, 2.4);
+    }
+    g.globalAlpha = 1;
+    word(g, 120, 110, 50, '#e9eaec', seg(t, 1.9, 2.3));
+    small(g, 'REBORN  ·  REBUILT', 120, 150, '#ff8a3a', 10, seg(t, 2.0, 2.4));
+  } },
+];
+
+// ---------------------------------------------------------------- page
+const grid = document.getElementById('grid');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+for (const o of OPTS) {
+  const card = document.createElement('section'); card.className = 'opt';
+  card.innerHTML = `<div class="screen"><img src="gif/${o.id.toLowerCase()}.gif" width="360" height="360" alt="Option ${o.id}: ${o.name}, animated preview" style="width:100%;height:100%;display:block"></div>
+    <h2><span>${o.id}</span>${o.name}</h2><p>${o.text}</p><div class="cost">${o.cost.map(c => `<b>${c}</b>`).join('')}</div>
+    <div class="row"><button type="button">Replay</button></div>`;
+  grid.append(card);
+  const img = card.querySelector('img');
+  card.querySelector('button').addEventListener('click', () => { img.src = `gif/${o.id.toLowerCase()}.gif?r=${Date.now()}`; });
+}
+// (the previews are GIFs rendered from the draw functions above, so they play in every app and browser)
+</script>
+</body>
+</html>

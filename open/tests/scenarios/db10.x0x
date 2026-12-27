@@ -1,0 +1,73 @@
+# What is shown in dB moves by 0.1 dB a click: the EQ, a channel's LEVEL, the delay's EQ, the master's three. The
+# tenths beside the knob are kept with the project; a quick turn still goes by the knob's own steps.
+wait 300
+# the 303 A's EQ: ten clicks up are +1.0 dB
+page SOUND
+part 303A
+page CHANNEL
+bank 0
+shot db1_page.png
+listen
+wait 200
+turn K2 1
+wait 300
+said +0.1
+turn K2 9
+wait 300
+said +1.0
+expect sound5.2.6 68
+turn K2 -7
+wait 300
+said +0.3
+# +0.3 is the knob at 65 (+0.2) and one tenth more beside it
+expect sound5.2.6 65
+expect sound3.1.13 1
+# LEVEL: -2.6 is where it starts; three clicks down
+bank 1
+turn K4 -3
+wait 300
+said -2.9
+turn K4 1
+wait 300
+said -2.8
+shot db2_level.png
+# SAVE and a restart keep them
+tap SAVE
+wait 1500
+reboot
+page SOUND
+wait 500
+expect sound5.2.6 65
+expect sound3.1.13 1
+part 303A
+page CHANNEL
+bank 0
+shot db3_kept.png
+# SAVE + the knob: the start value again, no tenths left
+press SAVE
+turn K2 1
+release SAVE
+expect sound5.2.6 64
+expect sound3.1.13 0
+# a quick turn goes by the knob
+turn K2 12 5
+expect sound5.2.6 >80
+# the delay's EQ and the master's MAKEUP
+page DELAY
+bank 2
+listen
+turn K1 -4
+wait 300
+said -0.4
+shot db4_dlyeq.png
+# HOME + REC takes it back, tenths and all
+wait 1500
+turn K1 1
+wait 1500
+press HOME
+tap REC
+release HOME
+wait 300
+turn K1 -1
+wait 300
+said -0.5

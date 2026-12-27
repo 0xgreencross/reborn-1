@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ReBorn-1 bug test</title>
+<meta name="claude:search" content="A step-by-step bug test for the ReBorn-1 firmware on the FM-1 groovebox. It walks through every function in one route, one test at a time: a drawing of the front panel lights the buttons to press, next to a picture of the screen you should see. Each test is marked OK or Bug with a note, and answers save by themselves. Also: test checklist, QA guide, walkthrough.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dcdcd7,#17181a);--card:light-dark(#f4f4f1,#232529);--ink:light-dark(#17181a,#f0f0ec);--dim:light-dark(#54565b,#a9acb2);--line:light-dark(#b9b9b2,#3b3e44);--ok:#1f7a3a;--bug:#c23324;--sec:#e9e9ea;--focus:light-dark(#0b57d0,#8ab4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,'Helvetica Neue',Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button{font:600 17px/1.2 Barlow,'Helvetica Neue',Arial,sans-serif;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2{font-family:'Barlow Condensed',Barlow,'Arial Narrow',sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1:focus{outline:none}
+p{margin:0}
+main,.in{max-width:1040px;margin:0 auto;padding-inline:16px}
+
+header{position:sticky;top:0;z-index:5;background:var(--sec);color:#121314}
+header .in{display:flex;align-items:center;gap:10px;min-height:56px}
+header .where{flex:1;line-height:1.2}
+header b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header span{font-size:14px;font-variant-numeric:tabular-nums}
+header button{background:#121314;color:#fff;border:0;min-height:44px;font-size:16px}
+#bar{height:5px;background:rgb(0 0 0/.22)}#bar i{display:block;height:100%;background:#121314;transition:width .2s}
+#note{background:#7a4b00;color:#fff;font-size:15px}#note .in{padding-block:8px}
+
+/* start */
+#home{padding-block:20px 48px}
+#home h1{font-size:clamp(40px,11vw,72px)}
+#home .lead{font-size:19px;max-width:34em;margin:8px 0 16px}
+#cover{margin-top:20px}#home svg{width:100%;max-width:720px;display:block}
+#home ol{padding-left:1.3em;max-width:36em;margin:18px 0}#home li{margin:6px 0}
+.go{background:var(--ok);border-color:var(--ok);color:#fff;font-size:20px;min-height:58px;padding-inline:28px}
+
+/* one test */
+#test{padding-block:16px 28px}
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+#title{font-size:clamp(28px,7.6vw,42px)}
+.mark{flex:none;font-weight:700;font-size:15px;border-radius:6px;padding:3px 9px;color:#fff;margin-top:5px}
+.mark.ok{background:var(--ok)}.mark.bug{background:var(--bug)}.mark.skip{background:#5b5e64}
+.warn{background:var(--bug);color:#fff;border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:600}
+#say{font-size:21px;line-height:1.3;font-weight:600;margin:12px 0 10px;min-height:2.6em}
+#rows{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+#rows li{background:#08090a;color:#fff;border-radius:5px;padding:2px 8px;font-size:15px;font-weight:600}
+.work{display:grid;gap:14px}
+#panel svg{display:block;width:100%}
+.see{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.shot{width:150px;height:150px;padding:0;border:4px solid #08090a;border-radius:12px;background:#08090a;overflow:hidden;min-height:0;display:block}
+.shot i{display:block;width:100%;height:100%;background-repeat:no-repeat}
+.steps{display:grid;gap:8px;align-content:center}
+.steps p{font-size:15px;color:var(--dim)}
+.steps strong{font-variant-numeric:tabular-nums}
+.pn{display:grid;grid-template-columns:52px 1fr;gap:8px}
+#next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.right{border-radius:12px;background:var(--card);padding:12px 16px;margin-top:16px}
+.right h2,.all h2{font-size:21px;margin-bottom:4px}
+.all{margin-top:20px}
+.all ol{margin:0;padding:0;list-style:none}
+.all ol button{display:grid;grid-template-columns:1.7em 1fr;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;font-weight:500;padding:11px 8px}
+.all [aria-current]{background:var(--card);font-weight:700}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lost{display:grid;grid-template-columns:150px 1fr;gap:14px}.lost ol{margin:0;padding-left:1.2em}.lost li{margin-bottom:5px}
+
+#bugbox{margin-top:16px;border:3px solid var(--bug);border-radius:12px;background:var(--card);padding:14px 16px}
+#bugbox label{font:700 22px 'Barlow Condensed',Barlow,sans-serif;display:block;margin-bottom:6px}
+#quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#quick button{min-height:44px;font-size:16px;padding:6px 12px}
+#quick [aria-pressed=true]{background:var(--bug);color:#fff;border-color:var(--bug)}
+textarea{width:100%;min-height:110px;font:17px/1.4 Barlow,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--dim);border-radius:8px;padding:10px;resize:vertical}
+#saved{font-size:15px;color:var(--dim);min-height:1.5em}
+
+footer{position:sticky;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:9px 0 max(9px,env(safe-area-inset-bottom))}
+footer .in{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px}
+footer button{min-height:56px}
+footer .bug,.bug-go{background:var(--bug);border-color:var(--bug);color:#fff;font-size:19px}
+footer .ok{background:var(--ok);border-color:var(--ok);color:#fff;font-size:19px}
+
+/* the list */
+#list{padding-block:16px 60px}
+#list h1{font-size:36px}
+.tally{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tally button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#list h2{position:sticky;top:61px;z-index:1;font-size:21px;background:var(--c);color:#121314;padding:7px 12px;margin-top:18px;border-radius:6px;display:flex;justify-content:space-between;gap:10px}
+#list ul{list-style:none;margin:0;padding:0}
+#list li button{display:grid;grid-template-columns:3.6em 1fr;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500;padding:11px 4px}
+#list li small{display:block;font-size:15px;color:var(--dim);overflow-wrap:anywhere;white-space:pre-line}
+#list .mark{margin:0;text-align:center;justify-self:start;font-size:14px}
+#list .now{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#end{border-radius:12px;background:var(--card);padding:16px;margin-top:14px}#end p{margin-bottom:12px}
+
+#big{position:fixed;inset:0;z-index:9;background:rgb(0 0 0/.88);display:grid;place-items:center;border:0;border-radius:0;padding:0;width:100%}
+#big i{width:min(94vw,86vh,720px);aspect-ratio:1;display:block;background-repeat:no-repeat;image-rendering:pixelated}
+@media(min-width:820px){.work{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:center}.see{grid-template-columns:1fr}.shot{width:264px;height:264px}.pn{max-width:264px}#say{min-height:0}}
+@media(prefers-reduced-motion:no-preference){.lit .halo{animation:p 1.1s ease-in-out infinite alternate}@keyframes p{from{opacity:.35}to{opacity:1}}}
+</style></head><body>
+<header hidden><div class="in"><div class="where"><b id="sec"></b><span id="count"></span></div><button id="toList">All tests</button></div><div id="bar"><i></i></div></header>
+<div id="note" role="status" hidden><div class="in"></div></div>
+
+<main id="home">
+  <h1>ReBorn-1 bug test</h1>
+  <p class="lead">Every function of the firmware, one after the other. Put this next to your FM-1 and follow the lit buttons.</p>
+  <p><button class="go" id="start" disabled>Loading</button></p>
+  <div id="cover"></div>
+  <ol>
+    <li>Press what lights up on the drawing. The small picture shows the screen you should get.</li>
+    <li>Tap OK if it works. Tap Bug if it doesn't, and write what happened.</li>
+    <li>You're taken to the next test. Stop whenever you like: your answers and your place are saved.</li>
+  </ol>
+</main>
+
+<main id="test" hidden>
+  <div class="head"><h1 id="title" tabindex="-1"></h1><span class="mark" id="mark" hidden></span></div>
+  <p class="warn" id="warn" hidden></p>
+  <p id="say" aria-live="polite"></p><ul id="rows" hidden></ul>
+  <div class="work"><div id="panel"></div>
+    <div class="see"><button class="shot" id="shot" aria-label="Enlarge the screen picture"><i></i></button>
+      <div class="steps"><p><strong id="nth"></strong> <span id="cap"></span></p>
+        <div class="pn"><button id="prev" aria-label="Previous step"><svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true"><path d="M12 2 3 9l9 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><button id="next">Next step</button></div></div></div></div>
+  <section class="right"><h2>It works if</h2><p id="expect"></p></section>
+  <section id="bugbox" hidden><label for="bug">What went wrong?</label><div id="quick"></div><textarea id="bug" placeholder="For example: the sound clicks when I turn the knob fast"></textarea>
+    <p id="saved" role="status"></p><button class="bug-go" id="bugdone">Save the bug and go on</button></section>
+  <section class="all" id="all"><h2>All the steps of this test</h2><ol id="steps"></ol></section>
+  <details id="lost"><summary>Does your FM-1 show something else? Get back to the start of this test</summary><div class="lost"><button class="shot" id="from" aria-label="Enlarge the starting screen"><i></i></button><ol id="back"></ol></div></details>
+</main>
+<footer hidden><div class="in"><button id="skip">Skip</button><button class="bug" id="isbug">Bug</button><button class="ok" id="isok">OK</button></div></footer>
+
+<main id="list" hidden>
+  <h1>All tests</h1>
+  <div class="tally" id="tally"></div>
+  <div id="end"><p id="endtext"></p><button id="finish">I'm finished</button></div>
+  <div id="sections"></div>
+</main>
+<button id="big" hidden aria-label="Close the picture"><i></i></button>
+
+<script>
+{
+const $ = (i) => document.getElementById(i), el = (t, a = {}, ...kids) => { const e = document.createElement(t); for (const k in a) k in e ? e[k] = a[k] : e.setAttribute(k, a[k]); e.append(...kids); return e; };
+
+/* ---- the drawn FM-1 (same layout as the website's) ---- */
+const W = { MASTER: [105, 100, 25], SELECT: [215, 100, 25], PRESETS: [105, 206, 25], ALGO: [215, 206, 25] };
+for (let i = 0; i < 4; i++) W["K" + (i + 1)] = [610 + i * 104, 98, 22];
+const B = { "OCT-": [70, 267, 88, 38], "OCT+": [168, 267, 88, 38] };
+["FX", "SEL", "ENV", "LFO", "EDIT", "GLO"].forEach((n, i) => B[n] = [582 + i * 63, 173, 56, 50]);
+["HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"].forEach((n, i) => B[n] = [582 + i * 63, 237, 56, 50]);
+const pitch = 56.5, kw = 45;
+[0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14].forEach((a, k) => B["b" + (k + 1)] = [48 + (a + 1) * pitch - kw / 2, 355, kw, 90, 1]);
+for (let i = 0; i < 16; i++) B["w" + (i + 1)] = [48 + i * pitch + (pitch - kw) / 2, 458, kw, 136, 1];
+const KN = { ALGO: "ALGORITHM", K1: "KNOB 1", K2: "KNOB 2", K3: "KNOB 3", K4: "KNOB 4" };
+
+// lit: the controls of this step. held: those that stay down. turn: "right", "left" or "both"
+function draw(lit = [], held = [], turn = "", shot) {
+  const o = [], late = [], T = (x, y, s, size, fill, extra = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" font-weight="700" ${extra}>${s}</text>`;
+  const tag = (x, y, s, dark) => { const w = s.length * 15.5 + 22, cx = Math.max(16 + w / 2, Math.min(984 - w / 2, x)); late.push(`<rect x="${cx - w / 2}" y="${y - 20}" width="${w}" height="40" rx="8" fill="${dark ? "#fff" : "#ff9a2e"}" stroke="#121314" stroke-width="3"/>` + T(cx, y + 10, s, 28, "#121314")); };
+  o.push(`<rect x="4" y="2" width="992" height="634" rx="44" fill="#3a3e44" stroke="#6e737b" stroke-width="2"/><rect x="280" y="24" width="276" height="276" rx="26" fill="#08090a" stroke="#5b6067" stroke-width="2"/><rect x="58" y="258" width="210" height="58" rx="14" fill="#222529"/><rect x="568" y="160" width="400" height="142" rx="18" fill="#222529"/><rect x="36" y="338" width="928" height="272" rx="20" fill="#222529"/>`);
+  if (shot) o.push(shot); else o.push(`<rect x="300" y="44" width="236" height="236" rx="8" fill="#141618"/>`);
+  for (const n in W) {
+    const [x, y, r] = W[n], on = lit.includes(n);
+    if (on) o.push(`<circle class="halo" cx="${x}" cy="${y}" r="${r + 15}" fill="none" stroke="#ff9a2e" stroke-width="8"/>`);
+    o.push(`<circle cx="${x}" cy="${y}" r="${r + 5}" fill="#17191b"/><circle cx="${x}" cy="${y}" r="${r}" fill="${on ? "#ff9a2e" : "#2b2e33"}"/><path d="M${x} ${y - r + 2}v12" stroke="${on ? "#121314" : "#fff"}" stroke-width="4" stroke-linecap="round"/>`);
+    if (!on) o.push(T(x, y - r - 12, KN[n] || n, 16, "#d9dbdf"));
+    else {
+      const many = lit.filter((q) => W[q]).length > 1;
+      late.push(""); tag(x, y - r - 32, many && KN[n]?.startsWith("KNOB") ? n[1] : KN[n] || n);
+      if (turn && !many) {
+        const R = r + 22, a = (d) => { const s = d > 0 ? 1 : -1; return `<path d="M${x - s * R * .77} ${y + R * .64}A${R} ${R} 0 0 ${s > 0 ? 0 : 1} ${x + s * R * .77} ${y + R * .64}" fill="none" stroke="#fff" stroke-width="6"/><path d="M${x + s * (R * .77 + 12)} ${y + R * .64 - 22}l${-s * 2} 24 ${-s * 22} -10z" fill="#fff"/>`; };
+        o.push(turn === "left" ? a(-1) : a(1)); if (turn === "both") o.push(a(-1));
+        tag(x, y + R + 34, turn === "both" ? "both ways" : turn, 1);
+      }
+    }
+  }
+  for (const n in B) {
+    const [x, y, w, h, key] = B[n], on = lit.includes(n), hold = held.includes(n), white = n[0] === "w" && key;
+    const fill = hold ? "#fff" : on ? "#ff9a2e" : key ? (white ? "#d7d8db" : "#9a9ca2") : "#3a3e44", r = key ? w / 2 : 9;
+    if (on) o.push(`<rect class="halo" x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="${r + 6}" fill="none" stroke="${hold ? "#fff" : "#ff9a2e"}" stroke-width="7"/>`);
+    o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#0e0f11" stroke-width="2"/>`);
+    if (key) o.push(T(x + w / 2, y + h - (on ? 24 : 18), n.slice(1), on ? 36 : 21, on ? "#121314" : "#3a3c41"));
+    else if (n === "PLAY") o.push(T(x + w / 2, y + 23, "PLAY", 17, on ? "#121314" : "#e6e7ea"), T(x + w / 2, y + 41, "STOP", 15, on ? "#121314" : "#e6e7ea"));
+    else o.push(T(x + w / 2, y + h / 2 + 6, n, 18, on ? "#121314" : "#e6e7ea"));
+    if (hold) key ? tag(x + w / 2, white ? y + h - 78 : y - 18, "hold", 1) : tag(x + w / 2, y > 260 ? y - 26 : y > 200 ? y + h + 24 : y - 26, "hold", 1);
+  }
+  return `<svg class="lit" viewBox="0 0 1000 640" role="img" aria-label="Front panel of the FM-1${lit.length ? ". Lit: " + lit.map((n) => name(n) + (held.includes(n) ? " (hold)" : "")).join(", ") : ""}" font-family="Barlow,'Arial Narrow',Arial,sans-serif">${o.join("")}${late.join("")}</svg>`;
+}
+const name = (n) => /^w\d/.test(n) ? "white key " + n.slice(1) : /^b\d/.test(n) ? "black key " + n.slice(1) : KN[n] || n;
+
+/* ---- the tests and the answers ---- */
+let T = [], S = [], at = -1, step = 0, view = "home", filter = "all", db = null, tim = 0, finished = null;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("rb1test." + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("rb1test." + k, JSON.stringify(v)); } catch {} } };
+const res = store.get("answers", {});            // id: {status, note, at, unsent}
+const WORD = { ok: "OK", bug: "Bug", skip: "Skipped" };
+const say = (t) => { $("note").hidden = !t; $("note").firstChild.textContent = t; };
+
+const busy = {};
+async function send(id) {                          // one write at a time per test; the newest answer goes last
+  if (!db || busy[id] || !res[id]?.unsent) return;
+  busy[id] = 1; const r = res[id], t = T.find((x) => x.id === id);
+  try {
+    await db.doc("results/" + id).set({ status: r.status, note: r.note, at: r.at, title: t.title, section: t.sec.name });
+    if (res[id].at === r.at) { delete res[id].unsent; store.set("answers", res); }
+    busy[id] = 0; fails = 0; say("");
+    if (res[id].unsent) send(id);
+  } catch (e) {
+    busy[id] = 0; fails++;
+    say("Your last answers are kept on this device but aren't saved online yet. Trying again.");
+    if (!["invalid_argument", "quota_exceeded"].includes(e?.code)) setTimeout(flush, Math.min(60000, 3000 * fails));
+  }
+  if (view === "test") savedText();
+}
+let fails = 0;
+const flush = () => Object.keys(res).forEach(send);
+function put(id, status, note) {
+  const o = res[id];
+  if (o && o.status === status && o.note === note) return;
+  res[id] = { status, note, at: new Date().toISOString(), unsent: 1 };
+  store.set("answers", res); send(id);
+}
+function savedText() { const r = res[T[at]?.id]; $("saved").textContent = r?.status !== "bug" ? "Saved while you type" : r.unsent ? (db ? "Saving" : "Kept on this device") : "Saved"; }
+
+/* ---- pictures ---- */
+function pic(box, sec, n) { const i = box.querySelector("i"), rows = Math.ceil(sec.n / 6); i.style.backgroundImage = `url(sheets/${sec.sheet})`; i.style.backgroundSize = `600% ${rows * 100}%`; i.style.backgroundPosition = `${n % 6 * 20}% ${rows > 1 ? (n / 6 | 0) * 100 / (rows - 1) : 0}%`; box.dataset.n = n; }
+const enlarge = (b) => { $("big").firstChild.style.cssText = b.querySelector("i").style.cssText; $("big").hidden = false; $("big").focus(); };
+$("shot").onclick = () => enlarge($("shot")); $("from").onclick = () => enlarge($("from")); $("big").onclick = () => { $("big").hidden = true; };
+
+const inset = (sec, n) => `<svg x="300" y="44" width="236" height="236" viewBox="${n % 6 * 240} ${(n / 6 | 0) * 240} 240 240"><image href="sheets/${sec.sheet}" width="1440" height="${Math.ceil(sec.n / 6) * 240}"/></svg>`;
+
+/* ---- how to get back to where a test starts ---- */
+function way(a) {
+  const [v, part, page, ov, playing, face] = a, l = [], go = { 0: "Press HOME until the screen shows all four parts", 1: "Press EDIT", 2: "Press ARP twice", 3: "Press FX", 4: "Press LFO", 5: "Press GLO", 6: "Press HOME until the screen says SONG", 8: "Press SEQ", 9: "Press ARP" };
+  l.push(`Hold GLO and press white key ${[6, 1, 2, 3, 4, 5, 7][face]}.`);
+  if (v !== 5) l.push("Press HOME to close any open list or question.");
+  l.push(`Turn ALGORITHM until the screen says ${part}.`);
+  if (v === 7) l.push("Press GLO, turn SELECT to PERFORMANCE and press SEL."); else l.push(go[v] + ".");
+  if ([1, 2, 3, 4, 8].includes(v)) l.push(`Turn SELECT until the screen looks like this picture${v === 1 && /^\d/.test(part) && part[0] !== "3" && !["SENDS", "KIT"].includes(page) ? ", or press that drum's black key" : ""}.`);
+  if (ov === 1 && v !== 5) l.push("Press SEL to open the list."); 
+  l.push(playing ? "If nothing plays, press PLAY." : "If it plays, press PLAY to stop it.");
+  return l;
+}
+
+/* ---- screens ---- */
+function show(v) {
+  view = v;
+  for (const m of ["home", "test", "list"]) $(m).hidden = m !== v;
+  document.querySelector("header").hidden = v === "home"; document.querySelector("footer").hidden = v !== "test";
+  $("toList").textContent = v === "list" ? "Back to the test" : "All tests";
+  if (v === "list") list();
+  head(); scrollTo(0, 0);
+}
+function head() {
+  const done = T.filter((t) => res[t.id]).length, t = T[at];
+  if (view === "list" || !t) { $("sec").textContent = "ReBorn-1 bug test"; $("count").textContent = `${done} of ${T.length} done`; document.documentElement.style.setProperty("--sec", "#e9e9ea"); }
+  else { $("sec").textContent = t.sec.name; $("count").textContent = `Test ${at + 1} of ${T.length}, ${done} done`; document.documentElement.style.setProperty("--sec", t.sec.colour); }
+  document.querySelector("#bar i").style.width = 100 * done / T.length + "%";
+}
+function open(i, s = 0) {
+  at = Math.max(0, Math.min(T.length - 1, i)); step = Math.min(s, T[at].steps.length - 1);
+  const t = T[at], r = res[t.id];
+  store.set("place", t.id);
+  $("title").textContent = t.title; $("expect").textContent = t.expect;
+  $("warn").hidden = !t.warn; $("warn").textContent = t.warn || "";
+  $("mark").hidden = !r; if (r) { $("mark").className = "mark " + r.status; $("mark").textContent = WORD[r.status]; }
+  $("bug").value = r?.note || ""; bugbox(r?.status === "bug"); quick();
+  $("steps").replaceChildren(...t.steps.map((q, n) => el("li", {}, el("button", { onclick: () => { go(n); $("title").scrollIntoView({ block: "start" }); scrollBy(0, -80); } }, el("span", { textContent: n + 1 }), el("span", { textContent: q.say })))));
+  $("all").hidden = t.steps.length < 2;
+  $("lost").open = false; pic($("from"), t.sec, t.start); $("back").replaceChildren(...way(t.at).map((x) => el("li", { textContent: x })));
+  $("lost").hidden = at === 0;
+  const after = S[S.indexOf(t.sec) + 1]; if (after) new Image().src = "sheets/" + after.sheet;
+  show("test"); go(step);
+}
+function go(n) {
+  const t = T[at]; step = n; const q = t.steps[n], last = n === t.steps.length - 1, m = q.say;
+  $("say").textContent = m;
+  $("rows").hidden = !q.rows; $("rows").replaceChildren(...(q.rows || []).map((x) => el("li", { textContent: x })));
+  const turn = /both ways/.test(m) ? "both" : /to the right/.test(m) ? "right" : /to the left|SELECT back|back until/.test(m) ? "left" : "";
+  $("panel").innerHTML = draw(q.lit.filter((x) => x !== "power" && x), q.hold || [], q.lit.some((x) => W[x]) ? turn : "", q.img === undefined ? "" : inset(t.sec, q.img));
+  const has = q.img !== undefined; $("shot").hidden = !has; if (has) pic($("shot"), t.sec, q.img);
+  $("nth").textContent = t.steps.length > 1 ? `Step ${n + 1} of ${t.steps.length}.` : "One step.";
+  $("cap").textContent = !has ? "" : q.hold?.length ? "The screen while you do it:" : "Then the screen looks like this:";
+  document.querySelector(".pn").hidden = t.steps.length < 2; $("prev").disabled = !n; $("next").disabled = last; $("next").textContent = last ? "Last step" : "Next step";
+  [...$("steps").children].forEach((l, i) => i === n ? l.firstChild.setAttribute("aria-current", "step") : l.firstChild.removeAttribute("aria-current"));
+}
+$("prev").onclick = () => go(step - 1); $("next").onclick = () => go(step + 1);
+const forward = () => { if (at + 1 < T.length) { open(at + 1); $("title").focus({ preventScroll: true }); } else show("list"); };
+
+/* ---- answers ---- */
+const QUICK = ["No sound", "Wrong sound", "Clicks or pops", "Wrong screen", "Nothing happens", "Hard to read", "It froze"];
+const has = (q) => $("bug").value.split("\n").includes(q);
+function quick() { $("quick").replaceChildren(...QUICK.map((q) => el("button", { textContent: q, "aria-pressed": has(q), onclick() { const v = $("bug"); v.value = has(q) ? v.value.split("\n").filter((x) => x !== q).join("\n") : (q + "\n" + v.value).trimEnd() + "\n"; quick(); keep(); } }))); }
+function bugbox(on) { $("bugbox").hidden = !on; $("isbug").setAttribute("aria-pressed", on); savedText(); }
+function keep() { clearTimeout(tim); tim = 0; put(T[at].id, "bug", $("bug").value.trim()); $("mark").hidden = false; $("mark").className = "mark bug"; $("mark").textContent = "Bug"; savedText(); head(); }
+$("isok").onclick = () => { clearTimeout(tim); put(T[at].id, "ok", ""); forward(); };
+$("skip").onclick = () => { clearTimeout(tim); if (!res[T[at].id]) put(T[at].id, "skip", ""); forward(); };
+$("isbug").onclick = () => { bugbox(true); keep(); $("bugbox").scrollIntoView({ block: "center" }); $("bug").focus({ preventScroll: true }); };
+$("bug").oninput = () => { clearTimeout(tim); tim = setTimeout(keep, 700); $("saved").textContent = "Saving"; [...$("quick").children].forEach((b) => b.setAttribute("aria-pressed", has(b.textContent))); };
+$("bug").onblur = () => { if (tim) keep(); };
+$("bugdone").onclick = () => { keep(); forward(); };
+addEventListener("pagehide", () => { if (tim) keep(); });
+
+/* ---- the list ---- */
+function list() {
+  const n = (s) => T.filter((t) => res[t.id]?.status === s).length, left = T.filter((t) => !res[t.id]).length;
+  $("tally").replaceChildren(...[["all", `All ${T.length}`], ["left", `Not tested ${left}`], ["bug", `Bugs ${n("bug")}`], ["ok", `OK ${n("ok")}`], ["skip", `Skipped ${n("skip")}`]].map(([k, w]) => el("button", { textContent: w, "aria-pressed": filter === k, onclick: () => { filter = k; list(); } })));
+  $("endtext").textContent = finished ? "You're marked as finished. You can still change answers. Write \"finished\" to Claude in the project chat and it reads them from here." : left ? `When you've tested what you want, tap this. Then write "finished" to Claude in the project chat: it reads your answers from here.` : `That was the last test. Tap this, then write "finished" to Claude in the project chat: it reads your answers from here.`;
+  $("finish").hidden = !!finished;
+  let i = 0;
+  $("sections").replaceChildren(...S.map((s) => {
+    const rows = s.cards.map((t) => [t, T.indexOf(t)]).filter(([t]) => filter === "all" || (filter === "left" ? !res[t.id] : res[t.id]?.status === filter));
+    if (!rows.length) return "";
+    const h = el("h2", {}, el("span", { textContent: s.name }), el("span", { textContent: s.cards.filter((t) => res[t.id]).length + "/" + s.cards.length })); h.style.setProperty("--c", s.colour);
+    return el("section", {}, h, el("ul", {}, ...rows.map(([t, k]) => { const r = res[t.id]; return el("li", {}, el("button", { onclick: () => open(k) }, r ? el("span", { className: "mark " + r.status, textContent: r.status === "skip" ? "Skip" : WORD[r.status] }) : el("span", { textContent: k + 1 }), el("span", { className: k === at ? "now" : "" }, t.title, r?.note ? el("small", { textContent: r.note }) : ""))); })));
+  }));
+  if (!$("sections").children.length) $("sections").append(el("p", { textContent: "Nothing here." }));
+}
+$("toList").onclick = () => { if (view === "list") at < 0 ? show("home") : open(at, step); else { if (tim) keep(); show("list"); document.querySelector(".now")?.scrollIntoView({ block: "center" }); if (at < 6) scrollTo(0, 0); } };
+$("finish").onclick = async () => { finished = { at: new Date().toISOString() }; store.set("finished", finished); list(); try { await db?.doc("state/finished").set({ at: finished.at, answered: Object.keys(res).length, tests: T.length }); } catch {} };
+
+/* ---- start ---- */
+const resume = () => { const p = store.get("place", null); let i = T.findIndex((t) => t.id === p); if (i < 0) { const seen = T.map((t, k) => res[t.id] ? k : -1); i = Math.min(T.length - 1, Math.max(...seen) + 1); } return i; };
+function ready() { const n = T.filter((t) => res[t.id]).length; $("start").disabled = false; $("start").textContent = n ? `Go on with test ${resume() + 1}` : "Start with test 1"; }
+$("start").onclick = () => { open(resume()); $("title").focus({ preventScroll: true }); };
+$("cover").innerHTML = draw(["w1", "w5", "w9", "w13", "PLAY"]);
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("big").hidden = true; if (view !== "test" || e.target.tagName === "TEXTAREA" || e.metaKey || e.ctrlKey) return; if (e.key === "ArrowRight" && !$("next").disabled) go(step + 1); if (e.key === "ArrowLeft" && step) go(step - 1); });
+
+const state = () => ({ view, at, step, filter });
+async function boot(was) {
+  try { const r = await fetch("guide.json"); if (!r.ok) throw r.status; S = await r.json(); }
+  catch { $("start").textContent = "The tests didn't load. Tap to try again."; $("start").disabled = false; $("start").onclick = () => location.reload(); return; }
+  S.forEach((s) => s.cards.forEach((c) => { c.sec = s; T.push(c); }));
+  finished = store.get("finished", null);
+  ready();
+  if (was?.view && was.view !== "home" && T[was.at]) { filter = was.filter || "all"; open(was.at, was.step); if (was.view === "list") show("list"); }
+  window.claude?.hot?.snapshot?.(state);
+  const slow = setTimeout(() => say("Not connected yet. Your answers are kept on this device until it is."), 10000);
+  db = await (window.claude?.use?.("db") ?? null);
+  if (!db) { clearTimeout(slow); say("Answers can't be saved online here. Open this page in Claude while you're signed in. Until then they're kept on this device only."); return; }
+  db.collection("results").limit(1000).onSnapshot((q) => {
+    if (!q.metadata.fromCache) { clearTimeout(slow); if (!fails) say(""); }
+    const seen = new Set();
+    for (const d of q.docs) { seen.add(d.id); const v = d.data(), r = res[d.id]; if (!WORD[v.status] || r && (r.unsent || r.at >= v.at)) continue; res[d.id] = { status: v.status, note: String(v.note || ""), at: String(v.at) }; }
+    if (!q.metadata.fromCache) for (const id in res) if (!seen.has(id) && !res[id].unsent) delete res[id];
+    store.set("answers", res);
+    if (view === "list") list(); else if (view === "home") ready();
+    head();
+  }, () => { clearTimeout(slow); say("The connection was lost. Your answers are kept on this device. Close this page and open it again to save them online."); });
+  flush();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
+</script></body></html>

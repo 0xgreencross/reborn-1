@@ -1,0 +1,54 @@
+# Sends: an acid jam built from the panel, 8 bars.
+wait 300
+driven
+# 909: kick on the quarters, closed hat on the off-beats, clap on 2 and 4
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+tapkey b7
+tapkey w2
+tapkey w6
+tapkey w10
+tapkey w14
+tapkey b6
+tapkey w4
+tapkey w12
+# 303 A and B: TB-3PO lines
+part 303A
+page LINE
+tapkey w0
+part 303B
+tapkey w0
+# sends: WIRES, a part picked with ALGORITHM: knob 1 its reverb, knob 2 its delay
+page WIRES
+part 909
+turn K1 25
+part 303A
+turn K2 -10
+part 303B
+turn K2 30
+shot 21_sends_303.png
+# the delay's TAPE (DELAY, its second bank, knob 1): tape already (the factory's), a touch more worn
+page DELAY
+bank 1
+turn K1 1
+shot 22b_tape.png
+expect sound5.2.2 70
+# tempo 135, play 8 bars
+press HOME
+turn SELECT 10
+release HOME
+expect tempo 135
+wav jam.wav
+tap PLAY
+wait 14300
+page LIVE
+wait 200
+shot 23_home_jam.png
+tap PLAY
+wait 1500
+wavstop
+expect peak_db_min -30

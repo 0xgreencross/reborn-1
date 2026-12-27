@@ -1,0 +1,97 @@
+# LIVE: black 1-4 mute the parts, 6-9 solo them, 11 QUANTISE makes a mute wait for the bar; SCENES' RELOAD puts
+# everything back. PUNCH: HALF-TIME and DOUBLE-TIME (black 9, 10) play the parts at half and twice the speed while held
+# (a kick on 1 and 9: one a second, so 2 in 4 s, then 4 in 2 s); FX held + a key reaches the effects from another
+# screen (it stays). REVERSE, FREEZE
+# and SCRATCH leave the sequencer alone (7 kicks in 7 s).
+wait 300
+listen
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w8
+page SETUP
+setup NOTESOUT
+turn ALGO 1
+page SOUND
+tap PLAY
+wait 1000
+page LIVE
+expect view LIVE
+# a tap on black 4 mutes the 909, again unmutes it
+tapkey b3
+expect mute 2047
+tapkey b3
+expect mute 0
+# black 6: solo the 303 A
+tapkey b5
+expect solo 4194304
+expect silent 12582911
+expect mute 0
+page SCENES
+tapkey w8
+said RELOADED
+expect mute 0
+expect solo 0
+# QUANTISE: the mute waits for the bar
+page LIVE
+tapkey b10
+said QUANTISE ON
+wait 500
+tapkey b2
+expect mute 0
+wait 2100
+expect mute 4192256
+tapkey b2
+wait 2100
+expect mute 0
+tapkey b10
+page PUNCH
+# HALF-TIME for 4 s
+expect noteons 8
+key b8 down
+wait 4000
+key b8 up
+expect noteons 10
+# DOUBLE-TIME for 2 s
+wait 150
+key b9 down
+wait 2000
+key b9 up
+expect noteons 14
+# FX held + a black key on SOUND: TAPE STOP on the main mix, from anywhere
+page SOUND
+expect view SOUND
+peakreset
+press FX
+key b5 down
+wait 1500
+release FX
+key b5 up
+expect view SOUND
+wait 500
+page PUNCH
+key b3 down
+wait 1000
+key b3 up
+key b6 down
+wait 1000
+key b6 up
+key b10 down
+wait 1000
+key b10 up
+wait 1000
+expect noteons 21
+# SCENES: KEEP A, KEEP B; they're saved with the project and come back after a reboot
+page SCENES
+tapkey w0
+said SCENE A
+tapkey w4
+expect scenes 3
+tap PLAY
+# (a save waits for the sound to end, 6 s at most: savetail.x0x)
+tap SAVE
+wait 7000
+reboot
+page SOUND
+wait 300
+expect scenes 3

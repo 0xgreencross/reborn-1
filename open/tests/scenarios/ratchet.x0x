@@ -1,0 +1,68 @@
+# Ratchets and micro-timing (ReBorn-1). A step held on STEPS: K3 its hits (x2 x3 x4 x6 x8
+# FLAM, then x2 to x8 over two steps); its next knobs (SEL, or OCT+ on a drum): K1 their velocity ramp, K2 their pitch; ALGORITHM its micro-timing (48ths of a step, half a step at
+# most). A kick on 1 (x4) and 5 (12/48 early) and 9 (FLAM: two hits): with NOTES OUT, 4 + 1 + 2 = 7 a bar, 56
+# in 8 bars.
+wait 300
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+page STEPS
+key w0 down
+turn K3 3
+key w0 up
+expect laneval9.0.0.0 3
+key w4 down
+turn ALGO -12
+key w4 up
+expect laneval8.0.0.4 116
+key w8 down
+turn K3 6
+key w8 up
+expect laneval9.0.0.8 6
+expect hit0.0.0 1
+expect hit0.0.4 1
+page SETUP
+setup NOTESOUT
+turn ALGO 1
+page STEPS
+expect noteons 0
+tap PLAY
+wait 15000
+tap PLAY
+expect noteons 56
+# x2 over two steps is one on from FLAM; the ramp on the next K1, the pitch on K2
+key w8 down
+turn K3 1
+expect laneval9.0.0.8 129
+tap SEL
+turn K1 1
+turn K2 2
+expect laneval9.0.0.8 201
+turn K1 -1
+turn K2 -2
+bank 0
+turn K3 -1
+expect laneval9.0.0.8 6
+key w8 up
+# a trigless lock: an empty step held on SOUND, a knob turned: the step stays empty, the lock stays
+page SOUND
+key w12 down
+spin K1 10
+key w12 up
+expect hit0.0.12 0
+expect laneval0.0.0.12 74
+# the 303: a held step, SEL, then K3: its ratchet (x3); ALGORITHM: 6/48 late
+part 303A
+page STEPS
+tapkey w0
+key w0 down
+tap SEL
+turn K3 2
+key w0 up
+expect laneval9.32.0.0 2
+key w0 down
+turn ALGO 6
+key w0 up
+expect laneval8.32.0.0 134

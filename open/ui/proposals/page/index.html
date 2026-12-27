@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>ReBorn-1: five interfaces to compare</title>
+<meta name="claude:search" content="Five interfaces for ReBorn-1 on the FM-1 groovebox: Stage, Signposts, Signal path, Hold and play, and The map. Each has a step-through on a drawn FM-1 with the screen shown large, the changes to the buttons, what is gained and given up, and what it means for the iPad, website and manual.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:RB;src:url(f/reborn-black.woff2)}
+@font-face{font-family:BSC;font-weight:500;src:url(f/barlow-sc-medium.woff2)}
+@font-face{font-family:BSC;font-weight:600;src:url(f/barlow-sc-semibold.woff2)}
+@font-face{font-family:BSC;font-weight:700;src:url(f/barlow-sc-bold.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#bfc3cc,#1a1c20);--ink:light-dark(#101114,#eceae4);--sub:light-dark(#33363d,#b3b5bb);--card:light-dark(#dfe1e6,#26292e);--ln:light-dark(#101114,#5d6169);--on:light-dark(#101114,#eceae4);--off:light-dark(#fff,#101114);--hot:#ffd23c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.5 BSC,"Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1200px;margin:auto;padding:0 20px}
+h1,h2{font-family:RB,BSC,sans-serif;font-weight:400;line-height:1.05;margin:0;text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,52px);padding-top:44px}h2{font-size:clamp(30px,5vw,44px)}h3{font-size:21px;line-height:1.25;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+header p{font-size:20px;margin-top:14px}
+img{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:6px}
+.pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin:28px 0 0}
+.pick a{text-decoration:none;display:block}.pick b{display:block;font-size:21px;margin-top:10px;line-height:1.2}.pick span{color:var(--sub);display:block;line-height:1.35;margin-top:2px}
+.pick img{border:8px solid #08090a;border-radius:14px;background:#08090a}
+.pick a:hover b{text-decoration:underline}
+section{border-top:3px solid var(--ln);margin-top:56px;padding-top:28px}
+.lead{font-size:20px;margin:12px 0 22px}
+.walk{background:var(--card);border-radius:14px;padding:18px;display:grid;grid-template:"t t" "b d" "s d" 1fr/minmax(0,370px) minmax(0,1fr);gap:18px 24px}.big{grid-area:b}.dv{grid-area:d}.side{grid-area:s}
+.walk .big{border:10px solid #08090a;border-radius:16px;background:#08090a}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;grid-area:t}
+button{font:600 17px/1.2 BSC,sans-serif;color:var(--ink);background:none;border:2px solid var(--ln);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer;text-align:start}
+button[aria-pressed=true],button[aria-current=step]{background:var(--on);color:var(--off)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}ol button{width:100%;border-width:1px;font-weight:500}
+.side{display:grid;gap:14px;align-content:start}.nav{display:flex;gap:8px;align-items:center}.nav span{margin-inline-start:auto;color:var(--sub)}
+svg{display:block;width:100%;height:auto}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:24px 0}
+figure{margin:0}figcaption{font-size:16px;line-height:1.35;margin-top:7px;color:var(--sub)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:24px}
+ul{margin:0;padding-inline-start:20px}li{margin-bottom:6px;line-height:1.4}
+table{border-collapse:collapse;width:100%;margin:18px 0}th,td{text-align:start;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--ln);line-height:1.35}th{font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;margin-top:18px}
+.src{font-size:16px;color:var(--sub);padding-bottom:60px}
+@media(max-width:860px){.walk{grid-template:"t" "b" "d" "s"/minmax(0,1fr)}.walk .big{max-width:340px;margin:auto}.pick,.shots{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--ln)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700;font-size:20px}.stack td:not(:first-child)::before{content:attr(data-l) ": ";font-weight:700}}
+</style></head><body>
+<header><h1>Five ways to run ReBorn-1</h1>
+<p>Beta 3 already needs few presses. What it lacks is a way to tell where things are. Each of these fixes that differently, and all five keep every feature. All five now run in one test firmware: hold GLO and press white key 1 to 5 to change over while you play, or 6 for beta 3.</p>
+<nav class="pick" id="pick"></nav></header>
+<main id="main">
+<section id="today"><h2>Today, for comparison</h2>
+<p class="lead">These are the real beta 3 screens. Two jobs, both starting from the 303A’s sound.</p>
+<div class="walk" data-w="now"></div>
+<div class="cols">
+<div><h3>The way isn’t shown</h3><p>On a drum machine the mixer is nine pages in a row. On the faders, nothing says that EQ, the compressor, the inserts and the master come next, or how far to turn.</p></div>
+<div><h3>Seven buttons are also shift keys</h3><p>HOME, SEL, ENV, SAVE, LFO, FX and GLO do something else when held. You only find out by asking for the help card or reading the manual. The printed names don’t help: LFO is the mixer, ENV is accent, ARP is Perform.</p></div>
+<div><h3>Much is drawn, little can be turned</h3><p>The 909’s sound screen draws about 40 tiny knobs, and four of them work at a time. It looks right, but the four that matter are among the smallest things on it.</p></div></div>
+</section></main>
+<script>
+{
+const T={l:"Play it live",d:"Add delay to the 303A",c:"Compress the 808"};
+// step: [what you do, controls that light up, screen]
+const W={
+p5:{l:[["Start: the stage. All five parts run into the mix",[],"p5_l0"],["Press black key 1. The 909’s line is cut",["b1"],"p5_mute"],["Turn SELECT to sweep the filter over everything",["SELECT"],"p5_filt"],["Hold white key 9 to repeat the beat. KNOB 1 sets how fast",["w9"],"p5_rpt"],["Let go and press white key 2. Pattern 2 is next",["w2"],"p5_next"]],
+ d:[["Start: the stage, on the 303A",[],"p5_dly0"],["Turn KNOB 4. The echoes grow on its line",["K4"],"p5_dly"]],
+ c:[["Start: the stage, on the 303A",[],"p5_stage"],["Turn ALGORITHM one click back to the 808",["ALGO"],"p5_808"],["Hold LFO, which the screen calls MIXER. Every key gets its name",["LFO"],"p5_hold"],["Press white key 3, COMP",["LFO","w3"],"p5_comp0"],["Turn KNOB 1",["LFO","K1"],"p5_comp"],["Let go to see the curve. HOME takes you back to the stage",[],"p5_back"]]},
+now:{d:[["Start: the 303A’s sound",[],"t_303"],["Turn SELECT two clicks to reach the sends",["SELECT"],"t_send0"],["Turn KNOB 4",["K4"],"t_send"]],
+ c:[["Start: the 303A’s sound",[],"t_303"],["Press LFO for the mixer",["LFO"],"t_mix"],["Press black key 2 for the 808",["b2"],"t_mix8"],["Turn SELECT two clicks, past EQ",["SELECT"],"t_comp0"],["Turn KNOB 1",["K1"],"t_comp"]]},
+p1:{d:[["Start: the 303A’s sound",[],"p1_303"],["Turn SELECT to the tab that says LEVEL + SENDS",["SELECT"],"p1_send0"],["Turn KNOB 4",["K4"],"p1_send"]],
+ c:[["Start: the 303A’s sound",[],"p1_303"],["Hold LFO. The screen lists the mixer’s tabs",["LFO"],"p1_holda"],["Still holding, press black key 2 for the 808",["LFO","b2"],"p1_hold"],["Press white key 3, COMP, and let go",["LFO","w3"],"p1_comp0"],["Turn KNOB 1",["K1"],"p1_comp"]]},
+p2:{d:[["Start: the 303A’s sound",[],"p2_303"],["Press FX. You land on this part’s SEND",["FX"],"p2_send0"],["Turn KNOB 2 and watch the echoes grow",["K2"],"p2_send"]],
+ c:[["Start: the 303A’s sound",[],"p2_303"],["Turn ALGORITHM one click back to the 808",["ALGO"],"p2_808"],["Press LFO to jump to the channel. You land on EQ",["LFO"],"p2_eq"],["Turn SELECT one click along the path",["SELECT"],"p2_comp0"],["Turn KNOB 1 and watch the curve bend",["K1"],"p2_comp"]]},
+p3:{d:[["Start: the groove, always on screen",[],"p3_home"],["Hold LFO and press black key 3 for the 303A",["LFO","b3"],"p3_send0"],["Turn KNOB 4",["LFO","K4"],"p3_send"],["Let go. You’re back at the groove",[],"p3_home"]],
+ c:[["Start: the groove, always on screen",[],"p3_home"],["Hold LFO and press black key 2 for the 808",["LFO","b2"],"p3_level8"],["Press white key 3, which now says COMP",["LFO","w3"],"p3_comp0"],["Turn KNOB 1",["LFO","K1"],"p3_comp"],["Let go. You’re back at the groove",[],"p3_home"]]},
+p4:{d:[["Start: the 303A’s sound",[],"p4_303"],["Press SEL for the map",["SEL"],"p4_map"],["Press white key 5, LEVEL",["w5"],"p4_send0"],["Turn KNOB 4",["K4"],"p4_send"]],
+ c:[["Start: the 303A’s sound",[],"p4_303"],["Press SEL for the map",["SEL"],"p4_map"],["Press black key 2 for the 808",["b2"],"p4_map8"],["Press white key 7, COMP",["w7"],"p4_comp0"],["Turn KNOB 1",["K1"],"p4_comp"]]}};
+const P=[
+{id:"p5",n:"5. Stage",cover:"p5_l0",s:"New: playing live in front, the studio behind it",
+ lead:"Built from what you asked for. Everything you do live is one key or one knob on one screen: mutes, patterns, effects, a filter over the whole mix. The screen draws the FM-1’s own keys and buttons with what they really do, so the printed names stop mattering. Studio work is one button further back, on Signal path’s moving pictures.",
+ shots:[["p5_filt","Live: the 909 muted, the filter closing"],["p5_rpt","White key 9 held: the beat repeats, and KNOB 1 and 2 are its settings"],["p5_filter","The studio: the 303A’s filter. HOME goes back"],["p5_hold","LFO held: the mixer’s pages, named on the keys"]],
+ b:["Black keys 1 to 5 mute, or mute only while you hold them. 6 to 11 are fill, quantise, two scenes, reload and record.","White keys 1 to 8 are patterns, and OCT changes to the next eight. White keys 9 to 16 are effects while you hold them.","SELECT is the filter over everything. KNOB 1 to 4 are the part’s four live sounds.","EDIT, SEQ, LFO and FX open the studio. HOME always comes back."],
+ g:["Every live move is one key or one knob, without leaving the screen.","You see what is happening: steps, echoes, level, and a cut line for a muted part.","The bottom rows always say what all twelve buttons do."],
+ l:["It’s the fullest screen of the five, with small names on the keys.","White keys don’t write steps on the stage. SEQ or EDIT does that.","Eight patterns at a time in place of sixteen, to make room for the effects."]},
+{id:"p1",n:"1. Signposts",cover:"p1_303",s:"Today’s rack, bigger, with every page named",
+ lead:"Keeps the ReBirth look and the buttons you know. The four knobs that work are drawn large, and a row of named tabs shows every page behind the button you pressed.",
+ shots:[["p1_303","303A sound: three named tabs"],["p1_909","909 clap, with the whole kit’s steps under it"],["p1_comp","Mixer: the tabs above, five channels below"],["p1_hold","Hold a button and it lists what the keys do"]],
+ b:["SELECT moves along the tabs, as now.","Hold EDIT, SEQ or LFO and press a numbered white key to jump straight to a tab.","Hold any button and the screen lists everything it does with other keys.","The bottom line always says what the keys do."],
+ g:["You relearn almost nothing.","Closest to ReBirth.","The smallest change, so the least risk."],
+ l:["You still have to learn that LFO is the mixer and ARP is Perform.","LFO + key adds a slide today. That would only work while the keys play notes. Holding the step and turning KNOB 4 stays.","The small knobs of the rest of the machine leave the sound screen."]},
+{id:"p2",n:"2. Signal path",cover:"p2_303",s:"Follow the sound from voice to send, one big picture at a time",
+ lead:"Every part is one line: voice, filter, EQ, compressor, insert, send. SELECT walks along it. Each stop fills the screen with a picture that moves as you turn, and the four values under it are the largest text the FM-1 has.",
+ shots:[["p2_303","Filter: the curve, and how far the envelope opens it"],["p2_909","909 clap: its shape, and its own 16 steps"],["p2_comp","Compressor: the curve and how hard it squeezes"],["p2_all","HOME: all five paths. Lit means switched on"]],
+ b:["ALGORITHM picks the part and SELECT the stop on its path.","EDIT, LFO and FX jump to the voice, the EQ and the send.","HOME shows all five paths. HOME again gives patterns, then the song.","SEQ, PLAY, REC and the step keys stay as they are."],
+ g:["You hear and see the same change, so it teaches what a knob does.","Easiest to read from a distance or in the dark.","EQ, compressor and sends sit where the sound passes through them."],
+ l:["The ReBirth panels go, except on the iPad’s rack.","You see one stop at a time, not the whole machine.","The most drawing to build, in the 24 KB of program space that is left. It should fit, but I haven’t tested it."]},
+{id:"p3",n:"3. Hold and play",cover:"p3_home",s:"The groove never leaves. Hold a button and the keys change jobs",
+ lead:"The steps of all five parts stay on screen. While you hold a button, the screen draws the FM-1’s own keys with a name on each, and the knobs belong to that button. Let go and you’re back. Tap a button instead and it stays open, for when you need both hands.",
+ shots:[["p3_home","The groove: the 909’s drums, then the other parts"],["p3_303","EDIT held: the 303A’s sound"],["p3_comp","LFO held: the 808’s compressor"],["p3_fx","FX held: punch-in effects, named on their keys"]],
+ b:["Hold EDIT for sound, LFO for the mix, FX for punch-ins, HOME for patterns and mutes, SEL for solo.","Tap the same button to keep it open. HOME closes it.","Black keys 1 to 5 pick the part in every held screen except HOME, SEL and FX, where they mute or solo.","The white keys are steps whenever nothing is held."],
+ g:["Best for playing live: you can’t get lost, because letting go always brings you back.","Every combination is written on screen while you use it.","FX already works this way, so there’s one rule for everything."],
+ l:["Quick use takes two hands, one to hold and one to turn.","Names on the keys are small and read sideways.","With a mouse on the website you would tap to keep a button open."]},
+{id:"p4",n:"4. The map",cover:"p4_map",s:"Every page has its own key, the same one for every part",
+ lead:"Press SEL and the whole instrument is on one screen: 16 pages on the 16 white keys, five parts on the first five black keys. Each tile shows its current value, and a dark tile is switched off. Key 7 is always the compressor, whichever part you’re on.",
+ shots:[["p4_map","The map, here for the 303A"],["p4_909","909 clap. The colour on top is the part"],["p4_comp","808 compressor, with its steps still in sight"],["p4_send","303A level and sends"]],
+ b:["Tap SEL for the map, then press a key. SEL again goes back.","EDIT, SEQ, FX, LFO, ARP and HOME stay as quick ways to their pages.","SELECT moves to the next page on the map.","Hold SEL and press a black key to solo, as now. Today’s SEL list moves to a one-second hold of SEL."],
+ g:["Every sound, mix, effect and song page is on one screen. Only Perform stays off it, on its own button, ARP.","The map also shows what is switched on, for each part.","You keep the page buttons you already use."],
+ l:["One more press than going straight there, until you use the quick buttons.","The FM-1’s keys have no numbers, so the map and the key lights group them in fours.","Hold SEL + white key to solo a part goes. The black keys do it."]}];
+const el=(h)=>{const t=document.createElement("template");t.innerHTML=h;return t.content.firstElementChild};
+const src=s=>`s/${s}.png`;
+pick.innerHTML=P.map(p=>`<a href="#${p.id}"><img src="${src(p.cover)}" alt="Screen of ${p.n}"><b>${p.n}</b><span>${p.s}</span></a>`).join("");
+const list=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+for(const p of P)main.append(el(`<section id="${p.id}"><h2>${p.n}</h2><p class="lead">${p.lead}</p><div class="walk" data-w="${p.id}"></div>
+<div class="shots">${p.shots.map(([s,c])=>`<figure><img src="${src(s)}" alt="${c}"><figcaption>${c}</figcaption></figure>`).join("")}</div>
+<div class="cols"><div><h3>How you move</h3>${list(p.b)}</div><div><h3>What you gain</h3>${list(p.g)}</div><div><h3>What you give up</h3>${list(p.l)}</div></div></section>`));
+// the FM-1, as the website draws it
+function dev(on,img){
+ const h=k=>on.includes(k),Y="#ffd23c";let o=`<rect x="4" y="2" width="992" height="632" rx="46" fill="#3b3f45"/><rect x="58" y="258" width="210" height="58" rx="14" fill="#202327"/><rect x="568" y="160" width="400" height="142" rx="18" fill="#202327"/><rect x="36" y="338" width="928" height="272" rx="20" fill="#202327"/><rect x="280" y="24" width="276" height="276" rx="26" fill="#08090a"/><image href="${src(img)}" x="298" y="42" width="240" height="240" style="image-rendering:pixelated"/>`;
+ const tx=(x,y,s,c)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="BSC,sans-serif" font-weight="600" font-size="19" fill="${c||"#eee"}">${s}</text>`;
+ for(const [x,y,l,k] of [[105,100,"MASTER","M"],[215,100,"SELECT","SELECT"],[105,206,"PRESETS","PRESETS"],[215,206,"ALGORITHM","ALGO"],...[1,2,3,4].map((n,i)=>[610+i*104,98,"KNOB "+n,"K"+n])])
+  o+=tx(x,y-38,l,h(k)?Y:0)+`<circle cx="${x}" cy="${y}" r="29" fill="${h(k)?Y:"#121315"}"/><circle cx="${x}" cy="${y}" r="21" fill="#2b2e33"/><path d="M${x} ${y-19}v12" stroke="#fff" stroke-width="4"/>`+(h(k)?`<path d="M${x-39} ${y+12}a41 41 0 0 0 78 0" fill="none" stroke="${Y}" stroke-width="6"/><path d="M${x+46} ${y+16}l-4-20-13 13z" fill="${Y}"/>`:"");
+ const bt=(x,y,w,H,n)=>`<rect x="${x}" y="${y}" width="${w}" height="${H}" rx="9" fill="${h(n)?Y:"#3a3e44"}" stroke="#5a5f66"/>`+tx(x+w/2,y+H/2+6,n,h(n)?"#111":0);
+ o+=bt(70,267,88,38,"OCT-")+bt(168,267,88,38,"OCT+");
+ ["FX","SEL","ENV","LFO","EDIT","GLO"].forEach((n,i)=>o+=bt(582+i*63,173,56,50,n));["HOME","SAVE","ARP","SEQ","PLAY","REC"].forEach((n,i)=>o+=bt(582+i*63,237,56,50,n));
+ const pi=904/16,kw=pi*.8;
+ [0,1,2,4,5,7,8,9,11,12,14].forEach((a,i)=>o+=`<rect x="${48+(a+1)*pi-kw/2}" y="355" width="${kw}" height="90" rx="${kw/2}" fill="${h("b"+(i+1))?Y:"#b9bbc0"}"/>`);
+ for(let i=0;i<16;i++)o+=`<rect x="${48+i*pi+(pi-kw)/2}" y="458" width="${kw}" height="136" rx="${kw/2}" fill="${h("w"+(i+1))?Y:"#e6e7ea"}"/>`;
+ return `<svg viewBox="0 0 1000 640" role="img" aria-label="FM-1${on.length?", using "+on.join(" and "):""}">${o}</svg>`}
+for(const w of document.querySelectorAll(".walk")){
+ const k=w.dataset.w;let t=W[k].l?"l":"d",i=0;
+ w.innerHTML=`<div class="tabs">${Object.keys(T).filter(x=>W[k][x]).map(x=>`<button type="button" data-t="${x}">${T[x]}</button>`).join("")}</div><img class="big" alt=""><div class="dv"></div><div class="side"><ol></ol><div class="nav"><button type="button" data-n="-1">Back</button><button type="button" data-n="1">Next step</button><span></span></div></div>`;
+ const q=s=>w.querySelector(s),draw=()=>{const L=W[k][t],s=L[i];q(".big").src=src(s[2]);q(".big").alt="Screen after: "+s[0];q(".dv").innerHTML=dev(s[1],s[2]);
+  q("ol").innerHTML=L.map((x,j)=>`<li><button type="button" data-s="${j}"${j===i?' aria-current="step"':""}>${x[0]}</button></li>`).join("");
+  w.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));q(".nav span").textContent=`${i+1} of ${L.length}`;q('[data-n="1"]').textContent=i===L.length-1?"Start again":"Next step"};
+ w.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const n=W[k][t].length,d=b.dataset;if(d.t){t=d.t;i=0}else if(d.s)i=+d.s;else i=Math.max(0,i+ +d.n)%n;draw();if(d.s)w.querySelector(`[data-s="${i}"]`).focus()});
+ draw();
+}
+const rows=[["Today","Yes","2 and 4","In the manual or on a help card"],
+["5. Stage","No, a new look","1 and 4","Always on the screen, on drawn keys and buttons"],
+["1. Signposts","Close","2 and 4","On tabs, and on a list while you hold"],
+["2. Signal path","No, a new look","2 and 4","Along the path"],
+["3. Hold and play","No, a new look","3 and 4, and you’re back at the groove","On the drawn keys while you hold"],
+["4. The map","Colours only","3 and 4","On one screen"]];
+const H=["","Looks like ReBirth","Moves for the two jobs above","Where you find things"];
+main.append(el(`<section id="compare"><h2>Side by side</h2><table class="stack"><thead><tr>${H.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i?` data-l="${H[i]}"`:""}>${x||"None"}</td>`).join("")}</tr>`).join("")}</tbody></table>
+<p>A move is one press, or one turn of a knob. A held button counts once.</p>
+<h3>My pick: Stage</h3><p>It follows your rule: the shortest way to what you do live, and the studio further back. It is also the only one where the screen always shows what every key and button does. If the full screen turns out to be too small to read while you play, Hold and play is the one to compare it with.</p><h3>How to compare them</h3><p>Start a pattern, then do the same three things in each: mute a part, sweep a filter, change the 808’s compressor. Whichever you stop thinking about first is the right one. The parts can still be mixed, so tell me what you like in each.</p></section>`));
+main.append(el(`<section id="else"><h2>iPad, website and manual</h2><p class="lead">The FM-1 drawn on the website runs the same firmware, so its screen follows by itself in all five. The rest is separate work.</p>
+<table class="stack"><thead><tr><th></th><th>iPad and browser rack</th><th>Website’s touch layout</th><th>Manual, quick and full</th></tr></thead><tbody>${[
+["5. Stage","The stage drawn large, with every line at once","The stage becomes the Perform screen","A chapter for the stage, one for the studio"],
+["1. Signposts","Same tab names added","Nothing to change except names","New pictures of each screen"],
+["2. Signal path","Gets the same moving pictures, and can keep the rack","Sound and Mix redrawn to match","Nearly every picture, and the mixer chapter"],
+["3. Hold and play","Little: a big screen has room for everything at once","Its “Hold a button down” control becomes the main way to work","Controls chapter rewritten around holding"],
+["4. The map","The same 16 tiles become its menu","The same 16 tiles become its menu","One map page replaces most of the finding-your-way text"]].map(r=>`<tr>${r.map((x,i)=>`<td${i?` data-l="${["","iPad and browser rack","Touch layout","Manual"][i]}"`:""}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`));
+main.append(el(`<section id="research"><h2>What the research said</h2><div class="two">
+<div><h3>Show the shortcut while the button is held</h3><p>In <a href="https://www.springerprofessional.de/doi/10.1145/2470654.2470735">three studies of ExposeHK</a>, people used more shortcuts, and were faster, when holding the modifier key displayed them. Used in 1 and 3.</p></div>
+<div><h3>Holding beats switching</h3><p>In <a href="https://billbuxton.com/ModeErrors.html">Sellen, Kurtenbach and Buxton’s tests</a>, people made fewer mistakes about which mode they were in when they held a pedal down than when it latched. This is the case for 3.</p></div>
+<div><h3>Wide beats deep</h3><p>Studies <a href="https://www.cs.umd.edu/users/ben/papers/Zaphiris2002Expandable.pdf">reviewed by Zaphiris and others</a> mostly found one broad level faster than several narrow ones, and people got lost less. This is the case for 4.</p></div>
+<div><h3>Tie the picture to the knob</h3><p>Sound on Sound called the OP-1’s matching of on-screen objects to its four encoders <a href="https://www.soundonsound.com/reviews/teenage-engineering-op1">simple and highly effective</a>. The FM-1’s knobs have no colours, so 2 ties them by position: four knobs in a row, four columns in the same order.</p></div>
+<div><h3>Never rely on memory</h3><p>The Deluge is powerful, but <a href="https://people.cs.gmu.edu/~sean/projects/synth/deluge.html">one long critique</a> asks that every operation be possible without memorising it. A Circuit Tracks review calls some of its settings <a href="https://www.soundonsound.com/reviews/novation-circuit-tracks?amp">a memory test</a>.</p></div>
+<div><h3>Show where you are</h3><p>The Dirtywave M8 has few buttons and many screens, and <a href="https://cdn.shopify.com/s/files/1/0455/0485/6229/files/m8_operation_manual_v20230630.pdf">keeps a small map in the corner</a>. The path in 2 and the map in 4 come from there.</p></div>
+<div><h3>Someone has tried holding on an FM-1</h3><p><a href="https://github.com/isod89/sloop-fm1/wiki">SLOOP</a>, another groovebox firmware for it, uses held layers that can be locked open. So 3 is known to be workable on these buttons.</p></div>
+<div><h3>Draw the keys where they are</h3><p>In <a href="https://gregdeon.com/files/lewis-2020-CHI-keymap.pdf">tests of KeyMap</a>, shortcuts shown on a picture laid out like the real keys were remembered far better a day later: about 10 of 13, against 5 or 6 when labels sat on the program’s own buttons. This is the case for 5’s drawn keys and buttons.</p></div>
+<div><h3>Colour says which part</h3><p><a href="https://nime.pubpub.org/pub/grid-ui-guidelines/release/1">Tests on musical button grids</a> found several colours clearly faster than one, with fewer mistakes. Every part keeps its colour everywhere.</p></div>
+<div><h3>What people do on stage</h3><p><a href="https://www.elektronauts.com/t/playing-techno-and-house-live/5280">Players who perform live</a> prepare patterns at home, then work with mutes, scenes, filters and effects. Those are what 5 puts under one finger.</p></div>
+<div><h3>Hold an effect, let go, it’s gone</h3><p>Sound on Sound counts the EP-133’s <a href="https://soundonsound.com/reviews/teenage-engineering-ep-133-ko-ii">hold-to-play effects</a> among its highlights, and found two-digit scene numbers slow. So 5 has effects you hold, and one key for each pattern.</p></div>
+<div><h3>Words beside the pictures</h3><p><a href="https://www.nngroup.com/articles/icon-usability/">Nielsen Norman Group</a> found that few icons are understood by everyone, and advises a visible word next to them. No picture here stands without one.</p></div>
+<div><h3>ReBirth’s look had a cost</h3><p>Sound on Sound loved its graphics, but noted that with everything on one screen <a href="https://www.soundonsound.com/reviews/steinbergpropellerhead-rebirth-rb338-v2">you don’t really see what’s going on</a> in a pattern. On 240 by 240 pixels that matters more.</p></div></div>
+<p class="src">The screens of 5 come from the firmware itself. Those of 1 to 4 are the first drawings, and the firmware differs from them in details. All five were tried in the simulator, not yet by hands on the FM-1.</p></section>`));
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+</script></body></html>

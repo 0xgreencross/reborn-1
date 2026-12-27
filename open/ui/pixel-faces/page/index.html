@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Three pixel faces for the FM-1</title>
+<meta name="claude:search" content="Three pixel art interfaces for the FM-1 synth running ReBorn-1: a one-colour platform game with sixteen colours, an acid house smiley, and a strange one with teeth and eyes. A drawn FM-1 with a working screen, keys, buttons and knobs lets you play each one and follow a guided tour. Silent interactive mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Jersey+10&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#fff,#15171a);--text:light-dark(#15171a,#f1f1ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-p=lv]{--bg:#04180f;--ink:#c0f5d8;--soft:#c0f5d8;--hot:#c0f5d8;--on:#04180f}
+[data-p=sm]{--bg:#ff2e93;--ink:#120a18;--soft:#120a18;--hot:#ffe500;--on:#120a18}
+[data-p=gr]{--bg:#1a0c26;--ink:#f4efd0;--soft:#d8cfe0;--hot:#c9f73a;--on:#0d0610}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--text);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Jersey 10","Barlow Condensed",sans-serif}h3{font-family:"Barlow Condensed",Barlow,sans-serif}h1,h2{font-weight:400}h3{font-weight:700}h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance}
+h1,h2{font-size:clamp(42px,6vw,64px);line-height:.9}h3{font-size:25px}
+p{margin:0;max-width:66ch}img{height:auto}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--hot,#e4572e);outline-offset:3px}
+.in{max-width:1240px;margin:auto;padding:0 20px}
+.band{background:var(--bg);color:var(--ink)}
+.band p,.band li{color:var(--soft)}
+#play{transition:background .3s;padding:28px 0 44px}
+.top{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.top p{max-width:52ch}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+#tabs button{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;text-align:left;border:2px solid transparent;border-radius:12px;padding:6px;background:color-mix(in srgb,var(--ink) 10%,transparent);line-height:1.2}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tabs img{width:64px;height:64px;border-radius:6px;display:block}
+#tabs b{display:block;font:700 21px/1 "Barlow Condensed"}#tabs span{font-size:15px}
+
+.dev{container-type:inline-size;user-select:none;-webkit-user-select:none}
+.fm{background:#3a3d42;color:#e8e8ea;border-radius:30px;padding:20px;display:grid;gap:18px;grid-template-columns:168px minmax(0,360px) minmax(0,1fr);grid-template-areas:"enc scr rt" "keys keys keys";box-shadow:0 2px 0 #55595f inset,0 18px 40px #0005}
+.enc{grid-area:enc;display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;align-content:start}
+.scr{grid-area:scr;background:#0c0d0e;border-radius:20px;padding:14px;align-self:start}
+.scr canvas{width:100%;display:block;aspect-ratio:1;image-rendering:pixelated;border-radius:3px}
+.scr #cap{display:none;color:#f1f1f2;font-size:16px;line-height:1.35;padding-top:10px}
+.rt{grid-area:rt;display:grid;gap:18px;grid-template-rows:auto 1fr}
+.kn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.k{text-align:center;font:600 15px/1.15 "Barlow Condensed";touch-action:none;cursor:ns-resize;border-radius:10px;padding:4px 0}
+.k i{display:block;width:58px;height:58px;border-radius:50%;margin:0 auto 6px;background:#1f2124;border:4px solid #26282c;box-shadow:0 0 0 2px #4a4d52,0 5px 8px #0006;position:relative;transform:rotate(var(--a,0deg))}
+.k i::after{content:"";position:absolute;left:50%;top:5px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#e8e8ea}
+.k small,.b small{display:block;font:500 13px/1.1 "Barlow Condensed";color:#c3c6cb}
+.k.dn i{box-shadow:0 0 0 4px #ff9a2e}
+.k.off{cursor:default;opacity:.55}
+.bs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;background:#26282c;border-radius:16px;padding:12px}
+.b{position:relative;border:1.5px solid #4a4d52;background:#2e3135;color:#f1f1f2;border-radius:10px;min-height:74px;padding:16px 2px 6px;font:700 17px/1.1 "Barlow Condensed";touch-action:none;align-self:stretch;display:flex;flex-direction:column;gap:4px;align-items:center}
+.b::before,.w::before,.bk::before{content:"";position:absolute;left:50%;top:6px;width:18px;height:4px;margin-left:-9px;border-radius:2px;background:#ff9a2e;opacity:var(--l,0);box-shadow:0 0 8px 1px #ff9a2e}
+.b.dn{background:#ff9a2e;color:#1b1206;border-color:#ff9a2e}.b.dn small{color:#1b1206}
+.oct{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#26282c;border-radius:16px;padding:10px}.oct .b{min-height:64px}
+.keys{grid-area:keys;background:#26282c;border-radius:18px;padding:12px;overflow-x:auto}
+.kb{position:relative;height:180px;min-width:752px;display:grid;grid-template-columns:repeat(16,1fr)}
+.w,.bk{border:0;padding:0;touch-action:none;position:relative}
+.w{align-self:end;height:104px;margin:0 3px;border-radius:9px;background:#eceae4;color:#5a5a58;font:600 14px "Barlow Condensed"}
+.w::before{top:10px;height:6px;width:22px;margin-left:-11px;background:#f57c00}
+.w span{position:absolute;left:0;right:0;bottom:8px}
+.bk{position:absolute;top:0;height:68px;width:4.9%;margin-left:-2.45%;border-radius:9px;background:#131416;border:1.5px solid #4a4d52}
+.w.dn,.bk.dn{background:#ff9a2e}
+@keyframes bl{50%{opacity:.1}}.bli::before{animation:bl .5s steps(1) infinite}
+@container(max-width:980px){.fm{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"scr rt" "enc enc" "keys keys"}.enc{grid-template-columns:repeat(4,1fr) 2.4fr;align-items:center}.oct{grid-column:auto}.k i{width:50px;height:50px}.bs{grid-template-columns:repeat(4,1fr)}.b{min-height:62px;font-size:16px}}
+@container(max-width:600px){.fm{border-radius:20px;padding:12px;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"scr" "rt" "keys" "enc"}.scr{padding:10px}.scr #cap:not([hidden]){display:block}.enc{grid-template-columns:repeat(4,1fr)}.oct{grid-column:1/-1}.keys{touch-action:pan-x}}
+
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;margin-top:22px;align-items:start}
+.say{min-height:9.5em}.say h2{font-size:38px;margin-bottom:8px}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.act button,.go,#stops button{min-height:44px;border-radius:10px;border:2px solid var(--ink);background:none;padding:8px 14px;font-weight:600}
+.act .main,.go,#stops [aria-current=step],.act [aria-pressed=true]{background:var(--hot);color:var(--on);border-color:var(--hot)}
+#stops{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.how{margin-top:16px;font-size:16px}
+.real{display:flex;gap:14px;align-items:center;margin-top:18px}.real canvas{width:105px;height:105px;flex:none;background:#000;outline:5px solid #0c0d0e;border-radius:1px}.real p{font-size:16px}
+
+.pick{padding:56px 0}.pick .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 56px;margin-top:20px}
+.pick li{margin-bottom:8px}ul{margin:0;padding-left:1.1em}
+.prop{padding:60px 0}
+.prop header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px;align-items:center;margin-bottom:28px}
+.prop header img{width:100%;max-width:480px;display:block;border-radius:6px;justify-self:end}
+.prop header p{margin:14px 0;font-size:19px}
+.prop h2{font-size:clamp(56px,8vw,92px)}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0 0 30px}
+figure{margin:0}figure img{width:100%;display:block;border-radius:5px}figcaption{margin-top:8px;font-size:16px;line-height:1.35;color:var(--soft)}
+.gb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.gb h3{margin-bottom:8px;color:var(--ink)}
+[data-p=lv] .st img,[data-p=lv] header img{outline:1px solid #14523a}
+.st img,.prop header img,#tabs img{image-rendering:pixelated}
+#col{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}#col button{min-height:44px;padding:6px 12px;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:8px;background:none;font-weight:600}#col [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details{margin-top:26px;border-top:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}summary::before{content:"+";font-size:24px;line-height:1}details[open] summary::before{content:"\2212"}
+dl{margin:0;columns:2;column-gap:44px}dl div{break-inside:avoid;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}dt{font-weight:600}dd{margin:0;color:var(--soft);font-size:16px}
+.cmp{padding:56px 0}.cmp h2{margin-bottom:10px}.cmp h3{margin:34px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.35}th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 22%,transparent)}thead th{font:700 20px/1.1 "Barlow Condensed"}
+.zero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.zero figcaption{color:inherit}
+@media(max-width:860px){.under,.pick .cols,.prop header{grid-template-columns:minmax(0,1fr)}.st{grid-template-columns:1fr 1fr}.prop header img{justify-self:start;order:-1;max-width:100%}.gb{grid-template-columns:1fr}dl{columns:1}.say{min-height:0}}
+@media(max-width:600px){.in{padding:0 16px}#tabs{gap:6px}#tabs button{grid-template-columns:1fr;gap:6px;justify-items:center;text-align:center}#tabs img{width:44px;height:44px}#tabs b{font-size:18px}#tabs span span{display:none}
+.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid color-mix(in srgb,var(--text) 22%,transparent)}.stack td,.stack th{border:0;padding:3px 0}.stack td::before{content:attr(data-l) ": ";font-weight:600}.stack th{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.bli::before{animation:none}}
+.spl{background:#141318;color:#ece6dc;padding:36px 0 44px}.spl p{color:#c9c3bb;margin-top:10px}.spl .st{margin:22px 0 0}.spl h3{margin-bottom:4px;color:#ece6dc}.spl figcaption{color:#c9c3bb}
+</style></head><body>
+<main>
+<section class="spl" id="splash"><div class="in"><h2>Start-up splashes</h2><p>What the FM-1 would play when you switch it on: three seconds at 125 BPM, ending on each interface's first screen. The first one is on your FM-1 now, the other three are drawings.</p>
+ <div class="st">
+  <figure><img src="img/splash-rb.gif" width="480" height="480" alt="WALNUT &amp; WIRE splash: a playhead writes REBORN-1 in red lights, it turns to chrome, and the rack fades in"><figcaption><h3>WALNUT &amp; WIRE, now</h3>The playhead writes the name in red lights, it turns to chrome, and the rack comes up.</figcaption></figure>
+  <figure><img src="img/splash-lv.gif" width="480" height="480" alt="LEVEL ONE splash: letters fall from the sky under a moon and four runners jump along them"><figcaption><h3>LEVEL ONE</h3>The name falls from the sky, and the four runners jump along it. Then the ground splits into their four floors.</figcaption></figure>
+  <figure><img src="img/splash-sm.gif" width="480" height="480" alt="SECOND SUMMER splash: a smiley sings the letters of REBORN-1 and swallows them again"><figcaption><h3>SECOND SUMMER</h3>The smiley sings the name and swallows it again. Then its grin fills up with the sixteen steps.</figcaption></figure>
+  <figure><img src="img/splash-gr.gif" width="480" height="480" alt="SIXTEEN TEETH splash: two eyes open, and REBORN-1 grows as teeth in a huge mouth that bites"><figcaption><h3>SIXTEEN TEETH</h3>Eyes open in the dark, the name grows in as teeth, and it bites. Then one mouth becomes four.</figcaption></figure>
+ </div></div></section>
+<section id="play" class="band" data-p="lv"><div class="in">
+ <div class="top"><h1>Three pixel faces for the FM-1</h1><p>Every key, button and knob below works, exactly as in WALNUT &amp; WIRE. It is a drawing: it makes no sound, and nothing is on your <span style="white-space:nowrap">FM-1</span>.</p></div>
+ <div id="tabs" role="group" aria-label="Choose a proposal"></div>
+ <div class="dev"><div class="fm" id="fm">
+  <div class="enc" id="enc"></div>
+  <div class="scr"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1 screen"></canvas><p id="cap" hidden></p></div>
+  <div class="rt"><div class="kn" id="kn"></div><div class="bs" id="bs"></div></div>
+  <div class="keys"><div class="kb" id="kb"></div></div>
+ </div></div>
+ <div class="under">
+  <div><div class="say" aria-live="polite"><h2 id="st"></h2><p id="sx"></p></div>
+   <div class="act"><button class="main" id="tour">Play the whole tour</button><button id="latch" aria-pressed="false">Keep keys held</button><button id="reset">Start again</button></div>
+   <div class="real"><canvas id="tiny" width="240" height="240" role="img" aria-label="The same screen at about its real size"></canvas><p>The FM-1's screen is about this big: 28 mm across. The one above is enlarged.</p></div></div>
+  <div><h3>Colour</h3><div id="col" role="group" aria-label="Colour"></div><h3 style="margin-bottom:12px">Watch one thing at a time</h3><ol id="stops"></ol>
+   <p class="how">Click a button to go to its page. Hold it down for its second layer. Drag a knob up or down, or scroll over it. To hold a key and turn a knob with one mouse, switch on “Keep keys held”: a key then stays down until you click it again.</p></div>
+ </div>
+</div></section>
+<div id="props"></div>
+<section class="cmp"><div class="in"><h2>What all three share</h2>
+ <ul style="margin-top:16px;max-width:66ch"><li>Real pixel art: each is drawn on 120 × 120 and doubled, so every pixel is the same size and nothing is stretched.</li><li>The controls are WALNUT &amp; WIRE's, key for key. Only the look changes, so nothing has to be learned again.</li><li>Every feature of the firmware has its place, in all three.</li><li>To change the colour on the FM-1 itself: hold GLO and press a white key.</li></ul>
+ <h3>The zero is never an 8</h3><div class="zero" id="zero"></div>
+ <h3>What the drawing does not do</h3><p>There is no sound. Undo only counts, and scenes, knob recording and performance recording are only partly acted out. None of this has been compiled or timed on the FM-1.</p>
+</div></section>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>

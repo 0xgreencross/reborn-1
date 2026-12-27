@@ -1,0 +1,129 @@
+# After a stop the echoes fade out in 0.3 s (SETUP, STOP ECHOES: FADE, the default), or ring on (RING) with the
+# compressor holding still: it let go of a stopped pattern's echoes and lifted them to near full level.
+# Audio: build/scenarios/stopecho/stopecho.wav
+wait 300
+driven
+wav stopecho.wav
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+# the kick into the delay, long echoes; no reverb
+param 0 0 9 127
+param 4 0 9 100
+param 4 0 7 0
+# the delay: silent a second after the stop
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 1500
+expect peak_db_max -70
+# a note after it has its echoes again
+midi 99 24 7F
+wait 700
+peakreset
+wait 1500
+expect peak_db_min -45
+wait 9000
+# the TAPE delay all the way up feeds itself: a note played while stopped never ends; a MIDI Stop fades it
+param 4 0 13 1
+param 4 0 9 127
+midi 99 24 7F
+wait 12000
+peakreset
+wait 1000
+expect peak_db_min -45
+midi FC 00 00
+wait 1000
+peakreset
+wait 1500
+expect peak_db_max -70
+wait 3000
+param 4 0 13 0
+param 4 0 9 100
+# PLAY during the fade: heard, echoes and all
+tap PLAY
+wait 1950
+tap PLAY
+wait 150
+tap PLAY
+wait 1000
+peakreset
+wait 1000
+expect peak_db_min -30
+expect fxl_db_min -45
+tap PLAY
+wait 2000
+peakreset
+wait 1000
+expect peak_db_max -70
+# the slots' echoes too: the BBD on D, then the ECHO
+param 0 0 9 0
+param 5 0 14 127
+param 4 3 0 2
+param 4 3 3 118
+param 4 3 4 30
+# BBD
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 1500
+expect peak_db_max -70
+# ECHO
+param 4 3 0 3
+param 4 3 2 127
+param 4 3 3 115
+param 4 3 4 11
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 1500
+expect peak_db_max -70
+# a reverb there rings on as before
+param 4 3 0 1
+param 4 3 2 110
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 600
+expect peak_db_min -60
+param 4 3 0 0
+param 5 0 14 0
+param 0 0 9 127
+# RING: they ring on...
+page SETUP
+setup STOPECHOES
+turn ALGO 1
+shot ring_row.png
+page LIVE
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 1500
+expect peak_db_min -40
+# ... and it is kept with the project
+tap SAVE
+wait 9000
+reboot
+page SOUND
+wait 300
+tap PLAY
+wait 1950
+tap PLAY
+wait 1000
+peakreset
+wait 1500
+expect peak_db_min -40
+wavstop

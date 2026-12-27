@@ -1,0 +1,19 @@
+# ReBorn-1
+
+A groovebox firmware for the M-VAVE FM-1: two 303s, an 808 and a 909 that play together, with every part on its own
+USB audio channel, a mixer with effects, and four skins to choose from, each with its own start-up screen.
+
+- **Manual:** [open/docs/MANUAL.md](open/docs/MANUAL.md)
+- **Firmware:** [open/](open/), how to build it: [open/BUILDING.md](open/BUILDING.md)
+- **Website and browser player:** [site/](site/)
+- **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
+
+**The drum sounds are not in this repository.** The 808 and the 909 play recordings that are kept apart, so a build from
+here is the whole firmware with silent drums ([why and how](open/assets/rebirth/README.txt)).
+
+ReBorn-1 is built on [X0X](https://github.com/charlesvestal/fm1-x0x), a fork of Felucca, and is GPL-3.0-only like
+both. This repository also holds M-VAVE's own [FM1 Open V14](docs/FM1_OPEN_V14.md), which it grew out of. Everything
+that comes from others is listed in [THIRD_PARTY.md](THIRD_PARTY.md) and
+[docs/LICENSES_TO_CLEAR.md](docs/LICENSES_TO_CLEAR.md).
+
+ReBorn-1 is not made or supported by M-VAVE, Roland or Reason Studios.

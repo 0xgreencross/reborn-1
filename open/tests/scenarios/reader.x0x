@@ -1,0 +1,51 @@
+# Screen reader (fm1-reader, firmware/src/announce.c): silent until a reader says HELLO, then the whole screen,
+# then what changes: a knob, a page, its next knobs, a step, play and stop, a line of SETUP with its place, a help
+# card, a message. (each "said" checks what was said since the one before)
+wait 300
+said_none
+listen
+said LIVE: FILTER OFF, PUMP 0 dB, A TO B A, TEMPO 125 bpm
+page SOUND
+wait 400
+said 909 SOUND. BD: TUNE 64, DECAY 127, ATTACK 64, DEPTH 0
+turn K1 3
+wait 400
+said TUNE 67
+tap OCT+
+wait 400
+said PITCH 64
+tapkey w0
+said STEP 1 ON
+tapkey w0
+said STEP 1 OFF
+tap PLAY
+said PLAY
+tap PLAY
+said STOP
+part 303A
+wait 400
+said 303A SOUND
+page SETUP
+wait 400
+said SETUP. CLOCK OUT ON, 1 OF 26
+turn SELECT 1
+wait 300
+said NOTES OUT OFF, 2 OF 26
+page LIVE
+wait 300
+press SAVE
+wait 500
+said COPY TO: PATTERNS 1-16
+wait 900
+said SAVE BUTTON: SAVE. WHITE KEYS: COPY TO
+release SAVE
+wait 300
+press SAVE
+tap REC
+release SAVE
+wait 400
+said CLEAR 303A
+tapkey w0
+wait 300
+where
+said LIVE: FILTER OFF

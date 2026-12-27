@@ -1,0 +1,26 @@
+# A black key picks another drum while SOUND shows a later bank of its knobs: they are that drum's from then on
+# (its DRIVE and level were the old one's, #54). The channel's page follows the part.
+wait 300
+page SOUND
+part 808
+expect part 1
+tapkey b0
+bank 1
+turn K4 1
+tapkey b6
+expect sel 6
+expect page 1
+listen
+where
+wait 200
+said CP
+shot cp.png
+whole
+page CHANNEL
+listen
+where
+wait 200
+said 808
+part 303A
+wait 300
+said 303A

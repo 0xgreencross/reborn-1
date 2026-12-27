@@ -1,0 +1,1010 @@
+# Find it fast | find | plain
+Look up what you want to do, or go straight to a chapter. If you've never played ReBorn-1 before, start with [the quick guide](./). "Hold [HOME] and press" means you keep HOME down while you press the next control.
+
+| I want to | Do this |
+|---|---|
+| choose a part | Turn [ALGORITHM]. |
+| try it here on a phone or tablet | Tap Play this FM-1 in [the quick guide](./). Drag a knob sideways to turn it. To hold a button, use a second finger, or tap Hold a button down and then the button. |
+| write a beat | Choose the 909 or 808 and press [SEQ]. A black key chooses a drum, the white keys place it. |
+| take a hit off | Tap its white key again. |
+| add an accent | On STEPS, hold [ENV] and press the step's white key. |
+| make one step softer or louder | On STEPS, hold the step and turn [K1] on a drum. On a 303, press [SEL] first. See [Velocity](#velocity). |
+| have a bass line written | Choose a 303, press [ARP], then [W1]. |
+| write a bass note by hand | Choose a 303 and press [SEQ]. Hold a step and turn [K1]. |
+| play a bass line on the keys | Choose a 303, press [SEQ], then [REC], and play. To play without recording, see [free play](#free-play). |
+| make a bass note longer | On STEPS, hold its step and press a later step. |
+| make a part's pattern longer | Press [EDIT] and turn [K1], up to 64 steps. On STEPS, [OCT+] shows the next 16. |
+| give one drum its own length | Press [EDIT], press the drum's black key and turn [K3]. |
+| start a second pattern | Press [HOME], then [W2]. |
+| copy a pattern | Hold [SAVE] and press the white key to copy to. |
+| copy one part to another | Press [EDIT] and use COPY, then PASTE. See [Copy a part](#copy-part). |
+| switch patterns from any screen | Hold [HOME] and press a white key. |
+| switch one part's pattern | Hold [HOME] and the part's black key, [B1] to [B4], and press a white key. |
+| play patterns in a row | On LIVE, hold the first one's white key and press the last one's. |
+| play patterns in my own order | Make a [song](#song). |
+| clear one part | Hold [SAVE] and press [REC]. |
+| clear all four parts | Press [GLO] and choose CLEAR PATTERN. |
+| undo, redo | Hold [HOME] and press [REC], or [PLAY] to redo. |
+| mute or solo a part | On LIVE, [B1] to [B4] mute and [B6] to [B9] solo. |
+| mute or solo one drum | Press [SEL] for MUTES. A black key mutes its drum. Hold the key to solo it for as long. |
+| end every solo | Hold [SEL] and press [HOME]. |
+| change the tempo | On LIVE, turn [K4]. On any screen, hold [HOME] and turn [SELECT], or tap [SEQ] in time. |
+| add swing | Turn [SELECT]. |
+| set a part's volume | Press [LFO]. Each knob is one part's fader. |
+| send a part to the reverb or the delay | Press [FX] until you see WIRES. [K1] is the reverb and [K2] the delay. |
+| record a knob | Press [REC] and [PLAY], and turn it. To clear it, hold [SAVE] and turn the knob. |
+| give one step its own sound | On SOUND, hold the step and turn a knob. |
+| make a step play now and then | Hold the step and turn [SELECT]. |
+| put a knob back to its default | Hold [SAVE] and turn it. |
+| repeat a beat live | Hold [FX] and press [B1], on any screen. |
+| see the sound as a curve | On LIVE, press [HOME] again for SPECTRUM. |
+| save | Press [SAVE]. |
+
+# The FM-1 in front of you | front | u909
+You have one screen, eight knobs, fourteen buttons and 27 keys. This is what they do in ReBorn-1. The names printed on the FM-1 come from another firmware, so some don't match. The card for each button tells you what it does here: [hold it down](#help).
+
+!draw panel
+
+## The knobs and buttons {controls}
+Each button opens a screen as you press it. A tap stays there. Six of them have more screens: tap the button again for the next one.
+
+| Button | Its screens |
+|---|---|
+| [HOME] | LIVE, the rack with all four parts. Again for SPECTRUM, and again for SONG. |
+| [SEQ] | STEPS, the notes and hits of the chosen part. |
+| [ENV] | SOUND, the chosen drum or 303. |
+| [EDIT] | EDIT: length, speed, copy, clear, undo. |
+| [ARP] | LINE, which writes bass lines. |
+| [LFO] | MIXER, then the part's CHANNEL, then MASTER. |
+| [FX] | PUNCH-INS, then WIRES, REVERB, DELAY, SLOT C and SLOT D. |
+| [SEL] | MUTES, then SCENES. |
+| [GLO] | SETUP. Hold it to choose the skin and its colour, or press another button with it for that button's card. |
+| [SAVE] | Saves everything. Hold it and press a white key to copy the pattern there. |
+| [PLAY] | Starts and stops. |
+| [REC] | Turns recording on and off. |
+| [OCT-] [OCT+] | The four knobs' next set. On STEPS, the previous or next 16 steps. On LIVE, patterns 1 to 16 or 17 to 32. When the keys play a 303, the octave. |
+
+| Knob | What it does |
+|---|---|
+| [MASTER] | The volume. |
+| [K1] to [K4] | The four knobs on the screen, in the same order. Turn slowly for one step at a time, or spin for big moves. Values in dB move by 0.1 dB on a slow turn. |
+| [ALGORITHM] | The part, in the order of the rack: 303A, 303B, 808, 909. While you hold a step, it moves the step off the grid. |
+| [PRESETS] | The pattern. On LIVE, SPECTRUM or with [HOME] held, all four parts change. On a part's own screen only that part does, and the first click just says what the next one will do. On the other screens it does nothing, so a stray click can't take your pattern away. While you hold a step, it chooses a [condition](#cond). |
+| [SELECT] | The swing. With [HOME] held, the tempo. In SETUP, the line. While you hold a step, how often it plays. |
+
+## More knobs than four {banks}
+!screen banks | SOUND of the bass drum with its second set of knobs: the second red dot is lit
+Many screens have more than four settings. The red dots at the top show how many sets there are and which one you're on. [OCT+] goes to the next four, [OCT-] back.
+
+Each part remembers its own set.
+
+## The black keys {black}
+On STEPS, SOUND, EDIT and MUTES the black keys choose or mute drums. On PUNCH-INS they are effects. Everywhere else, they do this:
+
+!keys live
+
+| Key | What it does |
+|---|---|
+| [B1] to [B4] | Mute 303A, 303B, 808 and 909. A tap switches the mute. If you hold the key, it lasts until you let go. |
+| [B5] | FILL. Plays the steps you marked FILL while you hold it. A tap gives you the next bar. A double tap leaves it on. |
+| [B6] to [B9] | Solo 303A, 303B, 808 and 909. |
+| [B10] | Tap the tempo. |
+| [B11] | QUANTISE. Mutes wait for the end of the bar. |
+
+## HOME as a shift key {home-shift}
+Hold [HOME] and:
+
+- press a white key to switch patterns
+- hold a black key, [B1] to [B4], and press a white key to switch only that part
+- press [REC] to undo, or [PLAY] to redo
+- turn [SELECT] to set the tempo
+- tap [SEQ] in time to tap the tempo
+- turn [PRESETS] for the next pattern
+
+## Look without leaving {peek}
+Hold any screen's button, and you see that screen for as long as you hold it. Its keys and knobs work too. Let go and you're back where you were.
+
+So you can hold [SEL], mute a drum and let go, or hold [FX] and play an effect, without leaving the steps.
+
+## What does this button do? {help}
+!screen help | The card of the SEL button: MUTES, with a picture of the black keys, the white keys, a knob and the button, each with a word or two
+Hold a button for a moment and don't press anything else. A card shows where the button is and what its screen does with the black keys, the white keys and the knobs, and what a second press brings. Let go and nothing has happened.
+
+You can also hold [GLO] and press the button. That's the way for [FX], whose keys are for playing, and for [PLAY], [REC], [OCT-] and [OCT+], which act as you press them.
+
+## What the lights say {lights}
+A bright key is on, or chosen. A dim key is there for you to choose. The button of the screen you're on is lit.
+
+# The screen | screen | u303
+The screen is a rack in a wooden case. Each part has its own front: the 303s are silver, the 808 is dark green and the 909 is cream.
+
+## The rack {rack}
+!screen live | LIVE: the 303A, 303B, 808 and 909 stacked in a wooden rack, each with its steps, a green lamp and a level meter
+40,20 The tempo.
+98,20 Playing and recording.
+160,20 The sound, as a small spectrum.
+212,20 The pattern. A red light in its corner means something isn't saved yet.
+40,60 A part. The red edge marks the chosen one.
+24,79 Its lamp is green when you hear it and dark when it's muted. Beside it is its level.
+150,66 Its steps, with a light running along as it plays.
+
+## Reading the other screens {reading}
+!screen steps | STEPS of the bass drum: four knobs, the eleven drums as black keys, and sixteen step keys, four of them red
+The coloured band says where you are. The lamp in it blinks on the beat while ReBorn-1 plays. The pink number is the pattern, and it blinks when another one waits.
+
+Below are the four knobs, drawn the way they stand. Then comes a picture of what they do, or the keys you can press. Drawings of white and black keys sit in the same order as the real ones.
+
+Big buttons along the bottom, such as UNDO, belong to the white keys under them: the first four keys are the first button, the next four the second, and so on.
+
+## Turning a knob {readout}
+!screen readout | The TUNE knob fills the top of the screen, with 73 in large red digits
+While you turn a knob, it fills the top of the screen with its value in large digits. The rest of the screen stays.
+
+## Questions {questions}
+!screen ask | A question on the display: CLEAR 909 IN THIS PATTERN? and two big buttons, NO and YES
+ReBorn-1 asks before it does anything that loses notes. The right half of the white keys, [W9] to [W16], is yes, and so is [SEL]. The left half and every other button is no.
+
+## Undo {undo}
+Hold [HOME] and press [REC] to undo your last change. The screen says what it undid, for example UNDO 909 P1. Hold [HOME] and press [PLAY] to redo it. EDIT and LINE have an UNDO button too.
+
+You can go back up to 32 changes, or fewer if some were very big. Things you do quickly one after another count as one: a few steps in a row, one turn of a knob, or a whole recording.
+
+Undo covers the sounds, the patterns, the song and recorded knobs, even after CLEAR PATTERN or FACTORY RESET. It doesn't cover the tempo or the settings. The history is gone when you switch off.
+
+## SPECTRUM {spectrum}
+!screen spectrum | SPECTRUM: the main output as a red curve with a yellow line above it, from 100 to 10K
+On LIVE, press [HOME] again. The main output shows as a curve. Low sounds are on the left, high sounds on the right, and louder is higher. The keys and knobs work as on LIVE.
+
+The yellow line is the highest each frequency has been. Press [PLAY] to clear it. When FILTER is on, a pale line shows what it lets through.
+
+When the FM-1 is very busy, the curve moves less often, because the sound comes first.
+
+# 909 and 808 | drums | u808
+Two drum machines with eleven drums each. They play side by side, each with its own pattern and its own length.
+
+## The drums {drum-keys}
+Each black key is one drum. The white keys are the steps.
+
+!keys 909
+
+!keys 808
+
+On the 808, five keys have a second drum: congas for the three toms, claves for the rim shot and maracas for the clap. Set the drum's SOUND to switch. On both machines, the closed hat cuts off the open hat.
+
+## Write a beat {beat}
+!screen 808 | STEPS of the 808's snare while it plays
+Press [SEQ]. Press a black key to choose a drum, then white keys to place it. Tap a step again to take it off. The four knobs are the drum's most useful ones.
+
+To add an accent, hold [ENV] and press the step. Every drum on that step plays louder. To set how hard one drum hits on one step, see [Velocity](#velocity).
+
+While ReBorn-1 is stopped, you hear a drum as you choose it. While it plays you don't, so you can't add a stray hit by accident. To hear it every time, set KEY SOUND to ALWAYS in SETUP.
+
+[OCT+] and [OCT-] move the white keys through a long pattern, 16 steps at a time.
+
+## Shape a drum {drum-sound}
+!screen sound-drum | SOUND of the snare: four knobs, and the shape of its sound drawn below
+Press [ENV]. The picture is the sound itself, and it changes as you turn. The white keys still write steps, and the black keys choose the drum.
+
+[OCT+] goes on to the rest: whatever else the drum has, then DRIVE and DIST, then LEVEL, PAN, REVERB and DELAY. The last set, ALL ACCENTS, is for the whole machine: how much louder accents are, and on the 909 also how much softer soft steps are.
+
+DECAY sets how long the drum rings. It doesn't make the hit itself quieter. All the way down, a hat is a tick of 1 to 3 ms, a snare, a clap or a cymbal is under 10 ms, and a kick or a tom is about 20 ms.
+
+ATTACK shapes how the hit starts, on the kicks, the 909's toms and the 808's clap. The middle is the drum as recorded. Turned down, the hit gets softer until the drum swells in. Turned up, the hit gets harder and stands out from the rest of the sound.
+
+[Every setting of every drum](#drum-settings) is in the tables at the end.
+
+## Mute or solo one drum {drum-mute}
+!screen mutes | MUTES: eleven drums as pads with green lamps, one dark, and below them M and S buttons for the four parts
+Press [SEL] for MUTES, with the 909 or the 808 chosen. A black key mutes its drum. Press it again to bring it back.
+
+Hold the black key to hear that drum alone for as long as you hold it. For solos that stay, press [OCT+] so SOLO is lit, and tap the black keys. [OCT-] goes back to muting. [More about solo](#solo).
+
+# 303A and 303B | bass | u303
+Two bass lines. The two are the same machine, but each has its own sound and its own notes.
+
+## Write a line step by step {bass-steps}
+!screen 303-steps | STEPS of the 303A: a roll with the notes as bars, high notes higher, over a piano keyboard
+Press [SEQ] with a 303 chosen. The roll shows the notes, from low to high. Press a white key to turn a step on, and tap it to turn it off.
+
+!screen 303-held | A step of the 303A held: the knobs are NOTE, LENGTH, SLIDE and ACCENT
+Hold a step and turn the knobs:
+
+- [K1] sets the note. [OCT-] and [OCT+] move it an octave.
+- [K2] sets how long it plays: REST, a number of steps, or TIE.
+- [K3] is the slide. It glides from this note into the next.
+- [K4] is the accent. Holding [ENV] and pressing the step does the same.
+
+Press [SEL] while you hold the step for the next four knobs: [velocity](#velocity), [conditions](#cond), [ratchets](#ratchets), [timing](#micro) and then the [p-locks](#p-locks).
+
+An empty step turns on as soon as you press it, so you can hold it and set its note right away.
+
+## Longer notes {bass-long}
+On STEPS, hold the note's step and press a later one. The note now lasts through that step. To make it one step long again, hold its step and press its last step.
+
+!draw notes
+
+The steps a long note covers are **ties**. A tie carries on the note before it and doesn't play it again. To turn a tie into a note of its own, hold it and turn [K1].
+
+You can also hold the step and turn [K2]. The length goes up to the next note, and then to SLIDE, which holds the note until the next one and glides into it. A note can't go past the end of the pattern.
+
+## Play it on the keys {bass-keys}
+!screen 303-rec | The 303A while recording: the keyboard is lit
+On STEPS or SOUND, press [REC], and all 27 keys play the 303 like a keyboard. [OCT-] and [OCT+] change the octave.
+
+- While the pattern plays, each note goes where you play it and lasts as long as you hold the key.
+- While it's stopped, each key fills the next step, starting from step 1.
+
+To slide between two notes, press the second key while you still hold the first.
+
+When you fill the steps one by one, hold [ENV] with a key for an accent, or [LFO] for a slide. Hold [ENV] and press [OCT+] or [OCT-] for a rest. Hold [LFO] and press one of them for a tie.
+
+Press [REC] again when you're done.
+
+## Play without recording {free-play}
+!screen 303-free | EDIT of the 303A, its second set of knobs, with FREE PLAY on
+Press [EDIT], then [OCT+], and set FREE PLAY to ON. The keys now play the 303 on STEPS and SOUND, so you can shape the sound as you play.
+
+To use the white keys as steps again, set it to OFF. Each 303 has its own FREE PLAY, and both are off when you switch on.
+
+## Shape the sound {bass-sound}
+!screen 303a | SOUND of the 303A: CUTOFF, RESO, ENV and DECAY over a drawing of its filter
+Press [ENV]. The picture is the filter: where it sits, how sharp it is, and how far each note opens it. [OCT+] goes on:
+
+- CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.
+- ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).
+- SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.
+- MODEL, which switches between two versions of the 303, RB-1 and X0X.
+- LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn [K4] all the way down.
+
+DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.
+
+## Length, speed and key {bass-seq}
+!screen lengths | EDIT of the 303A with a length of 12: the lamps after step 12 are out
+Press [EDIT]. LENGTH is 1 to 64 steps. RATE is 1/16, 1/16T, 1/32 or 1/8T. PLAYS is forward, reverse, ping-pong or random. KEY moves the whole line up or down.
+
+# LINE writes the bass | line | u303b
+LINE makes up bass lines for either 303. Keep pressing until you like one.
+
+## Get a new line {line-new}
+!screen line | LINE of the 303A: four knobs, the line as notes, and the buttons NEW LINE, BEND IT, UNDO and GO TO B
+Press [ARP]. The white keys are the four buttons:
+
+- [W1] to [W4], NEW LINE, write a new line.
+- [W5] to [W8], BEND IT, change about a quarter of the steps in the line you have.
+- [W9] to [W12] undo.
+- [W13] to [W16] go to the other 303.
+
+The knobs set what the next line will be like. They don't touch the line you hear, so your own edits are safe until you press a button. If you've turned a knob since the last line, NEW LINE is lit.
+
+## Steer it {line-knobs}
+!screen line-scale | LINE's second set of knobs: ROOT, SCALE, OCTAVE and MUTATE
+- DENS is how many steps play, ACCENT how many are accented, SLIDE how many slide, and OCTS how many octaves the line covers.
+- After [OCT+], ROOT and SCALE set the key: minor, Phrygian, harmonic minor, minor pentatonic, Dorian or major. OCTAVE moves the line. MUTATE changes the line by itself every 1 to 16 bars, or never.
+
+The same number and settings always give the same line. The screen says the number when it writes one.
+
+To edit the line by hand, press [SEQ]. To change its sound, press [ENV].
+
+# Patterns | patterns | u909
+A pattern holds the steps of all four parts, and repeats until you choose another. There are 32.
+
+## LIVE {home}
+!screen live-many | LIVE while pattern 1 plays and pattern 2 waits
+Press [HOME]. The whole rack is in front of you, and the white keys are the patterns.
+
+!keys home
+
+You have patterns 1 to 16 first. [OCT+] is 17 to 32, and [OCT-] goes back.
+
+The knobs here are for playing: [K1] is a FILTER over everything, [K2] PUMP, [K3] fades from scene A to [scene B](#scenes), and [K4] is the tempo.
+
+!screen patterns | The pattern card with HOME held: a large 3, the pattern of each part, and which patterns have notes
+Hold [HOME] to see which patterns have notes, and which one each part plays.
+
+## Make a second pattern {second-pattern}
+The quickest way is to copy the first one and change it.
+
+1. Hold [SAVE] and press [W2]. Pattern 1 is now in pattern 2 as well.
+2. Press [HOME], then [W2]. You're on pattern 2.
+3. Choose a part with [ALGORITHM], press [SEQ] and change its steps.
+
+To start from nothing, skip the copy and press the white key of an empty pattern on LIVE.
+
+A copy takes all four parts, each from the pattern it's playing, with their recorded knobs. If the other pattern already has notes, ReBorn-1 asks first. An empty pattern can't be copied over one with notes. To copy to patterns 17 to 32, press [OCT+] while you hold [SAVE].
+
+## Switch patterns {switch}
+On LIVE, press a white key or turn [PRESETS]. On any other screen, hold [HOME] and press a white key.
+
+While ReBorn-1 plays, the new pattern starts at the end of the bar, so you can press the key early. While it's stopped, it changes right away.
+
+## Give one part its own pattern {part-pattern}
+The drums can play pattern 7 while the basses play pattern 3. Hold [HOME] and the part's black key, [B1] to [B4] for 303A, 303B, 808 and 909, and press a white key. Only that part changes.
+
+On STEPS, SOUND, EDIT or LINE you can also turn [PRESETS]. The first click only says which pattern the part would go to, and the next one goes there.
+
+To bring all four back together, press a white key on LIVE.
+
+## Play several in a row {chain}
+!screen chain | The pattern card with patterns 1 to 4 lit as a chain
+On LIVE, hold the white key of the first pattern and press the key of the last one. Hold [W1] and press [W4], and patterns 1, 2, 3 and 4 play a bar each, then start again. That's a chain. To end it, press a single white key.
+
+A chain always goes from the lower number to the higher. For your own order, make a [song](#song).
+
+## Copy a part {copy-part}
+!screen edit | EDIT of the 909: LENGTH, RATE, DRUM LEN and SWING, the steps as lamps, and the buttons UNDO, REDO, COPY and CLEAR
+Press [EDIT]. The white keys are four buttons: UNDO, REDO, COPY and CLEAR.
+
+To copy one part, choose it and press COPY. Then choose where it goes: another pattern, or the other machine of the same kind. The button now says PASTE. A 303's line goes to either 303, and a drum machine's beat to either drum machine.
+
+## Parts of different lengths {lengths}
+Every drum machine and every 303 has its own LENGTH, from 1 to 64 steps, on EDIT. When lengths differ, the parts drift against each other and the music takes longer to repeat.
+
+!draw lengths
+
+The 909's length sets how long a bar is.
+
+## Drums of different lengths {drum-lengths}
+A single drum can have its own length too, such as a closed hat of 15 steps over a kick of 16. On EDIT, press the drum's black key and turn [K3], from 1 to 64 steps. The other drums keep theirs.
+
+SAME means the drum is as long as its machine and follows its LENGTH. To go back to that, turn [K3] to the machine's length.
+
+The drum starts again on step 1 when you press [PLAY] or when its pattern changes, not at each bar. Its conditions count its own passes. Accents keep the machine's length, and each pattern has its own drum lengths.
+
+## Tempo and swing {tempo}
+Turn [SELECT] for the swing. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
+
+The tempo is [K4] on LIVE. On any screen, hold [HOME] and turn [SELECT]. To tap it, press [B10] on LIVE in time, or hold [HOME] and tap [SEQ]. The third tap sets it, and after that it follows your last four. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
+
+## Mute {mute}
+!screen mute | LIVE with the 808 muted: its lamp is out and its steps are dark
+On LIVE, press [B1] to [B4] to mute 303A, 303B, 808 or 909, and again to bring it back. The key acts as you press it, and what is sounding stops at once. Hold the key to mute only for as long as you hold it. The same keys work on SPECTRUM, SONG, MIXER, the effects and every other screen where the black keys have nothing else to do.
+
+MUTES has the drums and the parts side by side. Press [SEL], or hold it to look in and let go.
+
+Mutes aren't saved with the project, but you can write them into a [song](#song).
+
+## Solo {solo}
+!screen solo | LIVE with the 303A soloed and the other parts dark
+On LIVE, press [B6] to [B9] to hear only the 303A, 303B, 808 or 909. For a single drum, use [MUTES](#drum-mute).
+
+Do it again to end that solo. Hold [SEL] and press [HOME] to end them all.
+
+- Solos add up, so you can listen to the kick and the 303A together.
+- A muted part or drum plays while it's soloed, and is muted again afterwards.
+- If you solo a whole drum machine and also some of its drums, you hear only those drums.
+
+While any solo is on, the light of [SEL] blinks. Solos aren't saved. If you record a song while a solo is on, the bars are written the way you hear them.
+
+## Clear a pattern {clear}
+To clear one part, choose it, hold [SAVE] and press [REC], or press CLEAR on EDIT. This clears only the pattern that part is playing. To clear all four, press [GLO] and choose CLEAR PATTERN.
+
+## What a pattern keeps {pattern-holds}
+A pattern keeps each part's steps, length and rate, the swing, and everything you do to single steps: recorded knobs, p-locks, velocities, conditions, ratchets and timing.
+
+It doesn't keep the sounds, the effects or the mix. If you turn the 303's CUTOFF, it changes in every pattern. To have a sound change with the pattern, [record the knob](#motion) or use a [p-lock](#p-locks).
+
+# Song | song | usong
+A song is a list of up to 192 bars. For each bar you choose what every part plays, and which parts are silent.
+
+## Write a song {song-write}
+!screen song-play | SONG: bars side by side, each with the four parts on top of each other, and the buttons ADD BAR, CUT BAR, MUTE and PLAY SONG
+Press [HOME] until you see SONG. Each column is a bar. The four rows are the parts, and the numbers are their patterns.
+
+Turn [K1] to a bar. Hold [HOME] and press a white key to give it a pattern. Then press [W1], ADD BAR, for the next one, and choose its pattern the same way.
+
+## Play it {song-play}
+On SONG, press [PLAY] or PLAY SONG, [W13] to [W16]. The song starts at the bar you chose, and goes back to the start when it ends. You can visit other screens while it plays.
+
+If you press [PLAY] on any other screen, you hear the pattern, not the song. While ReBorn-1 plays, PLAY SONG changes between the two.
+
+## Change a bar {song-edit}
+Turn [K1] to the bar. Then:
+
+- Turn [K2] to choose a part, and [K3] to change that part's pattern in this bar.
+- Turn [K4] to play the bar up to 8 times.
+- Press [W9] to [W12], MUTE, to silence the chosen part in this bar.
+- Press [W1] to [W4], ADD BAR, to put in another bar, or [W5] to [W8], CUT BAR, to take this one out.
+- Hold [HOME] and a part's black key, and press a white key, to give only that part a pattern.
+
+After [OCT+], [K1] is the length of the whole song. To start over, press [GLO] and choose CLEAR SONG.
+
+## Record a song as you play {song-record}
+1. On SONG, turn [K1] to the bar you want to start from.
+2. Press [REC], then [PLAY].
+3. Switch patterns and mute parts as you like. Each bar is written as it goes by.
+
+If you play past the end, the song gets longer. Recording replaces what was in those bars. You can also start from [SCENES](#scenes): REC MOVES does the same while you play the effects and mutes.
+
+# Recording and knob moves | record | u808
+Press [REC] to turn recording on, and again to turn it off. What it records depends on where you are.
+
+## What you can record {record-what}
+
+| To record | Do this |
+|---|---|
+| Drums | On STEPS or SOUND, press [REC] and [PLAY], and play the black keys. Hold [ENV] for accents. |
+| A 303, live | On STEPS or SOUND, press [REC] and [PLAY], and play the keys. |
+| A 303, step by step | Stop, press [REC], and play. Each key fills the next step. |
+| Notes over MIDI | Press [REC] and [PLAY], and [play from your controller](#midi-record). |
+| A knob | Press [REC] and [PLAY], and turn it. |
+| A song | On SONG, press [REC] and [PLAY]. |
+
+## Knob motion {motion}
+!screen sweep | The 303A playing back a recorded CUTOFF sweep
+Press [REC], press [PLAY], and turn any sound knob. Press [REC] again when you're done. The movement plays back every time the pattern repeats, gliding from step to step.
+
+To clear a knob's motion, hold [SAVE] and turn the knob.
+
+- Where you didn't move the knob, it plays at its own setting.
+- Turn the knob while REC is off, and you take over until the pattern has gone around once.
+- When you stop, every knob goes back to its own setting.
+- A 303's knobs are kept in that 303's pattern. The effects and the master are kept in the 909's.
+
+## P-locks: one step, its own sound {p-locks}
+!screen plock | SOUND of the 909's bass drum with step 5 held and its TUNE turned up
+!screen trigless | The 303A after a knob was turned on an empty step: a lock without a note
+Press [ENV] for SOUND. Hold a step and turn a knob. Only that step plays the new value. Tune one kick higher, or open the filter on a single note.
+
+If the step was empty, it stays empty when you let go. The knob still changes there, but nothing plays. Tap the step to make it play as well.
+
+To clear a lock, hold the step, hold [SAVE] and turn the knob. You can also lock from STEPS: hold the step and press [SEL] until the sound knobs show.
+
+If you lock the same knob on two steps next to each other, it glides from one value to the other.
+
+A step can have p-locks and a [condition](#cond) at the same time. The locks then only happen on the passes where the step plays.
+
+## When it says MOTION FULL {motion-full}
+All your patterns together have room for 160 recorded or locked knobs. Each knob counts once per pattern, however many steps use it, and so do each drum's or bass line's velocities, and its set of conditions, ratchets and timing. When there's no more room, clear some you don't need.
+# Steps with a mind of their own | conditions | uvio
+A step doesn't have to play every time, or once, or on the grid. Hold it, and turn.
+
+!screen held | A held step of the 909: VELOCITY, CHANCE, RATCHET and TIMING, and a picture of the step
+
+| While you hold a step on STEPS | It sets |
+|---|---|
+| [K1] | how hard it plays, its velocity |
+| [K2] or [SELECT] | how often it plays |
+| [K3] | how many hits, its ratchet |
+| [K4] or [ALGORITHM] | how early or late it plays |
+| [PRESETS] | the kind of condition |
+
+Press [SEL] while you hold the step for four more, and again for the next. On a drum you can press [OCT+] too. On a 303, the knobs start with the note, so press [SEL] once to get to these.
+
+## Conditions {cond}
+!screen cond | A held step that plays on the first of every three passes
+Hold a step and turn [SELECT] for a chance, from 100% down to 1%. For the other conditions, turn [PRESETS] to choose the kind, then [SELECT] for its value. [K2] goes through all of them in one long turn.
+
+A:B counts the passes of the pattern. At 1:4, the step plays on the first of every four.
+
+!draw cond
+
+| Condition | The step plays |
+|---|---|
+| 100% | every time |
+| 99% to 1% | that often, by chance |
+| 1:2 to 8:8 | on that pass of every so many |
+| NOT 1:2 to NOT 8:8 | on every pass except that one |
+| FILL, NOT FILL | only while [FILL](#black) is on, or only while it's off |
+| PRE, NOT PRE | if the last condition on this drum or line came true, or if it didn't |
+| NEI, NOT NEI | if the last condition on the track before this one came true, or if it didn't |
+| 1ST, NOT 1ST | only the first time after you press PLAY, or every time but the first |
+| LAST, NOT LAST | only on the pass before the part changes pattern, or on all the others |
+| IF ... MUTED, IF ... PLAYS | while another part is muted, or playing. SELECT chooses the part |
+| SCENE A, SCENE B | while the [scenes](#scenes) fader is on that side |
+| ONE-SHOT | once, and not again until RELOAD on [SCENES](#scenes) |
+
+Each part counts its own passes. It starts again from 1 when you press [PLAY] or when the part changes pattern. For NEI, the tracks run in this order: the 909's drums, the 808's drums, 303A, 303B.
+
+A step that doesn't play sends no MIDI note, and its p-locks don't happen either.
+
+## Velocity {velocity}
+!screen velocity | A held step of the closed hat, with its velocity turned down
+Every step has its own velocity, on the 909, the 808 and both 303s. On STEPS, hold a step and turn [K1]. On a 303, press [SEL] first. It goes from 1 to 127, and a step you haven't changed is 88.
+
+- On a drum machine, each drum on a step has its own velocity. An accent still makes it louder on top.
+- On a 303, velocity changes the level only. The accent does what it always did to the filter.
+- To put a step back to 88, hold it, hold [SAVE] and turn the knob.
+
+Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88: how hard you played isn't recorded.
+
+## Ratchets and flams {ratchets}
+!screen ratchet | A held step with three hits in it
+Hold a step and turn RATCHET, [K3]. On a 303, press [SEL] first.
+
+- RATCHET is how many hits: OFF, x2, x3, x4, x6, x8, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: x2/2 to x8/2.
+- RAMP makes them get louder or softer. It's in the next set of knobs: press [SEL].
+- RAT PITCH, beside it, makes them rise or fall.
+
+!draw ratchet
+
+## Early and late {micro}
+!screen micro | A held step that plays a little early
+Hold a step and turn [ALGORITHM]. It moves up to half a step early or late, in 48ths of a step.
+
+# PUNCH-INS | punch | u808
+Effects to play live. Press [FX], or hold it on any other screen and use the keys without leaving.
+
+## Every key is an effect {punch-keys}
+!screen punch | PUNCH-INS while a beat repeats: a picture on every black and white key, in coloured groups
+Hold a key and the effect plays until you let go. The screen shows the keys as they lie under your fingers.
+
+To leave an effect on, tap its key twice quickly, or press [SEL], which is LATCH here: now a tap turns an effect on and another tap turns it off.
+
+The white keys change the tone:
+
+!keys punch-w
+
+| Key | What you hear |
+|---|---|
+| [W1] LOW-PASS | Takes the highs away. |
+| [W2] HIGH-PASS | Takes the lows away. |
+| [W3] BAND | Leaves only a band. |
+| [W4] ACID | Opens the 303s' filters. |
+| [W5] [W6] [W7] KILL | Takes out the lows, the mids or the highs. |
+| [W8] THROW | Sends the parts into the delay. |
+| [W9] ECHO FREEZE | The echoes hold on. |
+| [W10] WASH | Sends the parts into the reverb. |
+| [W11] CRUSH | Fewer bits. |
+| [W12] DRIVE | Distortion. |
+| [W13] PUMP | Ducks the mix on each kick. |
+| [W14] OCTAVE UP | Up an octave. |
+| [W15] BUILD | A snare roll and a rising filter. |
+| [W16] DROP | Everything goes but the kick, and comes back at the bar. |
+
+The black keys change the time:
+
+!keys punch-b
+
+| Key | What you hear |
+|---|---|
+| [B1] REPEAT | Loops what's playing. [K1] sets the length, [K2] makes each repeat fall in pitch. |
+| [B2] PAGE LOOP | The 8 steps that are playing, looped. |
+| [B3] JUMP BACK | The half bar before, again. |
+| [B4] REVERSE | The sound plays backwards. |
+| [B5] SEQ REVERSE | The steps play backwards. |
+| [B6] TAPE STOP | Slows to a halt, and spins back up when you let go. |
+| [B7] FREEZE | A moment of the sound loops. |
+| [B8] GATE | Chops the parts in 16ths. |
+| [B9] HALF-TIME | The parts play at half speed. |
+| [B10] DOUBLE-TIME | The parts play twice as fast. |
+| [B11] SCRATCH | [K1] drags the sound back. |
+| [OCT-] SHUFFLE | Heavy swing. |
+| [OCT+] SWING KILL | Dead straight. |
+
+## Beat repeat {beat-repeat}
+Hold [B1]. It catches the beat you're in and loops it. While you hold it, turn [K1] clockwise for a shorter loop, or back for a longer one: 1 bar, 1/2 bar, 1 beat, 1/8, 1/8T, 1/16, 1/16T or 1/32.
+
+!draw repeat
+
+The song keeps counting underneath. When you let go, it carries on where it would have been.
+
+## Aim an effect {punch-aim}
+[ALGORITHM] chooses which parts the effects hit: ALL, DRUMS, BASSES, or a single part.
+
+[K1] sets how long REPEAT's loop is, and [K2] and [K3] how strong the effect you're holding is. [K4] is a filter over everything.
+
+TAPE STOP, REVERSE, FREEZE and SCRATCH work on the whole mix. While one of them plays, the delay pauses.
+
+## Scenes {scenes}
+!screen scenes | SCENES: two displays, A and B, a crossfader between them, and the buttons KEEP A, KEEP B, RELOAD and REC MOVES
+A scene is the sound of everything at one moment. Keep two and fade between them. Press [SEL] until you see SCENES.
+
+1. Press [W1] to [W4], KEEP A, to keep the sound as it is.
+2. Change what you like: filters, levels, effects.
+3. Press [W5] to [W8], KEEP B.
+4. Turn [K1] to fade from A to B. On LIVE it's [K3].
+
+RELOAD, [W9] to [W12], turns every punch-in, mute and solo off, brings back the sound you last saved, and makes ONE-SHOT steps ready again. REC MOVES, [W13] to [W16], writes your mutes and pattern changes into the song.
+
+# Mixer and master | mixer | umix
+Every part has a fader and a channel strip. Press [LFO] for the mixer, again for the channel of the chosen part, and again for the master.
+
+## Where the sound goes {signal}
+!draw flow
+
+Sends to the effects and to Bus B are taken after the strip, so they follow the fader.
+
+## Four faders {parts}
+!screen parts | MIXER: a fader and a level meter for each part, with a green lamp that says it's playing
+Each knob is one part: [K1] is 303A, [K2] 303B, [K3] 808 and [K4] 909. [OCT+] turns all four into PAN, then REVERB, DELAY, SEND C and SEND D.
+
+The black keys [B1] to [B4] mute, [B6] to [B9] solo.
+
+The white keys choose a part, four keys each. Press them again to open its channel.
+
+## The channel {channel}
+!screen channel | The 303A's channel: LOW CUT, LOW, MID and HIGH, and the curve they make
+Press [LFO] again on MIXER for the channel of the part you're on, or its white keys on MIXER. [OCT+] goes on through its pages. You stay on the page when you choose another part.
+
+| Page | What it has |
+|---|---|
+| EQ | LOW CUT, and LOW, MID and HIGH, about 15 dB up or down and flat in the middle |
+| COMP | COMP, DRIVE, PAN and LEVEL. DRIVE is off at 0 and comes in gradually. Low settings keep a drum's punch. Higher ones distort, hold the peaks down and bring up the quiet parts |
+| SENDS | How much goes to the reverb, the delay and the two extra effects |
+| EQ SHAPE | LF BELL and HF BELL turn the EQ's low and high bands from a shelf into a bell |
+| ROUTE | BUS B, and MUTE |
+| INS 1, INS 2 | The channel's two [insert effects](#inserts) |
+
+## Levels of single drums {drum-mix}
+Each drum has its own LEVEL, PAN and sends. Choose the 909 or 808, press [ENV], choose the drum with its black key and go through its knobs with [OCT+]. The bass drums and the toms have no PAN. They sit in the middle.
+
+## MASTER {master}
+!screen master | MASTER: a needle shows how far the compressor turns the mix down
+Press [LFO] until you see MASTER. Four knobs for the whole mix. The needle shows how much the compressor is turning it down.
+
+| Knob | What it does |
+|---|---|
+| DRIVE | Adds distortion. Off at 0. Turned up, it starts as SAT. DIST, on the COLOUR page, has the other kinds. |
+| COMP | Compresses the mix, and makes up the lost volume as you turn it up. Off at 0. About three quarters is a hard squeeze. |
+| PUMP | Ducks the whole mix on each kick and lets it swell back, by up to 24 dB. It works even with the kick muted, so you can pump to a kick you don't hear. |
+| FILTER | Off in the middle. Left takes away the highs, right the lows. |
+
+PUMP follows the 909's kick, the 808's or both. That's PUMP BY, on the second COMP page.
+
+> A new project starts clean. The compressor, PUMP and every effect are off, and one knob brings each back. For a loud mix, try COMP at about 95 and PUMP at 21, both 303s' DRIVE at 110, and some delay on the 303s.
+
+## The rest of the master {comp}
+[OCT+] goes through 14 pages. The number at the top says where you are.
+
+| Pages | What they have |
+|---|---|
+| BUS COMP, 2 to 4 | A second compressor. IN switches it on. Then THRESH, MAKEUP, RELEASE, RATIO (2, 4 or 10), ATTACK, SC HPF, which keeps the low end from triggering it, MIX and MODE |
+| COLOUR, 5 | RESO of the FILTER, DIST, GLUE and VOLUME |
+| COMP, 6 and 7 | The master compressor in detail: THRESH, RATIO, ATTACK, RELEASE, MAKEUP, and MIX, which blends in the dry sound. Then PUMP BY and LIMIT |
+| BUS INS 1 and 2, 8 and 9 | Two [insert effects](#inserts) on the main mix |
+| BUS B, 10 to 14 | [Bus B](#bus-b) and its two inserts |
+
+COMP on the first page sets THRESH, RATIO and MAKEUP together, so if you turn it after you've changed them, it sets them again. LIMIT keeps the output from clipping, so leave it on.
+
+## Bus B {bus-b}
+A second stereo bus, for parallel compression. Each part sends to it with BUS B on its ROUTE page. Each effect's return can go there too. Bus B has its own strip and two inserts, at the end of the MASTER pages, and goes back into the mix before the bus compressor.
+
+To thicken the drums, send the 909 to Bus B, put FAT or a hard compressor on it, and bring its FADER up slowly.
+
+# Effects | effects | unavy
+A reverb and a delay that all the parts share, two more slots for others, and two inserts on every strip.
+
+## Plug a part in {sends}
+!screen wires | WIRES: the back of the rack, with cables from the 303A's jack to the reverb and the delay
+Press [FX] until you see WIRES. It's the rack from behind, with the four parts at the top and the four effects at the bottom.
+
+Choose a part with [ALGORITHM]. The four knobs are its cables: REVERB, DELAY, SEND C and SEND D. As you turn one up, a cable grows from the part to the effect. The louder the send, the thicker the cable. All the way down, there is none.
+
+The white keys open an effect: the first four REVERB, the next four DELAY, then slots C and D.
+
+The same sends are on MIXER and with each part's sound. A single drum has its own, on its [SOUND](#drum-sound) screen.
+
+## Reverb and delay {reverb-delay}
+!screen reverb | REVERB: DECAY, TONE, LOW CUT and LEVEL over a drawing of its tail
+!screen delay | DELAY: TIME, FEEDBACK, TONE and LEVEL over a drawing of its echoes
+Press [FX] until you see REVERB. DELAY comes after it.
+
+- REVERB has DECAY, TONE, LOW CUT and LEVEL. LOW CUT comes before the reverb and keeps the low end out of it. It starts at 120 Hz.
+- DELAY has TIME, FEEDBACK, TONE and LEVEL. TIME is a note value, from 1/32 to a dotted half.
+- After [OCT+], the delay has TAPE, WIDTH and LOW CUT. With TAPE all the way left it's a clean digital delay. Turned up, it's a tape echo that wobbles and wears. WIDTH bounces the echoes between left and right. 0 is off.
+
+The delay follows the tempo. A delay longer than two seconds plays at half its length, which still lands on the beat.
+
+## EQ the echoes {delay-eq}
+!screen delay-eq | DELAY EQ, with LOW turned down
+On DELAY, press [OCT+] twice for DELAY EQ. LOW, MID and HIGH shape the echoes, each about 15 dB up or down and flat in the middle. The parts themselves stay as they are. LOW CUT, on the page before, takes the low end off what goes into the delay.
+
+## Two more: C and D {send-c-d}
+!screen send-c | SLOT C with BBD in it: circles that get smaller, one for each echo
+Keep pressing [FX] for SLOT C and SLOT D, or use the white keys on WIRES. [K1] picks the MODEL. Its own knobs follow, and more after [OCT+]. Each part sends to them from [WIRES](#sends).
+
+| MODEL | What it is | Its knobs |
+|---|---|---|
+| PLATE | Plate reverb | DECAY, TONE, PRE DELAY, MOD |
+| BBD | Analogue delay | TIME, FEEDBACK, MOD, WIDTH |
+| ECHO | Drum echo with four heads | TIME, SWELL, HEADS, TONE |
+| TAPE | Tape echo with three heads | TIME, INTENS, MODE, TONE |
+| SPRNG | Spring reverb | DECAY, TONE, DRIP, LENGTH |
+| HALL | Hall reverb | DECAY, TONE, SIZE, PRE DELAY |
+| GATED | Gated reverb | HOLD, TONE, SIZE, RELEASE |
+| EP3 | Tape echo | DELAY, REPEAT, TONE, WOBBLE |
+
+PLATE, SPRNG, HALL and GATED have a fixed low cut before them, at 120 Hz, so no low end goes into them.
+
+## The return strips {returns}
+Each effect comes back on a stereo strip of its own, with FADER, PAN, MUTE, COMP, LOW, MID, HIGH and LOW CUT. It's on the last pages of the effect: press [OCT+].
+
+A return can feed the effects after it, on the page SENDS ON. TO REV on the delay, for example, puts the echoes in the reverb. The effects run in the order C, D, delay, reverb. A return can't feed one that comes before it, so nothing runs away.
+
+## Inserts {inserts}
+!screen insert | The 303A's first insert with RAT in it
+Every part has two insert slots. Open the part's [channel](#channel) and press [OCT+] until you see INS 1 or INS 2. [K1] picks the MODEL, and the next knobs are its own. MIX goes from dry to fully wet.
+
+The main mix has two slots and so does Bus B. They're on the [MASTER pages](#comp).
+
+### Compressors
+| MODEL | What it is | Its knobs |
+|---|---|---|
+| CH COMP | A console channel's compressor with a gate | THRESH, RATIO, RELEASE, GATE |
+| FET | A fast limiter. ALL is every button in | INPUT, RATIO, SPEED, OUT |
+| OPTO | A smooth optical leveller | PEAK RED, GAIN, MODE, EMPHASIS |
+| VARI-MU | A tube compressor. Times 5 and 6 follow the music | INPUT, TIME, OUT, TUBE |
+| VCA | A punchy compressor | THRESH, RATIO, OUT, OVEREASY |
+| TRANS | Makes hits sharper or softer, and tails longer or shorter | ATTACK, SUSTAIN, OUT |
+| LISTEN | A wild talkback-mic squash | SQUASH, TONE, DIRT, OUT |
+| PUMP | Ducks to the tempo | DEPTH, SHAPE, RATE, OFFSET |
+| PUNCH | A tube compressor for punch | COMPRESS, CHARACTER, OUT |
+| OTT | Squashes three bands from above and below | DEPTH, TIME, UPWARD, DOWNWARD |
+| DEVIL | A brutal, fast squash that distorts | CRUSH, DARKNESS, VOLUME |
+
+### Drive and distortion
+| MODEL | What it is | Its knobs |
+|---|---|---|
+| CLIP | A clipper for loudness | DRIVE, KNEE, CEIL, TRIM |
+| FAT | Thickens with one knob | FAT, COLOR, GAIN |
+| TAPE | Tape saturation | DRIVE, BUMP, HF LOSS, OUT |
+| CONSOLE | A desk's colour, from clean to thick | DRIVE, CHARACTER, TONE, OUT |
+| RAT | A distortion pedal | DIST, FILTER, VOLUME, TURBO |
+| SCREAM | An overdrive pedal that keeps the bass clean | DRIVE, TONE, LEVEL |
+| MUFF | A fuzz pedal | SUSTAIN, TONE, VOLUME |
+| CRUSH | Distortion and squash in one | TUBE, MECH, COMP, FILTER |
+| DECAP | Saturation in five flavours | DRIVE, STYLE, TONE, PUNISH |
+| TRASH | Wrecked: fuzz, tube, rectifier or folder | DRIVE, TYPE, FILTER, OUT |
+| SATURN | Three-band saturation | DRIVE, STYLE, LOW/HIGH, OUT |
+| ONEKNOB | One knob that does a lot | AMOUNT, TYPE |
+
+### EQ, movement and lo-fi
+| MODEL | What it is | Its knobs |
+|---|---|---|
+| CH EQ | A console channel's EQ. The middle is flat | LF, MF, MF FREQ, HF |
+| TUBE EQ | A tube EQ. Turn up both LOW knobs for a big, tight low end | LOW BOOST, LOW ATTEN, HI BOOST, HI ATTEN |
+| CHORUS | An 80s synth chorus | MODE, WIDTH, HISS |
+| FLANGE | A jet flanger | RATE, DEPTH, FEEDBACK, MANUAL |
+| PHASER | A pedal phaser | RATE, DEPTH, FEEDBACK, STAGES |
+| AUTOFILT | A filter that follows the level | CUTOFF, RESO, ENV, TYPE |
+| SP12 | The grit of a 12-bit drum sampler | FILTER, DRIVE, OUT |
+| BITS | A bitcrusher | BITS, RATE, OUT |
+| TREMOLO | Level or pan wobble | RATE, DEPTH, SHAPE, SYNC |
+
+CHORUS and FLANGE take some of the effects' shared memory. If there's none left, the insert switches itself OFF.
+# Saving and settings | settings | u303
+ReBorn-1 keeps one project: the sounds, 32 patterns, the song, the tempo and the settings.
+
+## Save {save}
+Press [SAVE]. ReBorn-1 also saves by itself: once it's stopped, you haven't touched anything for four seconds and the sound has died away, it says AUTOSAVED. A small red light in the corner of the pattern number means there are changes that aren't saved yet.
+
+It can't save while it plays. If you press [SAVE] then, it says SAVES WHEN STOPPED and does it after you stop. You can press [PLAY] during a save: the pattern starts at once, and the rest is saved after you stop.
+
+If a project gets too big, it says MEMORY FULL: NOT SAVED and keeps the last one you saved. Clear patterns you don't need. ABOUT, in SETUP, shows how full it is.
+
+## Keep more than one project {backup}
+Use the Back up page, one of the downloads on your install page. Open it in Chrome or Edge with the FM-1 connected by USB.
+
+- **To back up**, stop ReBorn-1 and press Back up. You get a file in your downloads.
+- **To restore**, stop ReBorn-1, choose the file and press Restore. The FM-1 asks first: [SEL] is yes.
+
+The file holds the whole project.
+## Choose a skin {skins}
+The FM-1 has four looks. The knobs, keys and pages are the same in all of them, and so is the sound. Each has its own start-up picture.
+
+| Skin | What it is |
+|---|---|
+| WALNUT & WIRE | The wooden rack with its knobs and lamps. |
+| LEVEL ONE | A little platform game in one colour. There are 16 to choose from. |
+| SECOND SUMMER | One big smiley. The steps are its teeth. |
+| SIXTEEN TEETH | Four grins, and eyes for knobs. |
+
+Hold [GLO]. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of [GLO] and you are back where you were. Press [SAVE] to keep it, or let autosave do it. SKIN, the last line in SETUP, chooses too.
+## The settings {settings-list}
+!screen global | SETUP: one setting between the ones before and after it, its value in red digits
+Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that do something, such as SAVE PROJECT, press a key on the right half, [W9] to [W16].
+
+| Setting | What it does |
+|---|---|
+| CLOCK OUT | Sends MIDI clock, start and stop. |
+| NOTES OUT | Sends the patterns as MIDI notes. |
+| 909 to 303B MIDI CH | Each part's MIDI channel, in and out. OFF ignores MIDI for that part. |
+| CC OUT | OFF, KNOBS (the knobs you turn) or ALL (recorded knobs and p-locks too). |
+| MIX MIDI CH | The channel for the mixer's levels, the effects and the master. |
+| OUTPUT | NORMAL, or LOUD for 6 dB more on the headphones, the line out and USB channels 1 and 2. |
+| OUT PHASE | Try FLIP R if the kick sounds thin, but full when you pan it. |
+| USB AUDIO | FOLLOWS KNOB, or FULL to record at full level whatever [MASTER] says. |
+| STOP ECHOES | FADE ends the echoes soon after you stop. RING lets them ring on. A TAPE delay with its feedback near the top feeds itself: a note you play while stopped then rings until you press [PLAY] twice or your computer sends a Stop. |
+| LIGHTS | ON lights the keys, and the buttons dimly. KEYS lights only the keys. OFF lights neither. |
+| KEY SOUND | STOPPED: you hear a drum as you choose it only while stopped. ALWAYS: every time. |
+| DIGITS or COLOUR | The skin's colour. In WALNUT & WIRE, the lights and digits: red, green, blue, amber or white. |
+| SAVE PROJECT | Saves everything. |
+| AUTOSAVE | OFF saves only when you press [SAVE]. |
+| CLEAR PATTERN | Clears all four parts of this pattern. |
+| CLEAR SONG | Takes out all the bars of the song. |
+| FACTORY RESET | The factory sounds, and no patterns or song. The project you saved stays until you save over it. |
+| PERFORMANCE | How hard the FM-1 is working. |
+| 2ND CORE | OFF uses one of the two processor cores, from the next time you switch on. After a crash with both, ReBorn-1 turns it off by itself. |
+| ABOUT | The version, and how full the memory is. |
+| BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
+| BLUETOOTH | ON or OFF, and whether something is connected. |
+
+# MIDI, Bluetooth and USB audio | midi | plug
+Everything goes over one USB cable: MIDI in both directions, and ten channels of audio.
+
+## Record it on a computer {usb-audio}
+The FM-1 is an audio input called ReBorn-1. It has 10 channels, 16-bit at 44.1 kHz, and needs no driver. So far this has been tested on a Mac, not yet on Windows or Linux.
+
+Start recording two seconds before you press [PLAY]. While the computer opens the input, very short sounds can lose their end.
+
+!draw cable
+
+The machines are recorded after their EQ, inserts and level, and before the master. They're 15 dB lower than the main mix, so accents don't clip.
+
+[MASTER] changes the level you record. To record at full level whatever the knob says, press [GLO] and set USB AUDIO to FULL.
+
+## Bluetooth {bluetooth}
+!screen bluetooth | SETUP on BLUETOOTH, which is ON
+ReBorn-1 sends and receives MIDI over Bluetooth: notes, clock and knobs, at the same time as over USB. Audio goes over USB or the jacks.
+
+Look for the name ReBorn-1 and four more characters. Connect it from the app that uses it, not from your phone's Bluetooth settings.
+
+| On | Do this |
+|---|---|
+| Mac | Open Audio MIDI Setup, choose Window > Show MIDI Studio, click the Bluetooth button and connect ReBorn-1. |
+| iPhone, iPad | In a music app such as GarageBand, open its list of Bluetooth MIDI devices and tap ReBorn-1. |
+| Android | In an app with Bluetooth MIDI, scan and tap ReBorn-1. |
+| Windows | Pair ReBorn-1 in Settings > Bluetooth, then choose it in an app that supports Bluetooth MIDI. |
+
+> Only the Mac has been tested so far. On the other devices this is how it should work. Tell us if it doesn't.
+
+One device can be connected at a time. If you turn Bluetooth on while ReBorn-1 plays, it says WHEN STOPPED, because the radio needs a moment of silence to start. FAILED means the radio didn't start. Switch the FM-1 off and on to try again.
+
+If timing matters, send your clock over USB. Over Bluetooth ReBorn-1 keeps the clock's tempo, also when the radio delays or loses some of it, but after a change of tempo single beats can land early or late, and a Stop can come late. If the clock goes away without a Stop, ReBorn-1 plays on for about a second.
+
+## Notes and clock {midi-notes}
+Connect by USB or Bluetooth, or use the TRS MIDI IN jack. Each part listens on its own channel:
+
+| Channel | What it plays |
+|---|---|
+| 10 | The 909: 36 kick, 38 snare, 41, 45 and 50 toms, 37 rim, 39 clap, 42 closed hat, 46 open hat, 49 crash, 51 ride |
+| 11 | The 808: the same notes, with 56 for the cowbell and 49 for the cymbal |
+| 2 | 303A. Overlapping notes slide, and a velocity of 100 or more is an accent |
+| 3 | 303B, in the same way |
+
+ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too.
+
+To send, set CLOCK OUT or NOTES OUT to ON in the settings. To change a channel, turn to 909 MIDI CH and the ones after it.
+
+## Record MIDI notes {midi-record}
+Press [REC] and [PLAY], and play the 909, the 808 or a 303 from your controller. Each note is written on the step where you play it, whatever part is on the screen.
+
+On a drum machine, hold [ENV] to write accents. With ReBorn-1 stopped and REC on, each note fills the next step of the chosen 303.
+
+If NOTES OUT is on, make sure your DAW doesn't send the notes back while you record, or they're written twice.
+
+## Knobs over MIDI {midi-cc}
+A CC does the same as turning the knob, on any screen. While you record, it's recorded too. The map is fixed.
+
+| CC | 303A, 303B | 909, 808 |
+|---|---|---|
+| 7, 10, 91, 93 | The part's level, pan, reverb and delay | The same |
+| 16 to 19 | CUTOFF, RESO, ENV MOD, DECAY | |
+| 20 to 23 | ACCENT, WAVE, DRIVE, SLIDE | 20 to 30: TUNE of drums 1 to 11 |
+| 24 to 27 | TUNE, VOLUME, drive type, accent decay | |
+| 74, 71, 75 | CUTOFF, RESO, DECAY again | |
+| 70 to 80 | | DECAY of drums 1 to 11 |
+| 102 to 112 | | LEVEL of drums 1 to 11 |
+| 12 | | The kit's ACCENT |
+
+The drums count as the black keys do. The 909's rim shot has no DECAY, so CC 75 does nothing there. These are the CCs on MIX MIDI CH, which is channel 1 unless you change it:
+
+| CC | What it sets |
+|---|---|
+| 16 to 19 | The master's DRIVE, COMP, PUMP and FILTER. For FILTER, 64 is off |
+| 74, 71 | The master's FILTER again, and its RESO |
+| 20, 21 | The reverb's DECAY and TONE |
+| 22 to 25 | The delay's TIME, FEEDBACK, TONE and TAPE |
+| 102 to 105 | The level of the 909, 808, 303A and 303B |
+
+To send CCs, set CC OUT to KNOBS or ALL. ReBorn-1 never sends back a CC it received.
+
+# Installing | install | uinstall
+You install ReBorn-1 from your web browser, with the personal link you get when you join the beta.
+
+## Install or update {install-how}
+1. Open your install link in Chrome or Edge, on a computer.
+2. Connect the FM-1 with a USB cable that carries data, and close other music software.
+3. Press Install, and leave the cable in until it says Done.
+
+The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. Before an update, [back up your project](#backup).
+
+> This isn't M-VAVE's firmware, and you install it at your own risk.
+
+## Go back to M-VAVE's firmware {stock}
+Open [the install page](../install/#stock) and go to "Back to M-VAVE's firmware". It works without a link. It erases your ReBorn-1 project, so back that up first if you want to keep it.
+
+# If something goes wrong | trouble | utrouble
+Most of it is a mute, a solo, or a screen where the keys do something else.
+
+## A part makes no sound {silent}
+- Press [HOME]. If the part's green lamp is out, it's muted. Press its black key, [B1] to [B4].
+- If the light of [SEL] blinks, something is soloed. Hold [SEL] and press [HOME].
+- Press [LFO] and check the part's fader.
+- Check that the part has steps in the pattern it's playing. It can be on a [different pattern](#part-pattern) from the others.
+
+## The white keys don't write steps {no-steps}
+They write steps on STEPS and SOUND. On LIVE they choose patterns, and on PUNCH-INS they play effects. On a 303 they play notes while REC or FREE PLAY is on. Press [SEQ] to get to the steps.
+
+## A button or knob does the wrong thing {calibrate}
+Hold [OCT-] and [OCT+] while you switch the FM-1 on. The screen asks you to press each button and turn each knob in turn.
+
+## The knobs feel slow, or the sound gets rougher {load}
+With every part, effect and recording going at once, the FM-1 is near its limit. The knobs then answer late, and ReBorn-1 makes some sounds simpler so that nothing drops out. Take off an insert or two. PERFORMANCE, in SETUP, shows how hard it's working.
+
+## The screen turned red {crash}
+ReBorn-1 crashed. It shows a red CRASH screen for a few seconds and starts again. Take a photo of the screen if you can, and tell us what you were doing.
+
+After two crashes in a row while starting, it comes up in SAFE MODE. There's no sound, but USB works, so you can install again from your install page. Press [PLAY] to try a normal start.
+
+## Put the FM-1 in update mode {update-mode}
+Hold [OCT-] and [OCT+] together for five seconds. A countdown appears. Let go before it ends to cancel.
+
+## Recovering an FM-1 that won't start {recover}
+Try the install page first. If the FM-1 says SAFE MODE, that will fix it.
+
+If the screen stays blank and only the red charging light is on, the FM-1 may be waiting in its chip's own update mode. This can happen when an install was cut short. The install page can't see it then. On a Mac, a script from X0X, the project ReBorn-1 is built on, can put M-VAVE's firmware back over your normal USB cable. Open Terminal, paste this line and press Return:
+
+`bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"`
+
+1. If a window asks you to install the command line developer tools, click Install. When that's finished, paste the line again.
+2. If it asks for a password, type your Mac password. Nothing shows as you type.
+3. When it says it's waiting, plug the FM-1 in and switch it on.
+4. It saves a copy of the FM-1's memory, then asks before it writes anything. Type yes and press Return.
+5. Leave everything plugged in until it says it's restarting the FM-1. It starts with M-VAVE's firmware, and you can install ReBorn-1 again from there.
+
+# Every setting | tables | plain
+Most settings go from 0 to 127. PAN goes from L64 through C, the middle, to R63.
+
+## The drums {drum-settings}
+Every drum also has Drive, Dist, a reverb send and a delay send, and a Pan unless it's a bass drum or a tom. Dist is the kind of distortion: DIODE, CLIP, SAT, BFZ, PDIST, FOLD or CRUSH.
+
+| 909 | Its settings |
+|---|---|
+| BD | Tune, Attack, Decay, P.Dpth (how far the pitch falls), Pitch, Level |
+| SD | Tune, Tone, Snappy, Decay, Level |
+| LT, MT, HT | Tune, Decay, Attack, Level |
+| RS | Tune, Level |
+| CP | Tune, Tail, Level |
+| CH, OH | Decay, Tune, Level |
+| CR, RD | Tune, Decay, Level |
+| KIT | Accent |
+
+| 808 | Its settings |
+|---|---|
+| BD | Tone, Decay, Tune, Attack, Level |
+| SD | Tone, Snappy, Tune, Decay, Level |
+| LT, MT, HT | Tune, Decay, Sound (tom or conga), Level |
+| RS | Tune, Decay, Sound (rim or clave), Level |
+| CP | Tune, Decay, Attack, Sound (clap or maracas), Level |
+| CB, OH, CH | Tune, Decay, Level |
+| CY | Decay, Tune, Tone, Level |
+| KIT | Accent |
+
+## The 303s {bass-settings}
+
+| Setting | Range |
+|---|---|
+| Cutoff, Reso, EnvMod, Accent, Volume, Drive | 0 to 127 |
+| Decay | 200 to 2000 ms |
+| Wave | Saw or square |
+| Tune | The A from 400 to 480 Hz. The middle is 440 |
+| DrvTyp | Off, Soft or RAT |
+| Slide | 2 to 360 ms |
+| AccDec | 30 to 3000 ms |
+| Model | RB-1 or X0X |
+
+## Credits {credits}
+ReBorn-1 is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code.
+
+It's built on X0X by Charles Vestal, and on Felucca by Leo Kuroshita of Hügelton Instruments, which provides the hardware layer, USB, the update loader and the installer.
+
+- The drum machines come from OpenRB-338 by pingw33n.
+- The 303s come from OpenRB-338 and from schwung-303, which is built on Open303 by Robin Schmidt.
+- The effects and the drive come from 9W9 by athousanddetails, based on ER-99 by Matthew Cieplak. The reverb is by luchak.
+- LINE, which writes the bass, comes from schwung-tb3po, a port from the Phazerville Hemisphere Suite.
+- Bluetooth uses the Optimist project's Bluetooth stack, by way of fm1-base.
+- This manual's font is Barlow Semi Condensed, under the SIL Open Font License. The lettering on the FM-1's screen was drawn for ReBorn-1.
+
+ReBorn-1 is an independent project. It isn't made, sold or endorsed by M-VAVE. FM-1 is M-VAVE's name for its instrument.
+

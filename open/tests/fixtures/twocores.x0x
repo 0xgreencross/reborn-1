@@ -1,0 +1,787 @@
+# dense.x0x with everything up: the room, the delay, HALL and PLATE, every send, an insert on every part. Then a knob
+# of each return turns, and each return in turn goes away (tests/run_cores.sh: what the two cores share)
+load 0
+wait 300
+param 4 2 0 6
+param 4 3 0 1
+param 4 2 1 110
+param 4 3 1 110
+param 5 0 1 96
+param 5 0 2 96
+param 5 0 13 96
+param 5 0 14 96
+param 5 1 1 96
+param 5 1 2 96
+param 5 1 13 96
+param 5 1 14 96
+param 5 2 1 96
+param 5 2 2 96
+param 5 2 13 96
+param 5 2 14 96
+param 5 3 1 96
+param 5 3 2 96
+param 5 3 13 96
+param 5 3 14 96
+param 4 5 2 84
+param 4 5 4 44
+param 4 5 5 84
+param 5 5 0 3
+param 5 5 1 127
+param 5 5 2 80
+param 5 5 3 60
+param 5 5 4 64
+param 5 5 5 64
+param 5 6 0 4
+param 5 6 1 127
+param 5 6 2 70
+param 5 6 3 64
+param 5 6 4 64
+param 5 6 5 64
+param 5 7 0 12
+param 5 7 1 127
+param 5 7 2 80
+param 5 7 3 64
+param 5 7 4 64
+param 5 7 5 64
+param 5 8 0 26
+param 5 8 1 127
+param 5 8 2 60
+param 5 8 3 64
+param 5 8 4 64
+param 5 8 5 64
+param 5 9 0 1
+param 5 9 1 127
+param 5 9 2 40
+param 5 9 3 127
+param 5 9 4 100
+param 5 9 5 64
+tap PLAY
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 24 7F
+midi 92 21 7F
+wait 113
+midi 81 24 00
+midi 82 21 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 29 7F
+midi 92 28 7F
+wait 113
+midi 81 29 00
+midi 82 28 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2E 7F
+midi 92 2F 7F
+wait 113
+midi 81 2E 00
+midi 82 2F 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 33 7F
+midi 92 36 7F
+wait 113
+param 4 0 0 90
+midi 81 33 00
+midi 82 36 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 38 7F
+midi 92 25 7F
+wait 113
+midi 81 38 00
+midi 82 25 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 25 7F
+midi 92 2C 7F
+wait 113
+param 4 0 8 30
+midi 81 25 00
+midi 82 2C 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2A 7F
+midi 92 33 7F
+wait 113
+midi 81 2A 00
+midi 82 33 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2F 7F
+midi 92 22 7F
+wait 113
+param 4 0 1 20
+param 4 0 9 90
+midi 81 2F 00
+midi 82 22 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 34 7F
+midi 92 29 7F
+wait 113
+midi 81 34 00
+midi 82 29 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 39 7F
+midi 92 30 7F
+wait 113
+param 4 2 0 0
+midi 81 39 00
+midi 82 30 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 26 7F
+midi 92 37 7F
+wait 113
+midi 81 26 00
+midi 82 37 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2B 7F
+midi 92 26 7F
+wait 113
+param 4 2 0 3
+midi 81 2B 00
+midi 82 26 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 30 7F
+midi 92 2D 7F
+wait 113
+param 4 3 0 0
+midi 81 30 00
+midi 82 2D 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 35 7F
+midi 92 34 7F
+wait 113
+midi 81 35 00
+midi 82 34 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 3A 7F
+midi 92 23 7F
+wait 113
+midi 81 3A 00
+midi 82 23 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 27 7F
+midi 92 2A 7F
+wait 113
+midi 81 27 00
+midi 82 2A 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+param 2 0 12 1
+midi 91 2C 7F
+midi 92 31 7F
+wait 113
+midi 81 2C 00
+midi 82 31 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 31 7F
+midi 92 38 7F
+wait 113
+midi 81 31 00
+midi 82 38 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 36 7F
+midi 92 27 7F
+wait 113
+midi 81 36 00
+midi 82 27 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 3B 7F
+midi 92 2E 7F
+wait 113
+midi 81 3B 00
+midi 82 2E 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 28 7F
+midi 92 35 7F
+wait 113
+midi 81 28 00
+midi 82 35 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2D 7F
+midi 92 24 7F
+wait 113
+midi 81 2D 00
+midi 82 24 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 32 7F
+midi 92 2B 7F
+wait 113
+midi 81 32 00
+midi 82 2B 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 37 7F
+midi 92 32 7F
+wait 113
+midi 81 37 00
+midi 82 32 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+param 2 1 12 1
+midi 91 24 7F
+midi 92 21 7F
+wait 113
+midi 81 24 00
+midi 82 21 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 29 7F
+midi 92 28 7F
+wait 113
+midi 81 29 00
+midi 82 28 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2E 7F
+midi 92 2F 7F
+wait 113
+midi 81 2E 00
+midi 82 2F 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 33 7F
+midi 92 36 7F
+wait 113
+midi 81 33 00
+midi 82 36 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 38 7F
+midi 92 25 7F
+wait 113
+midi 81 38 00
+midi 82 25 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 25 7F
+midi 92 2C 7F
+wait 113
+midi 81 25 00
+midi 82 2C 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2A 7F
+midi 92 33 7F
+wait 113
+midi 81 2A 00
+midi 82 33 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2F 7F
+midi 92 22 7F
+wait 113
+midi 81 2F 00
+midi 82 22 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 34 7F
+midi 92 29 7F
+wait 113
+midi 81 34 00
+midi 82 29 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 39 7F
+midi 92 30 7F
+wait 113
+midi 81 39 00
+midi 82 30 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 26 7F
+midi 92 37 7F
+wait 113
+midi 81 26 00
+midi 82 37 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2B 7F
+midi 92 26 7F
+wait 113
+midi 81 2B 00
+midi 82 26 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 30 7F
+midi 92 2D 7F
+wait 113
+midi 81 30 00
+midi 82 2D 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 35 7F
+midi 92 34 7F
+wait 113
+midi 81 35 00
+midi 82 34 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 3A 7F
+midi 92 23 7F
+wait 113
+midi 81 3A 00
+midi 82 23 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 27 7F
+midi 92 2A 7F
+wait 113
+midi 81 27 00
+midi 82 2A 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2C 7F
+midi 92 31 7F
+wait 113
+midi 81 2C 00
+midi 82 31 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 31 7F
+midi 92 38 7F
+wait 113
+midi 81 31 00
+midi 82 38 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 36 7F
+midi 92 27 7F
+wait 113
+midi 81 36 00
+midi 82 27 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 3B 7F
+midi 92 2E 7F
+wait 113
+midi 81 3B 00
+midi 82 2E 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 28 7F
+midi 92 35 7F
+wait 113
+midi 81 28 00
+midi 82 35 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 2D 7F
+midi 92 24 7F
+wait 113
+midi 81 2D 00
+midi 82 24 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 32 7F
+midi 92 2B 7F
+wait 113
+midi 81 32 00
+midi 82 2B 00
+midi 99 24 6E
+midi 9A 24 6E
+midi 99 26 6E
+midi 9A 26 6E
+midi 99 2A 6E
+midi 9A 2A 6E
+midi 99 2E 6E
+midi 9A 2E 6E
+midi 99 31 6E
+midi 9A 31 6E
+midi 91 37 7F
+midi 92 32 7F
+wait 113
+midi 81 37 00
+midi 82 32 00

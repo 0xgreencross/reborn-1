@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:"Barlow SC";font-weight:500;src:url(../../assets/fonts/BarlowSemiCondensed-Medium.ttf)}
+@font-face{font-family:"Barlow SC";font-weight:600;src:url(../../assets/fonts/BarlowSemiCondensed-SemiBold.ttf)}
+@font-face{font-family:"Barlow SC";font-weight:700;src:url(../../assets/fonts/BarlowSemiCondensed-Bold.ttf)}
+body{margin:0;background:#000}</style></head><body><canvas id=c width=240 height=240></canvas>
+<script>var module;</script><script src="device.js"></script>
+<script>
+async function draw(name,scale){const c=document.getElementById('c');c.width=240*scale;c.height=240*scale;const x=c.getContext('2d');x.setTransform(scale,0,0,scale,0,0);x.fillStyle='#000';x.fillRect(0,0,240,240);SCREENS[name](mk(x));return c.toDataURL('image/png');}
+window.ready=Promise.all([600,700].map(w=>document.fonts.load(w+' 12px "Barlow SC"')));
+</script></body></html>

@@ -1,0 +1,62 @@
+# PLAY in the middle of a save: what is left of the save waits for the next stop, nothing is written while the
+# pattern plays, and a power cut before that finds the last whole save, however often it happened
+wait 300
+fillrandom 1
+page SOUND
+tap SAVE
+wait 300
+snapproj
+reboot
+page SOUND
+wait 300
+expect projsame 1
+fillrandom 2
+playsave 1
+tap SAVE
+wait 1500
+expect playing 1
+expect store_loud 0
+tap PLAY
+wait 60
+reboot
+page SOUND
+wait 300
+expect projsame 1
+wait 4000
+expect playing 0
+# twice in a row, then the power cut
+fillrandom 2
+playsave 1
+tap SAVE
+wait 7000
+expect playing 1
+fillrandom 3
+playsave 1
+tap PLAY
+wait 7000
+expect playing 1
+expect store_loud 0
+tap PLAY
+wait 60
+reboot
+page SOUND
+wait 300
+expect projsame 1
+wait 8000
+expect playing 0
+# left alone after the stop, the save goes on by itself
+fillrandom 4
+snapproj
+playsave 2
+tap SAVE
+wait 7000
+expect playing 1
+tap PLAY
+wait 9000
+expect playing 0
+expect store_loud 0
+expect dirty 0
+reboot
+page SOUND
+wait 300
+expect projsame 1

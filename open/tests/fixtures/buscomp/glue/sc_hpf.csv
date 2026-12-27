@@ -1,0 +1,20 @@
+# plugin=glue file=The Glue.vst3 test=sc_hpf sr=44100 lag_compensated_samples=0
+# fixed: power=True, compin=True, makeup=0.0, wetmix=100.0, range='Full', peakclipin=False, sidechainhp='Off', extsidechainin=False, dcblockio=False, bypass=False, stereolink=100.0
+# signal: sine at -10 dBFS RMS, 2 s per point
+# settings: threshold=-20, ratio=4.0, attack=30.0, release='0.1 S'
+# measure: gain in dB (output/input RMS, last 0.5 s); 0 = no gain reduction
+# hpf settings: nearest valid values to [0, 20, 40, 60, 80, 100, 120, 160] Hz: ['Off', '20 Hz', '40 Hz', '60 Hz', '80 Hz', '100 Hz', '120 Hz', '160 Hz']
+# note: threshold is in dB (plugin's own scale)
+# note: demo version
+# note: 'bypassed' THD row uses compin=False (compressor out, plugin running)
+freq_hz,gr_db_hpf_Off,gr_db_hpf_20Hz,gr_db_hpf_40Hz,gr_db_hpf_60Hz,gr_db_hpf_80Hz,gr_db_hpf_100Hz,gr_db_hpf_120Hz,gr_db_hpf_160Hz
+20.00,-5.25,-3.80,-1.98,-0.87,-0.25,-0.01,-0.00,-0.00
+30.00,-5.24,-4.48,-3.09,-1.98,-1.18,-0.62,-0.25,-0.00
+50.00,-5.23,-4.93,-4.18,-3.34,-2.59,-1.97,-1.46,-0.71
+70.00,-5.23,-5.07,-4.63,-4.04,-3.44,-2.89,-2.39,-1.58
+100.00,-5.23,-5.15,-4.91,-4.56,-4.15,-3.73,-3.32,-2.57
+150.00,-5.23,-5.19,-5.08,-4.90,-4.68,-4.42,-4.14,-3.58
+200.00,-5.23,-5.21,-5.14,-5.04,-4.90,-4.73,-4.54,-4.13
+300.00,-5.23,-5.22,-5.19,-5.14,-5.08,-4.99,-4.89,-4.66
+500.00,-5.23,-5.23,-5.22,-5.20,-5.17,-5.14,-5.10,-5.00
+1000.00,-5.23,-5.23,-5.23,-5.22,-5.21,-5.20,-5.19,-5.17

@@ -1,0 +1,6 @@
+# The site is built where Emscripten is (build.sh, then private.py); Netlify only serves dist/ and the functions.
+[build]
+  publish = "dist"
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

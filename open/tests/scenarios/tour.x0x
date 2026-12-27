@@ -1,0 +1,109 @@
+# A tour of every screen, for looking at (screenshots in build/scenarios/tour/).
+wait 300
+driven
+# a little content
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+tapkey b7
+tapkey w2
+tapkey w6
+tapkey w10
+tapkey w14
+tapkey b1
+tapkey w4
+tapkey w12
+press ENV
+tapkey w0
+release ENV
+part 303A
+page LINE
+page LINE
+tap OCT+
+page SOUND
+part 303B
+page LINE
+page LINE
+tap OCT+
+page SOUND
+part 909
+tap PLAY
+wait 600
+shot t01_909.png
+turn K1 6
+shot t02_909_readout.png
+wait 1000
+part 808
+tapkey b7
+shot t03_808.png
+part 303A
+# two ties by hand (TB-3PO writes none): on SEQ, hold a step, KNOB 2 to TIE; the manual's picture shows them
+page STEPS
+key w5 down
+turn K2 1
+key w5 up
+key w6 down
+turn K2 1
+key w6 up
+page SOUND
+wait 300
+shot t04_303a.png
+key w2 down
+wait 40
+shot t05_303a_held.png
+key w2 up
+page LINE
+page LINE
+shot t06_tb3po.png
+tap OCT+
+shot t07_new_line_msg.png
+wait 1500
+page SOUND
+page LIVE
+wait 200
+shot t10_home.png
+tapkey b1
+shot t11_home_mute.png
+tapkey b1
+page REVERB
+wait 1600
+shot t12_fx.png
+page MIXER
+turn SELECT 12
+turn SELECT -2
+turn K2 4
+shot t13_mix_comp.png
+turn K3 40
+wait 1200
+shot t14_mix_pump.png
+tap SEL
+shot t15_list.png
+turn SELECT 3
+part 303B
+shot t16_list_edit.png
+page LIVE
+page SETUP
+shot t17_global.png
+turn SELECT 19
+shot t18_global_reset.png
+tap SEL
+shot t19_ask.png
+page LIVE
+wait 300
+shot t20_cancelled.png
+page SETUP
+part 909
+press SAVE
+tap REC
+release SAVE
+shot t21_ask_clear.png
+page LIVE
+press HOME
+turn SELECT 5
+shot t22_tempo.png
+release HOME
+tap PLAY
+wait 300

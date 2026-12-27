@@ -1,0 +1,59 @@
+# FACTORY RESET leaves nothing of the old project behind: no mute, no solo, no latched effect, and the first hit
+# afterwards sends nothing into the effects (the old send's gain used to let its start through, from -21 dBFS)
+wait 300
+driven
+param 5 0 1 127
+param 5 0 1 127
+param 5 2 0 127
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w4
+param 0 0 9 127
+param 0 0 8 127
+tap PLAY
+wait 2000
+tap PLAY
+wait 4000
+page MUTES
+tapkey b2
+tap OCT+
+tapkey b1
+tap OCT-
+expect vmute 4
+expect solo 2
+page SETUP
+setup FACTORYRESET
+tapkey w8
+wait 300
+tapkey w12
+wait 1200
+expect solo 0
+expect vmute 0
+expect silent 0
+expect sound5.0.1 0
+page LIVE
+wait 8000
+peakreset
+midi 99 24 6E
+wait 1500
+expect fxl_db_max -90
+expect fxr_db_max -90
+expect peak_db_min -30
+# a send turned down in silence: the next hit is dry from its first sample
+param 5 0 1 127
+midi 99 24 6E
+wait 9000
+param 5 0 1 0
+wait 300
+peakreset
+midi 99 24 6E
+wait 1000
+expect fxl_db_max -90
+# and turned up in silence it is wet at once
+param 5 0 1 127
+wait 300
+peakreset
+midi 99 24 6E
+wait 1000
+expect fxl_db_min -40

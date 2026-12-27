@@ -1,0 +1,175 @@
+/* The manual: the front page's faceplates, with the FM-1's own keys and buttons in the text. */
+@font-face { font-family: Black; src: url(../fonts/reborn-black.woff2); font-display: block; }
+body { background: #dcdee1; }
+.nb { white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+figure, ol, ul { margin: 0; }
+code { font: 500 .82em/1.5 ui-monospace, Menlo, Consolas, monospace; background: #15171a; color: #f3efe2; padding: 10px 14px; border-radius: 4px; display: block; overflow-wrap: anywhere; }
+
+.man { background: var(--silver); border-bottom: 2px solid #0c0d0f; }
+.man nav { padding: 14px var(--g); align-items: center; }
+.man nav a.mark { font-size: 40px; color: var(--ink); padding: 0; }
+.man nav a.tab { display: inline; }
+.man .tab[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .35em; }
+
+/* the controls in the text: a button, a knob, a white key, a black key */
+kbd { font: 600 .8em/1 Barlow, sans-serif; display: inline-block; vertical-align: .1em; white-space: nowrap; padding: .32em .5em .34em; margin-inline: .12em; letter-spacing: .02em; }
+kbd.b { background: #33373d; color: #f0f1f3; border-radius: .35em; box-shadow: 0 0 0 1px #0c0d0f, inset 0 1px #6a7078; }
+kbd.k { background: #15171a; color: #f0f1f3; border-radius: 1em; padding-inline: .7em; box-shadow: 0 0 0 1px #0c0d0f, inset 0 0 0 2px #4b5058; }
+kbd.wk, kbd.bk { color: #15171a; border-radius: .8em; min-width: 1.9em; text-align: center; box-shadow: 0 0 0 1px #0c0d0f, inset 0 -3px #a4a6ab; background: #f4f4f5; }
+kbd.bk { background: #15171a; color: #fff; box-shadow: 0 0 0 1px #0c0d0f, inset 0 -3px #4b5058; }
+
+/* pictures: screens at whole multiples of their 240 pixels, drawings that scroll sideways where they would get too small */
+.lcd { justify-content: center; padding: 12px; }
+.lcd img { display: block; width: 240px; height: 240px; image-rendering: pixelated; }
+.lcd > div { position: relative; }
+.lcd i { position: absolute; transform: translate(-50%, -50%); font: 600 17px/26px Barlow, sans-serif; width: 26px; text-align: center; border-radius: 50%; background: var(--red); color: #160401; box-shadow: 0 0 0 2px #fff; }
+.draw { display: block; width: 100%; height: auto; font-family: Barlow, "Arial Narrow", sans-serif; }
+.wide { overflow-x: auto; }
+
+/* ------------------------------------------------------------ the quick guide */
+.open { background: var(--silver); padding: clamp(28px, 4vw, 56px) var(--g) clamp(48px, 6vw, 88px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 32px clamp(28px, 5vw, 90px); align-items: center; }
+.open h1 { font: 120px/.84 Black, monospace; text-transform: uppercase; margin: 0; white-space: normal; }
+.open .go { text-decoration: none; }
+.steps { position: relative; }
+.step { padding: clamp(56px, 7vw, 110px) var(--g); border-top: 2px solid #0c0d0f; box-shadow: inset 0 2px rgb(255 255 255 / .28); min-height: 82vh; display: grid; align-items: center; scroll-margin-top: 0; }
+.do { width: calc(50% - clamp(16px, 2.5vw, 45px)); display: grid; gap: 28px; }
+.step h2 { font-size: 60px; display: grid; gap: 12px; color: inherit; }
+.step h2 span { font: 600 26px/1 Barlow, sans-serif; width: 46px; height: 46px; line-height: 46px; text-align: center; border-radius: 50%; background: #0c0d0f; color: #fff; }
+.how { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 32px; align-items: start; }
+.how .words { display: grid; gap: 20px; justify-items: start; }
+.how .words p { font-size: 21px; }
+.pressed { width: 100%; }
+.bench { position: absolute; z-index: 2; top: 0; bottom: 0; right: var(--g); width: calc(50% - var(--g) - clamp(16px, 2.5vw, 45px)); pointer-events: none; }
+.bench > div { position: sticky; top: max(24px, 50vh - 21vw); padding: 11vh 0; }
+.bench .fm1 { pointer-events: auto; }
+.bench .large { display: none; }              /* each step has its own large screen */
+.bench .small { pointer-events: auto; background: #0c0d0f; color: #d6d8dc; padding: 10px 16px; border-radius: 4px; margin-top: 18px; width: fit-content; }
+.bench > div:has(.play-large) .small:not(:has(#sorry:not(:empty))) { display: none; }
+.hit.cue::after { content: ""; position: absolute; inset: -3px; border: 3px solid #ffd23e; border-radius: 12px; pointer-events: none; }
+.hit.knob::after { border-radius: 50% !important; }
+.hit.knob.cue::after { inset: 8%; }
+.hit.now::after { content: ""; position: absolute; inset: -5px; border: 5px solid #fff; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 3px var(--red); }
+.usong { background: var(--sand); }
+
+/* ------------------------------------------------------------ chapters */
+.ch > header { border-top: 2px solid #0c0d0f; box-shadow: inset 0 2px rgb(255 255 255 / .28); background: var(--plate); color: var(--on, var(--ink)); }
+.ch { scroll-margin-top: 0; }
+.ch > header h2 { font-size: 80px; line-height: .92; }
+.ch.u909 { --plate: var(--orange); } .ch.u808 { --plate: var(--r8); } .ch.u303 { --plate: var(--a); } .ch.u303b { --plate: var(--b); }
+.ch.uvio { --plate: var(--v); } .ch.usong { --plate: var(--sand); } .ch.umix { --plate: var(--grey); }
+.ch.unavy { --plate: var(--navy); --on: #eef1f8; } .ch.plug { --plate: var(--brown); --on: var(--cream); }
+.ch.uinstall { --plate: var(--yellow); } .ch.utrouble { --plate: var(--red); } .ch.plain { --plate: var(--cream); }
+.ch.usong, .ch.umix, .ch.unavy { background: none; }
+.ch.u909, .ch.u808, .ch.u303, .ch.uvio { background: none; color: inherit; }
+.ch.u808 h2, .ch.uvio h2 { color: inherit; }
+.sec { display: grid; gap: 18px; }
+.sec h3 { font-size: 30px; line-height: 1.12; scroll-margin-top: 28px; }
+.sec h4 { font: 600 21px/1.25 Barlow, sans-serif; margin: 14px 0 0; }
+.sec ul, .sec ol { padding-left: 1.25em; display: grid; gap: 8px; max-width: 36em; }
+.words { display: grid; gap: 18px; align-content: start; }
+.figs { display: grid; gap: 24px; align-content: start; justify-items: start; }
+.shot { width: 100%; }
+.shot .lcd { width: fit-content; }
+.shot .points { counter-reset: p; list-style: none; padding: 0; margin-top: 16px; gap: 10px; font-size: 18px; line-height: 1.35; max-width: 27em; }
+.points li { counter-increment: p; padding-left: 38px; position: relative; }
+.points li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 26px; font-weight: 600; line-height: 26px; text-align: center; border-radius: 50%; background: var(--red); color: #160401; }
+.shot.big { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px 40px; align-items: start; }
+.shot.big .lcd img { width: 480px; height: 480px; }
+.shot.big .points { margin-top: 0; font-size: 20px; gap: 14px; }
+.note-box { border: 2px solid var(--ink); background: #f3efe2; padding: 12px 16px; border-radius: 4px; max-width: 36em; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 19px; line-height: 1.38; }
+th, td { text-align: left; vertical-align: top; padding: 10px 22px 10px 0; font-weight: 500; }
+tbody th { font-weight: 600; }
+thead th { font-weight: 600; border-bottom: 2px solid var(--ink); }
+tbody tr { border-bottom: 1px solid #a9adb3; }
+tbody th:first-child { min-width: 7.5em; }
+
+.quick .ch .in { padding: clamp(36px, 4vw, 64px) var(--g) clamp(48px, 6vw, 88px); display: grid; gap: 44px; max-width: calc(1100px + 2 * var(--g)); }
+.quick .ch > header { padding: 26px var(--g) 22px; }
+
+.book { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #15171a; color: #d6d8dc; font-size: 18px; line-height: 1.25; }
+.toc summary { font-weight: 600; padding: 20px 20px 12px; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc ol, .toc ul { list-style: none; padding: 0; }
+.toc details > ol { padding-bottom: 40px; }
+.toc details > ol > li { --plate: var(--cream); border-left: 8px solid var(--plate); margin-bottom: 2px; background: none; box-shadow: none; color: inherit; padding: 0; }
+.toc .u909 { --plate: var(--orange) !important; } .toc .u808 { --plate: var(--r8) !important; } .toc .u303 { --plate: var(--a) !important; } .toc .u303b { --plate: var(--b) !important; }
+.toc .uvio { --plate: var(--v) !important; } .toc .usong { --plate: var(--sand) !important; } .toc .umix { --plate: var(--grey) !important; } .toc .unavy { --plate: #5f82c9 !important; }
+.toc .plug { --plate: #8d7f64 !important; } .toc .uinstall { --plate: var(--yellow) !important; } .toc .utrouble { --plate: var(--red) !important; }
+.toc a { display: block; text-decoration: none; padding: 9px 14px; }
+.toc a:hover { background: #2b3037; }
+.toc li ul { display: none; padding-bottom: 8px; }
+.toc li.here > ul { display: block; }
+.toc li.here > a { background: #2b3037; color: #fff; font-weight: 600; }
+.toc ul a { padding: 6px 14px 6px 28px; font-size: 17px; }
+.toc ul a.here { color: #fff; box-shadow: inset 4px 0 var(--plate); }
+.book > main { --in: clamp(24px, 4vw, 72px); }
+.book h1 { font: 160px/.84 Black, monospace; text-transform: uppercase; margin: 0; padding: clamp(28px, 4vw, 56px) var(--in) 24px; background: var(--silver); }
+.full .ch > header { padding: 26px var(--in) 22px; }
+.full .ch .in { padding: clamp(32px, 3.4vw, 56px) var(--in) clamp(56px, 6vw, 96px); display: grid; gap: clamp(48px, 4.6vw, 76px); max-width: calc(1180px + 2 * var(--in)); }
+.sec.with { grid-template-columns: minmax(0, 1fr) auto; gap: 24px clamp(28px, 3.4vw, 60px); align-items: start; }
+.with .figs { width: 264px; }
+.seek { display: grid; gap: 6px; font-weight: 600; }
+.seek input { font: 500 21px Barlow, sans-serif; height: 54px; padding: 0 14px; width: min(100%, 420px); border: 2px solid #0c0d0f; border-radius: 3px; background: #fffdf5; color: var(--ink); }
+#find table kbd { margin-block: 1px; }
+
+@media (min-width: 1500px) {
+  .full .with .figs { width: 504px; }
+  .full .shot .lcd img { width: 480px; height: 480px; }
+}
+@media (max-width: 1300px) {
+  .open h1 { font-size: 100px; }
+  .step h2 { font-size: 40px; }
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .how .lcd { justify-self: start; }
+}
+@media (max-width: 1100px) {
+  .book { display: block; }
+  .toc { height: auto; max-height: 80vh; z-index: 3; }
+  .toc summary { cursor: pointer; padding: 14px var(--g); display: flex; align-items: center; gap: 12px; min-height: 52px; }
+  .toc summary::after { content: ""; width: 9px; height: 9px; border: solid; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-3px, -3px); }
+  .toc details[open] summary::after { transform: rotate(225deg) translate(-3px, -3px); }
+  .book > main { --in: var(--g); }
+  .ch { scroll-margin-top: 50px; }
+  .sec h3 { scroll-margin-top: 78px; }
+  .open { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1240px) {
+  .shot.big { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .shot.big .lcd img { width: min(480px, 100vw - 2 * var(--g) - 24px); height: auto; }
+  .man nav { gap: 6px 18px; flex-wrap: wrap; padding-block: 10px; font-size: 17px; }
+  .man nav a.mark { width: 100%; }
+  .open h1, .book h1 { font-size: 80px; }
+  .ch > header h2 { font-size: 60px; }
+  .steps { padding-top: 0; }
+  .bench { position: sticky; top: 0; bottom: auto; right: auto; width: auto; z-index: 4; background: #15171a; border-bottom: 2px solid #0c0d0f; }
+  .bench > div { position: static; padding: 8px 10px 10px; }
+  .bench .fm1 { margin: 0 auto; order: 0; width: min(100%, 62vh); }
+  .bench .small { display: none; }
+  .bench .small:has(#sorry:not(:empty)) { display: block; }
+  .step { min-height: 0; padding-block: 44px 52px; scroll-margin-top: 66vw; }
+  .do { width: 100%; }
+  .how .words p { font-size: 20px; }
+  .how .lcd { justify-self: center; }
+  .sec h3 { font-size: 26px; }
+  .sec.with { grid-template-columns: minmax(0, 1fr); }
+  .with .figs { width: 100%; }
+  .shot .lcd { margin-inline: auto; }
+  table { font-size: 18px; }
+  th, td { padding-right: 14px; }
+  tbody th:first-child { min-width: 5.5em; }
+  .wide .draw { min-width: 640px; }
+  .wide .draw.panel { min-width: 760px; }
+}
+@media print {
+  .toc, .top, .dock, footer, .bench, .show, .seek { display: none !important; }
+  .book { display: block; }
+  .do { width: 100%; }
+  .sec, .step { break-inside: avoid; }
+}

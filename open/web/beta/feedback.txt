@@ -1,0 +1,30 @@
+REBORN-1 __VERSION__: FEEDBACK
+Copy this for each problem, fill in what you can, and send it to the person who gave you ReBorn-1.
+
+What happened:
+
+
+What you expected:
+
+
+What you did just before it (which screen, which button or knob, playing or stopped):
+
+
+Does it happen every time?   yes / sometimes / once
+
+Version (press GLO, choose ABOUT, press SEL):
+Computer and browser, or the DAW if it is about USB audio or MIDI:
+Phone or tablet, and the app, if it is about Bluetooth:
+FM-1's firmware before ReBorn-1 (M-VAVE V15, V16, X0X, other):
+
+If you can, add:
+- a photo of the screen, above all if it turned red
+- a recording of the sound
+- your project: open "Back up.html", save it to a file and attach it
+
+
+THE BIG PICTURE (once is enough)
+What did you like most?
+What was hard to find or understand?
+How does the 303 sound? The 909? The 808?
+What did you miss?

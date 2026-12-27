@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReBorn-1, a groovebox for the FM-1</title>
+<meta name="description" content="ReBorn-1 is new firmware for the M-VAVE FM-1: two drum machines and two bass lines, each on its own USB channel. Play it in your browser and join the beta.">
+<link rel="preload" href="fonts/reborn-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#machines">Skip to the machines</a>
+
+<header class="top">
+  <nav aria-label="Main">
+    <a href="#machines">Machines</a>
+    <a href="#recording">Recording</a>
+    <a href="#punch">Play live</a>
+    <a href="#effects">Effects</a>
+    <a class="man" href="manual/">Manual</a>
+    <a class="join" href="#beta">Join the beta</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1 aria-label="ReBorn-1">REBORN<b>-1</b></h1>
+  <div class="intro">
+    <p class="lead">Firmware that turns the <span>M-VAVE</span> <span>FM-1</span> into a groovebox.</p>
+    <p>Two drum machines and two bass lines run at once. Over USB, each one records to its own channel.</p>
+    <p class="acts">
+      <button class="go" data-scene="all"><span>Play it here</span></button>
+      <a class="alt" href="#beta">Join the beta</a>
+    </p>
+    <p class="note" id="hint">The FM-1 on this page runs the <span>ReBorn-1</span> firmware. Its knobs, buttons and keys all work. <span class="mouse">Shift-click holds one down.</span><span class="fingers">Tap it to play a version made for fingers.</span></p>
+  </div>
+  <div class="fm1" id="fm1" role="group" aria-label="A working FM-1"></div>
+</section>
+
+<div id="machines" class="rack">
+  <section class="unit u909">
+    <div class="says">
+      <h2>909</h2>
+      <p>Eleven drums, and every one has its own tuning, decay and level. Accents, flams and ratchets are set per step.</p>
+      <button class="go" data-scene="909"><span>Play the 909</span></button>
+    </div>
+    <div class="lcd"><canvas data-screen="909" data-still="img/909.png" width="240" height="240" role="img" aria-label="The 909's kick: four knobs, eleven drum keys and sixteen step keys"></canvas></div>
+  </section>
+
+  <section class="unit u808">
+    <div class="says">
+      <h2>808</h2>
+      <p>The long kick, the cowbell, and nine more. It runs beside the 909 with its own pattern, its own length and its own two channels.</p>
+      <button class="go" data-scene="808"><span>Play the 808</span></button>
+    </div>
+    <div class="lcd"><canvas data-screen="808" data-still="img/808.png" width="240" height="240" role="img" aria-label="The 808's kick: four knobs over red, orange, yellow and white step keys"></canvas></div>
+  </section>
+
+  <section class="unit u303">
+    <div class="says">
+      <h2 aria-label="303A and 303B">303A<br>303B</h2>
+      <p>Two bass lines with slide, accent and drive. Write them step by step, play them on the keys, or have the FM-1 make one up for you.</p>
+      <button class="go" data-scene="303"><span>Play both 303s</span></button>
+    </div>
+    <div class="lcd two">
+      <canvas data-screen="303" data-still="img/303a.png" width="240" height="240" role="img" aria-label="The first 303's sound: cutoff, resonance, envelope and decay knobs over its filter"></canvas>
+      <canvas data-still="img/303b.png" width="240" height="240" role="img" aria-label="The second 303's notes, over a piano keyboard"></canvas>
+    </div>
+  </section>
+</div>
+
+<section id="recording" class="usb">
+  <div class="head">
+    <h2>Ten channels on one cable</h2>
+    <p>Plug the FM-1 into a computer and it appears as an audio input. Arm the tracks, press PLAY, and mix it afterwards. These are the channels of the groove on this page, recorded from the firmware.</p>
+  </div>
+  <div class="daw" id="daw"></div>
+  <p class="small">16-bit, 44.1 kHz, no driver. The machines are recorded after their own EQ and effects, before the master. Tested on a Mac so far.</p>
+</section>
+
+<section id="punch" class="perf">
+  <div class="head">
+    <h2>Hold a pad while it plays</h2>
+    <p>Beat repeat, tape stop, reverse, a filter, an echo. Every key is an effect. Let go, and the song carries on where it would have been.</p>
+    <button class="go" data-scene="punch"><span>Start the groove</span></button>
+  </div>
+  <div class="lcd"><canvas data-screen="punch" data-still="img/punch.png" width="240" height="240" role="img" aria-label="PUNCH-INS: a picture for the effect on every key"></canvas></div>
+  <div class="pads" id="pads"></div>
+</section>
+
+<section id="effects" class="fx">
+  <div class="head">
+    <h2>Mix it like a console</h2>
+    <p>Every part has a channel strip with EQ, a compressor and two inserts. Four send effects come back on strips of their own, and a second bus is there for parallel compression.</p>
+  </div>
+  <div class="lcd two">
+    <canvas data-still="img/mix.png" width="240" height="240" role="img" aria-label="The mixer: a fader and a level meter for each part"></canvas>
+    <canvas data-still="img/fx.png" width="240" height="240" role="img" aria-label="The back of the rack: cables from the parts to the effects"></canvas>
+  </div>
+  <div class="inserts">
+    <h3>32 insert effects, by the names on the screen</h3>
+    <p id="inserts"></p>
+  </div>
+</section>
+
+<section id="manual" class="learn">
+  <div class="head">
+    <h2>Your first song in ten steps</h2>
+    <p>The quick guide goes from an empty FM-1 to a short song. Press Show me, and the FM-1 on the page plays the step for you.</p>
+    <p class="acts"><a class="go" href="manual/"><span>Open the quick guide</span></a> <a class="alt" href="manual/full.html">Read the full manual</a></p>
+  </div>
+  <div class="lcd"><canvas data-still="manual/img/q-beat.png" width="240" height="240" role="img" aria-label="Step 2 of the guide: the open hat between the kicks"></canvas></div>
+</section>
+
+<section id="beta" class="beta">
+  <div class="sign">
+    <h2>Join the beta</h2>
+    <p>The beta goes to people who own an FM-1 and will tell us what breaks. Leave your email, and when there's a place for you we'll send your own install link.</p>
+    <form id="signup">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <fieldset>
+        <legend>You'd install it from</legend>
+        <label><input type="radio" name="os" value="mac" id="os-mac" checked> Mac</label>
+        <label><input type="radio" name="os" value="windows" id="os-win"> Windows</label>
+        <label><input type="radio" name="os" value="linux" id="os-lin"> Linux</label>
+      </fieldset>
+      <label class="trap" aria-hidden="true">Company <input name="company" tabindex="-1" autocomplete="off"></label>
+      <button class="go" type="submit"><span>Join the beta</span></button>
+      <p class="small" id="signed" role="status">We only use your email for the beta. Reply to any of our emails and we'll delete it.</p>
+    </form>
+  </div>
+  <div class="know">
+    <h3>Installing takes about two minutes</h3>
+    <ol>
+      <li>Open your install link in Chrome or Edge, on a computer.</li>
+      <li>Connect the FM-1 with a USB cable that carries data.</li>
+      <li>Press Install and leave the cable in until it says Done.</li>
+    </ol>
+    <h3>Know before you do</h3>
+    <ul>
+      <li>It replaces the FM-1's own firmware and erases the patterns saved in it. You can put M-VAVE's firmware back from <a href="install/#stock">the install page</a>.</li>
+      <li>It's a beta. Keep it away from tonight's gig.</li>
+      <li>MIDI works over USB and Bluetooth, and comes in on the jack. Audio goes over USB. Bluetooth has been tested with a Mac only.</li>
+      <li>iPhones, iPads and Safari can't install it.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="mark" aria-hidden="true">REBORN<b>-1</b></p>
+  <p>ReBorn-1 is free software under the <span>GPL-3.0</span>, with no warranty. It's built on X0X by Charles Vestal and on Felucca by H&uuml;gelton Instruments.</p>
+  <p>ReBorn-1 is an independent project. It isn't made, sold or endorsed by M-VAVE. FM-1 is M-VAVE's name for its instrument.</p>
+</footer>
+
+<div class="dock" id="dock" hidden>
+  <button id="stop">Stop</button>
+  <span id="now"></span>
+</div>
+<script type="module" src="site.js"></script>
+</body>
+</html>

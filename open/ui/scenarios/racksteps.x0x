@@ -1,0 +1,85 @@
+# ReBorn-1 STEPS pages over the showcase groove (-> build/ui/racksteps/)
+wait 300
+# ---- 909: four on the floor, clap on 2 and 4, closed hats on the off-beats, open hat, accents
+tapkey b0
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+tapkey b6
+tapkey w4
+tapkey w12
+tapkey b7
+tapkey w2
+tapkey w6
+tapkey w10
+tapkey w14
+tapkey w15
+tapkey b8
+tapkey w7
+press ENV
+tapkey w0
+tapkey w8
+release ENV
+# ---- 808: cowbell, rim
+turn ALGO 1
+tapkey b7
+tapkey w3
+tapkey w10
+tapkey b5
+tapkey w6
+tapkey w13
+# ---- 303 A: a TB-3PO line; filter, envelope, drive, delay send
+turn ALGO 1
+tap ARP
+tap OCT+
+# ---- 303 B: a second, sparser line
+turn ALGO 1
+tap ARP
+turn K1 -20
+tap OCT+
+tap EDIT
+# ---- BREAK: on every step, a little more complexity and roll, some reverb
+turn ALGO 1
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+tapkey w4
+tapkey w5
+tapkey w6
+tapkey w7
+tapkey w8
+tapkey w9
+tapkey w10
+tapkey w11
+tapkey w12
+tapkey w13
+tapkey w14
+tapkey w15
+turn K1 15
+turn K3 10
+# ---- the sound is the factory mix (big beat: the master squeezing and pumping, tape delay on the
+# ---- 303s, the clap in the room); only the master filter is switched on (LP) for the sweep
+tap LFO
+tap LFO
+tap LFO
+tap LFO
+tap LFO
+turn K1 1
+# ---- tempo 128
+press HOME
+turn SELECT 3
+release HOME
+# ---- play 16 bars: 4 as is, a filter sweep down and up, a breakdown, everything back
+tap PLAY
+turn ALGO -2
+tap SEQ
+wait 1200
+shot r_steps_303a.png
+turn ALGO -2
+wait 1000
+shot r_steps_909.png
+turn ALGO 1
+wait 600
+shot r_steps_808.png

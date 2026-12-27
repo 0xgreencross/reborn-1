@@ -1,0 +1,11 @@
+# plugin=glue file=The Glue.vst3 test=thd sr=44100 lag_compensated_samples=0
+# fixed: power=True, compin=True, makeup=0.0, wetmix=100.0, range='Full', peakclipin=False, sidechainhp='Off', extsidechainin=False, dcblockio=False, bypass=False, stereolink=100.0
+# signal: 1 kHz sine, -10 dBFS RMS, 3 s; analysed last 1 s (rectangular, bin-exact)
+# settings: threshold=-20, ratio=4.0, attack=30.0, release='0.1 S'
+# measure: fundamental output RMS dBFS; harmonics H2..H5 and THD(2..5) in dB re fundamental
+# note: threshold is in dB (plugin's own scale)
+# note: demo version
+# note: 'bypassed' THD row uses compin=False (compressor out, plugin running)
+state,fund_dbfs,h2_db,h3_db,h4_db,h5_db,thd_db
+compressing,-15.23,-94.36,-67.96,-126.23,-101.31,-67.95
+compressor_out,-10.00,-155.22,-154.01,-154.06,-152.60,-147.85

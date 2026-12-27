@@ -1,0 +1,33 @@
+# LIVE's black keys, held: the release puts the part back.
+wait 300
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w8
+page LIVE
+expect view LIVE
+tap PLAY
+wait 500
+# held past 0.4 s it mutes only while held; on a muted part it is heard only while held
+key b3 down
+wait 700
+expect mute 2047
+key b3 up
+wait 100
+expect mute 0
+key b2 down
+wait 1600
+expect mute 4192256
+key b2 up
+wait 100
+expect mute 0
+tapkey b3
+expect mute 2047
+key b3 down
+wait 700
+expect mute 0
+key b3 up
+wait 100
+expect mute 2047
+tapkey b3
+expect mute 0
