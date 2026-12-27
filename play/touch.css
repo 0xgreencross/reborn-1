@@ -186,7 +186,9 @@ body.touch:not([data-all="1"]) .row.sel .s:not(.on) { background: #b9bdc3; }
 .live .pad:last-child { grid-column: 1 / -1; }
 @media (max-width: 380px) { .live .pad { font-size: 15px; } }
 .cuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.touch .cuts .key { min-height: 54px; padding: 0; }
+.touch .cuts .key { min-height: 62px; padding: 0; display: grid; align-content: center; justify-items: center; gap: 5px; }
+.cuts .key::after { font: 600 14px/1 Barlow, sans-serif; text-transform: none; content: "Muted"; }
+.cuts .key[aria-pressed=true]::after { content: "Playing"; }
 
 /* the FM-1 */
 [data-view=fm1] .panel { display: flex; flex-direction: column; padding: var(--gap); gap: 16px; align-items: center; border: 0; }

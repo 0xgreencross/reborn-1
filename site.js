@@ -203,6 +203,7 @@ for (const [ch, name, id, color, part] of LANES) {
       off ? muted.add(part) : muted.delete(part);
       lane.classList.toggle("off", off);
       b.setAttribute("aria-pressed", String(off));
+      b.textContent = off ? "Muted" : "Mute";
       if (scene === "daw" && !touched) send({ t: "script", script: mute(part) });
       else play("daw", [...mute(...muted), "tap PLAY"]);
     });

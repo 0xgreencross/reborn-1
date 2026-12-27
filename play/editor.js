@@ -120,11 +120,13 @@ function buttons() { $("undo").disabled = !undo.length; $("redo").disabled = !re
 // ------------------------------------------------------------ the draft, kept in this browser
 const DRAFT = "reborn-1-groove-draft";
 function changed() { dirty = performance.now(); }
-function keepDraft() {
-  if (!dirty || performance.now() - dirty < 700) return;
+function keepDraft(now) {
+  if (!dirty || now !== true && performance.now() - dirty < 700) return;
   dirty = 0;
   try { localStorage.setItem(DRAFT, JSON.stringify(pack(save(fm)))); } catch { /* no storage here: nothing is kept between visits */ }
 }
+addEventListener("pagehide", () => keepDraft(true));      // a change made just before leaving is kept too
+document.addEventListener("visibilitychange", () => document.hidden && keepDraft(true));
 
 // ------------------------------------------------------------ the grid
 function build() {
