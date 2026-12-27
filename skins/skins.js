@@ -129,7 +129,7 @@ function frame(now) {
   for (const f of fields) if (f.seen) draw(f);
   const k = which(), beat = L.playing ? step[0] >> 4 & 1 : 0;
   if (beat !== root.dataset.bar * 1) root.dataset.bar = beat;
-  if (k.over && L.loud) {
+  if (k.over && L.loud && !document.body.classList.contains("studio")) {   // (never over the controls of the online version)
     if (!over) { over = new Art(document.createElement("canvas")); over.canvas.className = "over"; document.body.append(over.canvas); }
     over.size(Math.ceil(innerWidth / 4), Math.ceil(innerHeight / 4));
     over.clear();

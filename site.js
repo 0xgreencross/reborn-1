@@ -2,7 +2,7 @@
 import { FM1, Player } from "./fm1.js";
 import { openAudio } from "./audio.js";
 import { ask } from "./api.js";
-import { drawPlayable } from "./deck.js";
+import { drawDevice } from "./device.js";
 import { PADS } from "./pads.js";
 import { screenOn } from "./screen.js";
 import { groove } from "./demo-data.js";
@@ -48,8 +48,7 @@ function stills() { for (const [c, show] of screens) loadStill(c.dataset.still, 
 let bytes = null, quiet = null, node = null, ac = null, gain = null, scene = null, ready = false, btn = 0, keys = 0, volume = .82, touched = false;
 const wasm = fetch("x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }).then((b) => (bytes = b));
 
-const device = drawPlayable($("fm1"), {
-  opened() { if (!scene || scene === "off") play("all"); },
+const device = drawDevice($("fm1"), {
   touch() { touched = true; if (!scene) play("all"); },
   button(bit, down) {
     touched = true;
@@ -65,7 +64,7 @@ const device = drawPlayable($("fm1"), {
   },
   turn(role, n) { send({ t: "enc", r: role, n }); },
   volume(v) { volume = v; if (gain) gain.gain.value = v * v * 2; },
-}, "Back to the page");
+});
 function send(m) { if (node && ready) node.port.postMessage(m); }
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -288,7 +287,6 @@ $("inserts").innerHTML = ("CLIP,FAT,CH COMP,FET,OPTO,VARI-MU,VCA,TRANS,LISTEN,CH
 for (const b of all("[data-scene]")) b.addEventListener("click", () => {
   if (scene === b.dataset.scene) return stop();
   play(b.dataset.scene);
-  if (b.dataset.scene === "all") device.open();
 });
 $("stop").addEventListener("click", stop);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && scene && scene !== "off") stop(); });
