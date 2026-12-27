@@ -19,6 +19,8 @@ shutil.copytree(dist, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_h
 csp = re.search(r"Content-Security-Policy: (.+)", (dist / "_headers").read_text())[1]
 csp = csp.replace("; frame-ancestors 'none'", "") + f"; connect-src 'self' {API}"  # a page can't set frame-ancestors
 for page in out.rglob("*.html"):
+    if re.fullmatch(r"google[0-9a-f]{16}\.html", page.name):        # Search Console's proof that the site is ours: it stays as Google gave it
+        continue
     html, first = page.read_text(), '<meta charset="utf-8">\n'
     if html.count(first) != 1:
         raise SystemExit(f"{page}: no place for the rules")
