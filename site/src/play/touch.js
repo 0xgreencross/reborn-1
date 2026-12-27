@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The pattern editor for fingers: one screen at a time in place of the long page. The patterns, the sounds and the undo are
 // editor.js's (ed); this lays them out, and adds the big step keys, the 303s' keyboard, the mixer and the performance pads.
-import { PADS } from "../src/pads.js";
+import { PADS } from "../pads.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -381,10 +381,15 @@ export function studio(ed) {
     const swing = wrap("swing"), st = el("span", "top"); st.append(el("span", "", "Swing")); swing.replaceChildren(st, $("swing")); fader(swing, $("swing"));
     const knobs = el("div", "knobs"); knobs.append(rl, swing);
     const song = sheet("Tempo and length", field, knobs, wrap("bars"));
-    const back = bar.querySelector("a"), rest = el("div", "rest");
-    rest.append($("use"), $("reset"), ...(back ? [back] : []), ...foot.querySelectorAll("p"));
-    const more = sheet("This pattern", rest);
-    $("reset").addEventListener("click", () => more.close()); $("use").addEventListener("click", () => more.close());
+    const rest = el("div", "rest"), top0 = document.querySelector(".top");
+    rest.append($("pick"), $("reset"), ...foot.querySelectorAll("p"), ...top0.querySelectorAll("a:not(.mark)"), ...top0.querySelectorAll("a"));
+    const home = rest.querySelector(".mark");
+    home.replaceChildren("Back to the website");
+    home.removeAttribute("aria-label");
+    home.className = "";
+    top0.remove();
+    const more = sheet("Skin and pattern", rest);
+    $("reset").addEventListener("click", () => more.close());
     const open1 = button("key", "", () => song.showModal()), open2 = button("key", "More", () => more.showModal());
     open1.id = "bpmnow"; open1.setAttribute("aria-haspopup", "dialog"); open2.setAttribute("aria-haspopup", "dialog"); open2.id = "more";
     bar.replaceChildren($("play"), open1, $("undo"), $("redo"), open2);

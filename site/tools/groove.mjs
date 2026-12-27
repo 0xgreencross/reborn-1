@@ -3,7 +3,7 @@
 // The pattern editor's groove into the site:  node tools/groove.mjs GROOVE.json     (then build.sh)
 // GROOVE.json has at least { saved }. The firmware plays it again here, so the waveforms are this build's.
 import { readFileSync, writeFileSync } from "node:fs";
-import { capture, unpack } from "../editor/groove.js";
+import { capture, unpack } from "../src/play/groove.js";
 
 const here = (f) => new URL(f, import.meta.url);
 const { saved } = JSON.parse(readFileSync(process.argv[2]));

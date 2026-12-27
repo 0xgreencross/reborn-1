@@ -2,7 +2,7 @@
 // Parts of different lengths: the firmware brings them round together after as many bars as cycle() says:  node test/lengths.mjs
 import { readFileSync } from "node:fs";
 import { FM1 } from "../src/fm1.js";
-import { cycle, frames, rack } from "../editor/groove.js";
+import { cycle, frames, rack } from "../src/play/groove.js";
 
 const wasm = readFileSync(new URL("../../open/build/emu/x0x.wasm", import.meta.url));
 let bad = 0;

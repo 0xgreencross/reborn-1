@@ -1,0 +1,159 @@
+/* The online version in the three pixel skins: what skins.css doesn't know, the grids and the layout for fingers.
+   editor.css and touch.css take their colours from these, and are WALNUT & WIRE without them. */
+.rest .pick { margin: 0; justify-self: center; }
+.rest .pick .skin { min-height: 48px; } .rest .pick .skin canvas { width: 48px; height: 48px; }
+[data-edge] { display: contents; }
+
+:where(:root:not([data-skin=ww])) {
+  .part, .panel, footer.bar2 { border: 0; box-shadow: none; }
+  .grid, .s, .name, .ms, .key, .step, .fader, .pickone, .picks button, .sheet, .told, .strip, .row, .own, .kb, .kb1 button, .count input, .bar input, .bar select, .knobs select, .locks .off, .live .pads, .live .pad { border-radius: 0 !important; }
+  .views button::before { border-radius: 0; }
+  .part h2 { margin-bottom: 18px; }
+  .studio .key { line-height: 1.1; padding-block: 7px; }
+  .key[aria-pressed=true], .key:hover:not(:disabled) { outline: 3px solid var(--lit); outline-offset: 0; }
+  .key[aria-pressed=true] { background: var(--lit); color: var(--unlit); }
+  .ms[aria-pressed=true] { background: var(--lit) !important; color: var(--unlit) !important; }
+  .bar .go, .touch .bar .go { margin: 4px 8px; }
+  .touch .bar .go { flex: 0 0 auto; min-height: 40px; margin: 6px 6px 8px; font-size: 18px; }
+  .touch .bar .go::before { flex: none; }
+  .views button[aria-current]::before { background: var(--lit); }
+  .studio .live .pad { height: clamp(60px, (100dvh - 402px) / 5, 130px); }
+  .touch .live .pad::before { width: 16px; height: 16px; }
+}
+
+/* ------------------------------------------------------------ LEVEL ONE: four shades, and a step that is on is a block with a lit top */
+[data-skin=lv] {
+  --well: var(--p1); --cell: var(--p0); --cell4: color-mix(in srgb, var(--p0) 55%, var(--p1)); --tag: var(--p0); --tagi: var(--p2); --dial: var(--p0); --bar: var(--p0); --rail: var(--p1);
+  --pick: var(--p3); --lit: var(--p3); --unlit: var(--p0);
+  .studio > .top { background: none; }
+  .part, .panel, .mixer, .live, footer.bar2 { background: var(--p0); color: var(--p3); --k: var(--p2); }
+  .bar { color: var(--p3); box-shadow: 0 4px var(--p2); font: 18px/1 LvBold, monospace; text-transform: uppercase; }
+  .touch .bar, .touch .picks { box-shadow: none; }
+  .bar input, .bar select, .knobs select, .count input { background-color: var(--p1) !important; color: var(--p3) !important; }
+  .told, .touch .told { background: var(--p1); color: var(--p3); }
+  :is(.p0, .p1, .p2, .p3, .strip) { --c: var(--p2); }
+  .part h2 { font: 78px/1 LvFat, monospace; color: var(--p3); text-shadow: 0 8px var(--p1); }
+  .p2 h2, .p3 h2 { font-size: 52px; } .fx h2 { font-size: 26px; text-shadow: 0 4px var(--p1); } .panel h2 { font-size: 52px; }
+  .grid { box-shadow: 0 0 0 4px var(--p2), 0 8px 0 4px var(--p1); margin: 4px 4px 12px; }
+  .row .s.on { box-shadow: inset 0 4px var(--p3); }
+  .row .s.on.acc, .step.acc { background: var(--p3); box-shadow: inset 0 -6px var(--p2); }
+  .row .s.on.soft { color: var(--p3); background: linear-gradient(to top, transparent var(--v), var(--p1) var(--v)), var(--p2); }
+  .roll .row.sharp .name { background: var(--p1); color: var(--p2); } .roll .row.c .name { background: var(--p2); color: var(--p0); }
+  .key, .ms, .picks button, .views button, .step { font-family: LvBold, monospace; text-transform: uppercase; font-size: 18px; }
+  .ms { background: var(--p0); color: var(--p2); font-size: 9px; } .both .ms { background: var(--p2); color: var(--p0); font-size: 18px; }
+  .key { background: var(--p2); color: var(--p0); box-shadow: 0 4px var(--p1); }
+  .touch .key { padding: 0 8px; line-height: 1; } .touch .count .key, .touch .oct .key { padding: 0; }
+  .picks button { box-shadow: inset 0 0 0 4px var(--p1); } .picks button[aria-pressed=true] { background: var(--p2); color: var(--p0); }
+  .views { box-shadow: 0 -4px var(--p1); } .views button { font-size: 18px; } .views button::before { background: var(--p1); box-shadow: none; }
+  .step { background: var(--p1); box-shadow: inset 0 0 0 4px var(--p0), 0 0 0 1px var(--p2); color: var(--p0); }
+  .step.on { background: var(--p2); box-shadow: inset 0 6px var(--p3), inset 0 -6px var(--p1); }
+  .step > span { color: var(--p2); font: 9px/1 LvBold, monospace; } .step.on > span { color: var(--p0); }
+  .step > i { border-radius: 0; background: var(--p0); box-shadow: none; } .step.on > i { background: var(--p3); box-shadow: 0 0 0 3px var(--p0); }
+  .p1 .step[data-beat] { --k1: var(--p2); }
+  .fader, .pickone, .touch .knobs label:has([data-f]) { box-shadow: inset 0 0 0 4px var(--p1); color: var(--p3); }
+  .fader::before { border-radius: 0; } .fader::after { background: var(--p3); box-shadow: 0 0 0 4px var(--p0); }
+  .strip, .touch .strip.p1 { background: var(--p1); } .strip .to { box-shadow: none; }
+  .sheet { background: var(--p0); color: var(--p3); box-shadow: 0 0 0 4px var(--p2); }
+  .rest p { color: var(--p2); }
+  .kb1 .w { background: var(--p3); color: var(--p1); box-shadow: inset 0 -6px var(--p2); } .kb1 .k { background: var(--p0); } .kb1 .on { background: var(--p2); color: var(--p0); }
+  .live .pad { font-size: 16px; }
+}
+
+/* ------------------------------------------------------------ SECOND SUMMER: a step that is on smiles, and cheers when it plays */
+[data-skin=sm] {
+  --well: var(--k); --cell: #35204a; --cell4: #4d3266; --tag: #fff; --tagi: var(--k); --dial: #fff; --bar: var(--k); --rail: #cfc9da; --pick: var(--y); --lit: var(--y); --unlit: var(--k);
+  --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 2h1v3H3zM6 2h1v3H6zM1 5h1v1H1zM8 5h1v1H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3z' fill='%23120a18'/%3E%3C/svg%3E");
+  .studio > .top { background: var(--y); }
+  .part, .panel, .mixer, .live { --k0: var(--k); color: var(--k); background: repeating-conic-gradient(at 85% 40%, var(--c1) 0 7.5deg, var(--c2) 0 15deg); }
+  .part.p0, .mixer { --c1: var(--s-g1); --c2: var(--s-h1); } .part.p1 { --c1: var(--s-g3); --c2: var(--s-h3); } .part.p2, .panel { --c1: var(--s-g4); --c2: var(--s-h4); }
+  .part.p3, .live { --c1: var(--s-g0); --c2: var(--s-h0); } .part.fx { --c1: var(--s-g2); --c2: var(--s-h2); }
+  .part, .bar, .mixer { --k: #120a18; }
+  .bar { color: #fff; } .bar input, .bar select { background-color: #fff !important; color: var(--k) !important; } .bar select, .knobs select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23120a18' stroke-width='2'/%3E%3C/svg%3E"); }
+  .told, .touch .told { background: #fff; color: var(--k); }
+  .count input, .knobs select, .own.set { background-color: #fff !important; color: var(--k) !important; }
+  .part h2 { font: 84px/.95 Summer, monospace; color: var(--y); -webkit-text-stroke-width: 16px; } .p2 h2, .p3 h2 { font-size: 60px; } .fx h2 { font-size: 36px; -webkit-text-stroke-width: 8px; } .panel h2 { font-size: 60px; }
+  .side p, .panel p, .knobs p, .mixer p, .live p { background: #fff; color: var(--k); padding: 10px 12px; box-shadow: 0 0 0 3px var(--k); }
+  .knobs { background: #fff; color: var(--k); padding: 14px 16px; box-shadow: 0 0 0 4px var(--k); } .touch .knobs { padding: 8px; }
+  .knobs p { padding: 0; box-shadow: none; }
+  .grid { box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--k); margin: 9px; } .touch .grid { margin: 6px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--k); }
+  :is(.p0, .p1, .p2, .p3, .strip) { --c: var(--y); }
+  .row .s.on:empty:not(.soft):not(.tie) { background: var(--face) center/auto 100% no-repeat, var(--c); }
+  .roll .s.on:empty:not(.tie) { background: var(--c) !important; }
+  .row .s.on.acc { box-shadow: inset 0 0 0 3px var(--h); }
+  .row .s.on.now { background-color: #fff !important; }
+  .ms { background: #cfc9da; color: var(--k); } .ms.mute[aria-pressed=true], .strip .mute[aria-pressed=true] { background: var(--h) !important; color: #fff !important; }
+  .roll .row.sharp .name { background: var(--k); color: #fff; } .roll .row.c .name { background: var(--y); color: var(--k); }
+  .key { background: #fff; color: var(--k); box-shadow: 0 0 0 3px var(--k); } .key[aria-pressed=true] { background: var(--y); outline: 0; } .key:hover:not(:disabled) { outline: 0; background: var(--y); }
+  .bar .key, .views, .picks { box-shadow: none; }
+  .touch .bar .go { border-radius: 24px !important; } .touch .bar .go::before { width: 28px; height: 28px; }
+  .touch .bar .go { padding: 0 14px 2px 8px; box-shadow: inset 0 -5px var(--o); }
+  .picks button { background: #4d3266; color: #fff; box-shadow: none; } .picks button[aria-pressed=true] { background: var(--y); color: var(--k); }
+  .views button { color: #fff; } .views button::before { border-radius: 50%; width: 18px; height: 18px; background: #4d3266; box-shadow: none; } .views button[aria-current]::before { background: var(--face) center/100%, var(--y); }
+  .step { background: #35204a; box-shadow: inset 0 0 0 3px var(--k); color: var(--k); border-radius: 14px !important; } .step > i { display: none; } .step > span { color: #cfc9da; }
+  .step.on { background: var(--face) center/auto 78% no-repeat, linear-gradient(var(--y), var(--y)); box-shadow: inset 0 -6px var(--o), inset 0 0 0 3px var(--k); }
+  .step.on.soft { background: linear-gradient(to top, transparent var(--v), #35204ad0 var(--v)), var(--face) center/auto 78% no-repeat, var(--y); }
+  .step.on.now { background-color: #fff; } .step.on > span { color: var(--k); } .step.acc { box-shadow: inset 0 0 0 5px var(--h); }
+  :is(.p2, .p3) .step.on { background: var(--y); }
+  .p1 .step[data-beat] { --k1: var(--y); }
+  .fader, .pickone, .touch .knobs label:has([data-f]) { color: var(--k); box-shadow: inset 0 0 0 3px var(--k); } .fader { --f: #ff2e93; } .fader::after { background: var(--k); }
+  .strip, .touch .strip.p1 { background: var(--k); } .strip .to { box-shadow: none; } .touch .fader.up .top { text-shadow: none; } .fader.up::before { background: linear-gradient(var(--y), var(--o)); } .fader.up::after { background: var(--k); }
+  .sheet { background: #fff; color: var(--k); box-shadow: 0 0 0 5px var(--k); } .sheet input[type=number], .sheet select { background-color: #eee !important; color: var(--k); } .rest p { color: var(--k); } .sheet .knobs { box-shadow: none; padding: 0; }
+  footer.bar2 { background: var(--k); color: #fff; }
+  .kb1 .on { background: var(--y); }
+  .which2, .oct b { color: #fff; text-shadow: 0 2px #120a18, 0 -2px #120a18, 2px 0 #120a18, -2px 0 #120a18, 2px 2px #120a18; }
+  body.touch:not([data-all="1"]) .grid { --tagi: #fff; }
+  .side .count label { background: #fff; padding: 0 0 0 8px; box-shadow: 0 0 0 3px var(--k); } .touch .side .count label { padding: 0; }
+  :is(.p0, .p1, .p2, .p3, .fx) { --k: #120a18; }
+  .live .pad { font-size: 15px; gap: 4px; } .live .pads { background: var(--k); }
+  .knobs summary, .locks { color: var(--k); }
+}
+
+/* ------------------------------------------------------------ SIXTEEN TEETH: a grid is a mouth, and a step that is on has its tooth */
+[data-skin=gr] {
+  --well: var(--k); --cell: #2a1233; --cell4: #41194d; --tag: #1a0b22; --tagi: var(--bone); --dial: #1a0b22; --bar: var(--k); --rail: #41194d; --pick: var(--acid); --lit: var(--acid); --unlit: var(--k);
+  .studio > .top { background: none; }
+  .studio > .top nav { justify-content: start; }
+  .part, .panel, .mixer { background: none; color: var(--k); --k0: var(--k); }
+  .mixer { background: var(--gum); } .live { background: var(--gd); color: var(--bone); }
+  .part.p1 { background: var(--gd); color: var(--bone); } .part.p3 { background: var(--gum); } .part.fx, footer.bar2 { background: #0d0610; color: var(--bone); }
+  .bar { color: var(--acid); } .bar input, .bar select { background-color: #2a1233 !important; color: var(--bone) !important; }
+  .told { background: #1a0b22; color: var(--bone); } .touch .told { background: var(--acid); color: var(--k); }
+  .part h2 { font: 120px/.72 Teeth, monospace; letter-spacing: -.04em; } .p2 h2, .p3 h2 { font-size: 84px; } .fx h2 { font-size: 48px; color: var(--acid); } .panel h2 { font-size: 84px; } .p1 h2 { color: var(--gold); }
+  .part.p0 .side p, .part.p2 .side p, .panel p, .part.p0 .knobs, .part.p2 .knobs { background: var(--sk); box-shadow: 0 0 0 6px var(--sk); }
+  .grid { box-shadow: 0 -8px var(--gum), 0 8px var(--gum), -8px 0 var(--gum), 8px 0 var(--gum), 0 -12px var(--gd), 0 12px var(--gd), -12px 0 var(--gd), 12px 0 var(--gd); margin: 12px; } .touch .grid { margin: 7px; box-shadow: 0 0 0 5px var(--gum), 0 0 0 8px var(--gd); }
+  .p3 .grid { box-shadow: 0 0 0 8px var(--gd); }
+  :is(.p0, .p1, .p2, .p3, .strip) { --c: var(--bone); }
+  .row .s.on { box-shadow: inset 3px 3px #fff, inset -3px -4px var(--bone2); }
+  .roll .row .s.on { box-shadow: inset 2px 2px #fff, inset -2px -2px var(--bone2); }
+  .row .s.on.acc { background: var(--gold); box-shadow: inset 3px 3px #ffe08a, inset -3px -4px #a8650a; }
+  .row .s.on.now { background: var(--acid); box-shadow: inset 3px 3px #ecffa8, inset -3px -4px var(--acid2); }
+  .ms { background: #1a0b22; color: var(--bone2); }
+  .roll .row.sharp .name { background: var(--k); color: #a99b78; } .roll .row.c .name { background: var(--bone); color: var(--k); }
+  .key { font: 24px/.9 Teeth, monospace; text-transform: lowercase; color: var(--k); background: var(--bone); box-shadow: inset 4px 4px #fff, inset -4px -4px var(--bone2), 0 0 0 3px var(--k); }
+  .touch .key { font-size: 24px; padding: 0 8px; } .touch .count .key, .touch .oct .key { padding: 0; }
+  .key[aria-pressed=true] { background: var(--acid); box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2), 0 0 0 3px var(--k); outline: 0; } .key:hover:not(:disabled) { outline: 0; }
+  .touch .bar .go { clip-path: none; font-size: 24px; min-height: 44px; padding: 0 14px 4px; box-shadow: inset 4px 4px #fff, inset -4px -4px var(--bone2), 0 -4px var(--gum); } .touch .bar .go.on { transform: none; box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2), 0 -4px var(--gum); }
+  .picks button, .views button { font: 24px/1 Teeth, monospace; text-transform: lowercase; } .picks button { box-shadow: 0 -4px var(--gum); background: var(--bone); color: var(--k); } .picks button[aria-pressed=true] { background: var(--acid); } .picks button.off:not([aria-pressed=true]) { background: #8a7a58; color: var(--k); box-shadow: 0 -4px var(--gum); }
+  .views button { color: var(--bone); gap: 4px; } .views button::before { width: 18px; height: 18px; border-radius: 50%; background: #41194d; box-shadow: none; } .views button[aria-current] { color: var(--acid); } .views button[aria-current]::before { background: radial-gradient(circle, #0d0610 0 3px, var(--acid) 3.5px 6px, #fff 6.5px); }
+  .step { background: #1a0b22; box-shadow: inset 0 6px var(--gd); color: var(--k); } .step > i { display: none; } .step > span { color: #a99b78; }
+  .step.on { background: var(--bone); box-shadow: inset 6px 6px #fff, inset -6px -7px var(--bone2); } .step.on > span { color: var(--k); }
+  .step.on.soft { background: linear-gradient(to top, transparent var(--v), #1a0b22d0 var(--v)), var(--bone); }
+  .step.acc { background: var(--gold); box-shadow: inset 6px 6px #ffe08a, inset -6px -7px #a8650a; } .step.on.now { background: var(--acid); box-shadow: inset 6px 6px #ecffa8, inset -6px -7px var(--acid2); }
+  .p1 .step[data-beat] { --k1: var(--bone); }
+  .fader, .pickone, .touch .knobs label:has([data-f]) { color: var(--bone); box-shadow: inset 0 0 0 3px var(--gd); } .fader::after { background: var(--acid); }
+  .strip, .touch .strip.p1 { background: var(--k); } .strip .to { box-shadow: none; } .strip .key { font-size: 24px; }
+  .sheet { background: #1a0b22; color: var(--bone); box-shadow: 0 -8px var(--gum); } .rest p { color: var(--bone2); }
+  .kb1 .w { background: var(--bone); box-shadow: inset 5px 0 #fff, inset -4px -6px var(--bone2); } .kb1 .k { background: #41194d; } .kb1 .on { background: var(--acid); }
+  .live .pads { padding: 8px; margin: 14px 0; min-height: 0; } .studio .live .pad { height: clamp(60px, (100dvh - 430px) / 5, 130px); font-size: 15px; gap: 4px; padding: 8px 2px 10px; justify-content: space-between; }
+  :is(.p0, .p1, .p2, .p3, .fx) { --k: #0d0610; } .knobs input { accent-color: var(--acid2); } :is(.p1, .fx) .knobs input { accent-color: var(--acid); } .p1 .knobs summary, .fx .knobs { color: var(--bone); }
+}
+/* the layout for fingers has many words side by side: the pixel letters are too wide for them */
+:where(:root:not([data-skin=ww])) body.touch :is(.bar > .key, .bar .dk-hold, .views button, .side .key, .line .key, .tools .key, .flags .key, .oct .key, .seg .key, .rest .key, .lead2 .key) { font: 600 16px/1.05 Barlow, sans-serif; text-transform: none; }
+.touch .rest .pick .skinrow { width: max-content; }
+:root:not([data-skin=ww]) .touch .oct .key:last-child { padding: 0 10px; }
+:root:not([data-skin=ww]) .touch .bar > .key { padding: 0 4px; font-size: 15px; }
+:root:not([data-skin=ww]) body.touch { background: var(--bar); }
+
+@media (max-width: 860px) {
+  [data-skin=lv] .studio .part h2 { font-size: 52px; } [data-skin=sm] .studio .part h2 { font-size: 60px; -webkit-text-stroke-width: 10px; } [data-skin=gr] .studio .part h2 { font-size: 84px; }
+}

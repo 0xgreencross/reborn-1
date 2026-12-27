@@ -319,6 +319,68 @@
   .next { background: var(--gum); } .stock { background: var(--k); color: var(--bone); }
   .keys { background: var(--k); box-shadow: 0 -10px var(--gum), 0 10px var(--gum); gap: 3px; } .keys i, .keys i:nth-child(4n+1) { background: var(--bone); box-shadow: inset 4px 4px #fff, inset -4px -5px var(--bone2); } .keys i.on { background: var(--acid); }
 }
+/* ------------------------------------------------------------ the FM-1 for fingers (deck.js), in the guide and the online version.
+   Its words stay in the narrow letters: they have to fit a key */
+:where(:root:not([data-skin=ww])) {
+  .deck .dk-btn, .deck .dk-key, .dk-btns, .dk-keys, .case { border-radius: 0; }
+  .deck .hit:active { transform: none; }
+}
+:root:not([data-skin=ww]) :is(.fm1sheet .key, .dk-hold) { font: 600 17px/1.05 Barlow, sans-serif; text-transform: none; border-radius: 0; }
+[data-skin=lv] {
+  .fm1sheet { background: var(--p0); }
+  .case { background: repeating-linear-gradient(var(--p0) 0 4px, #0000 4px 16px), repeating-linear-gradient(90deg, var(--p0) 0 4px, var(--p1) 4px 32px); box-shadow: inset 0 0 0 4px var(--p2), 0 8px var(--p1); padding: 12px 10px; }
+  .dk-glass { background: var(--p0); }
+  .dk-knobs, .dk-btns, .dk-keys { background: var(--p0); }
+  .deck .knob { color: var(--p3); }
+  .deck .knob i { background: var(--p2); box-shadow: 0 0 0 4px var(--p0), 0 0 0 6px var(--p1); }
+  .deck .knob i::after { background: var(--p0); width: 6px; height: 14px; left: calc(50% - 3px); top: 0; border-radius: 0; }
+  .deck .knob.dn { background: var(--p1); border-radius: 0; } .deck .knob.dn i { background: var(--p3); box-shadow: 0 0 0 4px var(--p0); }
+  .deck .dk-btn { background: var(--p1); color: var(--p3); box-shadow: inset 0 4px var(--p2), 0 4px var(--p0); }
+  .deck .dk-btn.on { background: var(--p3); color: var(--p0); box-shadow: inset 0 -5px var(--p2); }
+  .deck .dk-key { background: var(--p2); color: var(--p0); box-shadow: inset 0 5px var(--p3), inset 0 -6px var(--p1); }
+  .deck .black { background: var(--p1); box-shadow: inset 0 4px var(--p2); }
+  .deck .dk-key.dim { background: var(--p1); color: var(--p2); box-shadow: inset 0 0 0 4px var(--p2); }
+  .deck .dk-key.on { background: linear-gradient(var(--p0), var(--p0)) 50% 14px/12px 12px no-repeat, var(--p3); color: var(--p0); box-shadow: inset 0 -6px var(--p2); }
+  .deck .dk-key.dn, .deck .dk-btn.dn { outline: 4px solid var(--p3); outline-offset: -4px; transform: translateY(-4px); } .deck .black.dn { transform: translate(calc(50% + 2px), -4px); }
+}
+[data-skin=sm] {
+  --smile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath d='M3 2h1v3H3zM6 2h1v3H6zM1 5h1v1H1zM8 5h1v1H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3z' fill='%23120a18'/%3E%3C/svg%3E");
+  .fm1sheet { background: repeating-conic-gradient(at 50% 40%, var(--s-g0) 0 7.5deg, var(--s-h0) 0 15deg); }
+  .fm1sheet .key, .dk-hold { background: #fff; color: #120a18; box-shadow: 0 0 0 3px #120a18; } .dk-hold[aria-pressed=true] { background: var(--y); }
+  .case { background: var(--y); box-shadow: inset 0 0 0 4px #120a18, inset 0 -14px var(--o); border-radius: 30px; padding: 14px 10px 24px; }
+  .dk-glass { background: #120a18; }
+  .deck .knob { color: #120a18; font-weight: 700; }
+  .deck .knob i { background: var(--smile) center/100% #fff; box-shadow: 0 0 0 4px #120a18; }
+  .deck .knob i::after { background: var(--h); width: 6px; height: 9px; left: calc(50% - 3px); top: -3px; border-radius: 0; box-shadow: 0 0 0 2px #120a18; }
+  .deck .knob.dn { background: #fff; } .deck .knob.dn i { box-shadow: 0 0 0 4px var(--h); }
+  .dk-btns, .dk-keys { background: #120a18; border-radius: 14px; padding: 8px; }
+  .deck .dk-btn { background: #fff; color: #120a18; box-shadow: inset 0 -5px #cfc9da; border-radius: 10px; }
+  .deck .dk-btn.on { background: var(--y); color: #120a18; box-shadow: inset 0 -5px var(--o); }
+  .deck .dk-key { background: #fff; color: #120a18; box-shadow: inset 0 -7px #cfc9da; border-radius: 18px; }
+  .deck .black { background: #6b4a8a; box-shadow: inset 0 -6px #4d3266; }
+  .deck .dk-key.dim { background: var(--s-d, #19e3e3); box-shadow: inset 0 -7px #0003; }
+  .deck .dk-key.on { background: var(--smile) 50% 5px/min(30px, 84%) no-repeat, var(--y); color: #120a18; box-shadow: inset 0 -7px var(--o); }
+  .deck .dk-btn.dn, .deck .dk-key.dn { outline: 4px solid var(--h); outline-offset: -2px; }
+}
+[data-skin=gr] {
+  .fm1sheet { background: var(--sk) var(--tex); }
+  .fm1sheet .key, .dk-hold { background: var(--bone); color: #0d0610; box-shadow: inset 4px 4px #fff, inset -4px -4px var(--bone2), 0 0 0 3px #0d0610; } .dk-hold[aria-pressed=true] { background: var(--acid); }
+  .case { background: var(--sk) var(--tex); box-shadow: 0 0 0 4px #0d0610, inset 6px 6px var(--s-sl, #b9bed0), inset -6px -6px var(--sd); padding: 14px 12px; }
+  .dk-glass { background: #0d0610; }
+  .deck .knob { color: #0d0610; }
+  .deck .knob i { background: radial-gradient(circle, #fff 62%, #e8b9b9); box-shadow: 0 0 0 4px #0d0610; }
+  .deck .knob i::after { width: 48%; height: 48%; left: 26%; top: 3%; border-radius: 50%; background: radial-gradient(circle, #0d0610 0 32%, var(--acid) 34% 78%, var(--acid2) 80%); }
+  .deck .knob.dn { background: none; } .deck .knob.dn i { box-shadow: 0 0 0 4px var(--gum); }
+  .dk-btns { background: var(--gd); padding: 7px; }
+  .deck .dk-btn { background: #1a0b22; color: var(--bone); box-shadow: inset 0 4px #41194d; }
+  .deck .dk-btn.on { background: var(--acid); color: #0d0610; box-shadow: inset 4px 4px #ecffa8, inset -4px -4px var(--acid2); }
+  .dk-keys { background: #0d0610; box-shadow: inset 0 6px var(--gum), inset 0 -6px var(--gum); padding: 12px 6px; }
+  .deck .dk-key { background: var(--bone); color: #0d0610; box-shadow: inset 4px 4px #fff, inset -4px -7px var(--bone2); }
+  .deck .black { background: #8a7a58; box-shadow: inset -4px -6px #4d4229; }
+  .deck .dk-key.dim { background: var(--gold); box-shadow: inset 4px 4px #ffe08a, inset -4px -6px #a8650a; }
+  .deck .dk-key.on { background: var(--acid); box-shadow: inset 4px 4px #ecffa8, inset -4px -7px var(--acid2); }
+  .deck .dk-btn.dn, .deck .dk-key.dn { outline: 4px solid var(--gum); outline-offset: -3px; }
+}
 @media (max-width: 860px) {
   [data-skin=lv] { .open h1, .put h1, .book h1 { font-size: 65px; } .ch > header h2, .step h2 { font-size: 39px; } }
   [data-skin=sm] { .open h1, .put h1, .book h1 { font-size: 72px; -webkit-text-stroke-width: 12px; } .ch > header h2, .step h2 { font-size: 36px; } }

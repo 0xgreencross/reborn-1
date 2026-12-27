@@ -18,7 +18,7 @@ const server = createServer(async (q, r) => {
 }).listen(0);
 await new Promise((ok) => server.once("listening", ok));
 const at = `http://localhost:${server.address().port}/`;
-const PAGES = dir ? ["index.html", "manual.html", "manual-full.html", "install.html"] : ["", "manual/", "manual/full.html", "install/"], NAMES = ["ww", "lv", "sm", "gr"];
+const PAGES = dir ? ["index.html", "manual.html", "manual-full.html", "install.html", "editor.html"] : ["", "manual/", "manual/full.html", "install/", "play/"], NAMES = ["ww", "lv", "sm", "gr"];
 
 let bad = 0;
 const ok = (yes, what) => { console.log(yes ? "ok  " : "FAIL", what); if (!yes) bad++; };
@@ -33,8 +33,9 @@ for (const [w, h] of [[1440, 900], [820, 1180], [390, 844], [320, 568]]) {
     await p.goto(at + page);
     await p.waitForTimeout(1200);
     const wide = [], wrong = [];
+    if (await p.locator("body.touch").count()) await p.locator("#more").click();      // the online version, laid out for fingers
     for (const i of [1, 2, 3, 0]) {
-      await p.locator(".top .pick .skin").nth(i).click();
+      await p.locator(".pick .skin:visible, .skins .skin:visible").nth(i).click();
       await p.waitForTimeout(1100);
       if (await skin(p) !== NAMES[i]) wrong.push(NAMES[i]);
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

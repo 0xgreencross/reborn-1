@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The pattern editor. One firmware runs on the page (the audio callback drives it while there is sound, the screen's
 // refresh before that); the grid reads and writes its patterns over the rack protocol, as the external display does.
-import { FM1 } from "../src/fm1.js";
-import { openAudio } from "../src/audio.js";
-import { drawDevice } from "../src/device.js";
-import { drawDeck, fingers } from "../src/deck.js";
-import { groove as built } from "../src/demo-data.js";
+import { FM1 } from "../fm1.js";
+import { openAudio } from "../audio.js";
+import { drawDevice } from "../device.js";
+import { drawDeck, fingers } from "../deck.js";
+import { groove as built } from "../demo-data.js";
 import { KINDS, kindOf } from "./conditions.js";
 import { fader, studio } from "./touch.js";
-import { capture, frames, ownLengths, pack, rack, save, unpack } from "./groove.js";
+import { frames, ownLengths, pack, rack, save, unpack } from "./groove.js";
+import { live, put, skinChooser, startSkins, worn } from "../skins/skins.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -24,7 +25,7 @@ const WORDS = { Reso: "Resonance", EnvMod: "Envelope", DrvTyp: "Drive type", Acc
 let fm, wasm, ac = null, gain = null, volume = .82, state = null, bar = 0, pats = [], cells = [], heads = [127, 127, 127, 127, 127];  // heads: each part's step (five places, the last one empty), then the drum machines' counts
 let conds = -1, picked = null;                           // the part whose clicks choose steps for a condition; { p, key, steps }
 let view = null;                                         // the layout for fingers (touch.js), where there is one
-let undo = [], redo = [], track = [0, 0], low = [24, 36], shared = null, dirty = 0, screenAt = -1;
+let undo = [], redo = [], track = [0, 0], low = [24, 36], dirty = 0, screenAt = -1;
 const drum = (p) => p < 2, bass = (p) => p > 1;
 const ask = (...a) => { const out = rack(fm, ...a), mine = out.find((f) => f[0] === a[0]); take(out.filter((f) => f !== mine)); return mine; };
 
@@ -630,6 +631,13 @@ const input = {
   volume(v) { volume = v; if (gain) gain.gain.value = v * v * 2; },
 };
 const device = (fingers ? drawDeck : drawDevice)($("fm1"), input);
+let asking = -1;                                         // a skin chosen on the page, until the FM-1 wears it
+function follow() {                                      // one chosen on the FM-1, with GLO: the page wears it too
+  const on = fm.skin;
+  if (on === asking) asking = -1;
+  else if (on !== worn() && asking < 0) put(on, { said: false });
+  if (worn() & 3) live({ around: fm.around() }, state.playing && ac?.state === "running");
+}
 function look() {
   const l = fm.lights();
   device.lights(l.b, l.k, l.d);
@@ -657,12 +665,13 @@ function sounds() {                                      // from the first press
   };
   n.connect(gain);
 }
-let last = performance.now(), watched = 0;
+let last = performance.now(), watched = 0, drawn = 0;
 function tick(now) {
   if (!ac || ac.state !== "running") fm.run(Math.min(60, now - last));
   last = now;
   take(frames(fm));
   if (now - watched > 200) { watched = now; watch(); }
+  if (now - drawn > 32) { drawn = now; follow(); }
   if (!view || view.panel()) look();
   keepDraft();
   requestAnimationFrame(tick);
@@ -676,6 +685,7 @@ addEventListener("keydown", (e) => {
 async function load(saved) {
   const next = await FM1.load(wasm.slice(0));
   next.boot(unpack(saved));
+  next.wear(worn());
   next.script(["tap SEQ"]);                            // on STEPS, so that the FM-1's keys write into the grid
   next.run(300);
   fm = next;
@@ -688,23 +698,6 @@ async function load(saved) {
   effects();
   view?.fresh();
 }
-$("use").addEventListener("click", async () => {
-  $("use").disabled = true;
-  told("Playing it once to draw its waveforms");
-  try {
-    const g = await capture(wasm.slice(0), save(fm));
-    if (g.silent) { told("There's nothing in the pattern yet, so the site keeps the one it has."); return; }
-    const text = JSON.stringify(g);
-    if (shared) {
-      await shared.set({ text, bpm: g.bpm, at: new Date().toISOString() });
-      told("Done. The preview page plays this pattern now. Reload it if it's open, and tell Claude when you're happy with it." + (state.muted || state.voices || state.solos ? " Mutes and solos aren't saved, so every part plays there." : ""));
-    } else {
-      await navigator.clipboard.writeText(JSON.stringify({ saved: g.saved }));
-      told("Saving isn't available here, so the pattern is on your clipboard. Paste it into the chat with Claude.");
-    }
-  } catch (e) { told(`That didn't save (${e.message}). Your pattern is still here. Press Use on the site again.`); }
-  finally { $("use").disabled = false; }
-});
 $("reset").addEventListener("click", async () => { const g = pack(save(fm)); await load(built.saved); changed(); told("This is the site's groove again."); const b = el("button", "key", "Bring mine back"); b.addEventListener("click", async () => { await load(g); changed(); told("Your pattern is back."); }); $("told").append(" ", b); });
 
 if (fingers) view = studio({
@@ -718,16 +711,14 @@ if (fingers) view = studio({
 });
 build();
 view?.build();
+if (!view) for (const [name, q] of [["u909", ".p0"], ["u808", ".p1"], ["u303", ".p2"], ["punch", ".p3"], ["effects", ".fx"], ["manual", ".panel"]]) { const d = el("div"); d.dataset.edge = name; document.querySelector(q).before(d); }
+startSkins({ told(iface) { if (fm) { asking = iface; fm.wear(iface); } } });
+skinChooser($("pick"), { small: true, root: "../" });
 try {
-  wasm = await fetch("x0x.wasm").then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); });
-  let draft = null, site = null;
+  wasm = await fetch("../x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); });
+  let draft = null;
   try { draft = JSON.parse(localStorage.getItem(DRAFT)); } catch { /* none */ }
-  shared = await Promise.race([Promise.resolve(globalThis.claude?.use?.("db")).then((db) => db?.doc("site/groove") ?? null), new Promise((r) => setTimeout(r, 4000, null))]).catch(() => null);
-  if (!draft && shared) {                                // this browser has none: the one kept for the site
-    const d = await shared.get().catch(() => null);
-    if (d?.exists) site = JSON.parse(d.data().text).saved;
-  }
-  await load(draft ?? site ?? built.saved);
+  await load(draft ?? built.saved);
   if (!view) told(draft ? "This is your pattern from last time." : "This is the groove on the site. Change anything, and it plays as you go.");
   requestAnimationFrame(tick);
 } catch (e) { told(`The firmware didn't load (${e.message}). Reload the page.`); }

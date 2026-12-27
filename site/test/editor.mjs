@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The pattern editor's preview build in Chromium: what is drawn is what the firmware has and plays.
 //   node test/editor.mjs PREVIEW_DIR [SCREENSHOT_DIR]
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { capture, unpack } from "../src/play/groove.js";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [dir, shots] = process.argv.slice(2);
 let bad = 0;
 const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) bad++; };
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] }), c = await b.newContext({ viewport: { width: 1440, height: 900 } });
-// a stand-in for the artifact's database, shared by the pages
-const docs = { "site/groove": { text: readFileSync(new URL("groove.json", import.meta.url), "utf8") } };
-await c.exposeFunction("dbSet", (k, v) => { docs[k] = v; });
-await c.exposeFunction("dbGet", (k) => docs[k] ?? null);
-await c.addInitScript(() => { window.claude = { use: async () => ({ doc: (k) => ({ set: (v) => dbSet(k, v), get: async () => { const v = await dbGet(k); return { exists: !!v, data: () => v }; } }) }) }; });
+const before = JSON.stringify(JSON.parse(readFileSync(new URL("groove.json", import.meta.url), "utf8")).saved);     // the pattern from last time
+const lastTime = (c) => c.addInitScript((d) => { try { if (!localStorage.getItem("reborn-1-groove-draft")) localStorage.setItem("reborn-1-groove-draft", d); } catch { /* not a page yet */ } }, before);
+const wasm = readFileSync(new URL("../dist/x0x.wasm", import.meta.url));
+const taken = async (p) => { await p.waitForTimeout(900); return capture(wasm, unpack(JSON.parse(await p.evaluate(() => localStorage.getItem("reborn-1-groove-draft"))))); };
+await lastTime(c);
 const errors = [];
 const open = async (f) => { const p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => m.type() === "error" && errors.push(m.text())); await p.goto(`file://${dir}/${f}`); return p; };
 
@@ -23,7 +24,7 @@ const cell = (part, row, i) => p.locator(`.p${part} .row`).nth(row).locator(".s"
 const on = (part, row) => p.locator(`.p${part} .row`).nth(row).locator(".s").evaluateAll((s) => s.map((k) => +k.classList.contains("on")).join(""));
 const line = (part) => p.evaluate((part) => [...document.querySelectorAll(`.p${part} .row:not(.flag)`)].flatMap((r) => [...r.querySelectorAll(".s")].map((k, i) => k.classList.contains("on") && `${i}:${r.firstChild.textContent}${k.classList.contains("tie") ? "~" : ""}`).filter(Boolean)).sort((a, b) => parseInt(a) - parseInt(b)).join(" "), part);
 shots && await p.screenshot({ path: shots + "/editor.png", fullPage: true });
-ok(await on(0, 0) === "1000100010001000", "with no draft here, opens with the groove kept for the site");
+ok(await on(0, 0) === "1000100010001000", "opens with the pattern from last time");
 await cell(0, 0, 2).click();
 ok(await on(0, 0) === "1010100010001000", "a click sets a step");
 await cell(1, 7, 0).hover(); await p.mouse.down(); await cell(1, 7, 6).hover(); await p.mouse.up();
@@ -128,16 +129,14 @@ await p.waitForTimeout(900);
 await p.reload(); await ready(p);
 ok(await p.locator("#bpm").inputValue() === "140" && await p.locator("#which button").count() === 2, "a reload brings the draft back");
 ok(await says(0, 0) === "50%,,,,,,,,2:4,,,,2:4,,,", "with its conditions");
-await p.click("#use");
-await p.waitForFunction(() => /^Done/.test(document.getElementById("told").textContent));
-const g = JSON.parse(docs["site/groove"].text);
-ok(g.bpm === 140 && Math.abs(g.loop - 960 / 140) < .01 && Object.keys(g.peaks).length === 6, "saved for the site");
-writeFileSync("/tmp/groove-test.json", docs["site/groove"].text);
+ok(await p.locator("#use").count() === 0 && !/on the site(?! )/i.test(await p.locator(".bar").innerText()), "nothing here changes the website");
+const g = await taken(p);
+ok(g.bpm === 140 && Math.abs(g.loop - 960 / 140) < .01 && Object.keys(g.peaks).length === 6, "what the browser keeps can be built into the site");
 
 // a length for each part, in an editor of its own
 {
   const own = await b.newContext({ viewport: { width: 1440, height: 900 } });
-  await own.addInitScript((text) => { const doc = { set: async (v) => { window.kept = v; }, get: async () => ({ exists: true, data: () => ({ text }) }) }; window.claude = { use: async () => ({ doc: () => doc }) }; }, readFileSync(new URL("groove.json", import.meta.url), "utf8"));
+  await lastTime(own);
   const t = await own.newPage();
   t.on("pageerror", (e) => errors.push(e.message));
   await t.goto(`file://${dir}/editor.html`); await ready(t);
@@ -173,11 +172,8 @@ writeFileSync("/tmp/groove-test.json", docs["site/groove"].text);
   await t.waitForTimeout(900);
   await t.reload(); await ready(t);
   ok(await count(2).inputValue() === "15", "a reload keeps it");
-  await t.click("#use");
-  await t.waitForFunction(() => /^Done/.test(document.getElementById("told").textContent), null, { timeout: 60000 });
-  const g = JSON.parse(await t.evaluate(() => kept.text));
-  ok(g.bars === 15 && Math.abs(g.loop - 15 * 240 / g.bpm) < .01, "saved with waveforms of all 15 bars it takes to repeat: " + g.loop.toFixed(1) + " s");
-  writeFileSync("/tmp/groove15.json", JSON.stringify(g));
+  const g = await taken(t);
+  ok(g.bars === 15 && Math.abs(g.loop - 15 * 240 / g.bpm) < .01, "it takes 15 bars to repeat: " + g.loop.toFixed(1) + " s");
 }
 
 // a phone (more in touch.mjs): the sound starts again after something else took it
@@ -192,14 +188,13 @@ for (const f of ["editor.html", "index.html"]) {
   t.on("pageerror", (e) => errors.push(e.message));
   await t.goto(`file://${dir}/${f}`);
   await t.waitForTimeout(3000);
-  if (f[0] === "i") ok(!/Shift-click/.test(await text()) && /made for fingers/.test(await text()), f + ": a phone is told to tap the FM-1");
+  if (f[0] === "i") ok(!/Shift-click/.test(await text()) && await t.locator(".play-large, dialog").count() === 0 && await t.locator("#fm1 .hit").count() > 30, f + ": the FM-1 is the physical one on a phone too");
   await t.locator(f[0] === "e" ? "#play" : 'button[data-scene="all"]').first().tap();
   await t.waitForTimeout(800);
   ok(await t.evaluate(() => typeThen) === "playback" && await state() === "running", f + ": plays as media");
   await t.evaluate(() => ac.suspend()); await t.waitForTimeout(500);
   ok(await state() === "running", f + ": the sound comes back when it was taken away");
   if (f[0] === "i") {
-    await t.locator(".fm1sheet .key", { hasText: "Back" }).tap();
     await t.locator('button[data-scene="all"]').first().tap(); await t.waitForTimeout(500);
     ok(await state() === "suspended", f + ": Stop stays stopped");
     continue;

@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { FM1 } from "../src/fm1.js";
-import { frames, rack, save } from "../editor/groove.js";
+import { frames, rack, save } from "../src/play/groove.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const [dir, shots] = process.argv.slice(2);
 let bad = 0;

@@ -31,6 +31,7 @@ let ours = null, stock = null, busy = false;
 
 for (let i = 0; i < 16; i++) $("keys").append(document.createElement("i"));
 function progress(part) {                                      // 0..1, or null for an idle row
+  if (part !== null) part = Math.min(1, part);                 // (an FM-1 may read a few blocks twice)
   const at = part === null ? -1 : Math.min(16, Math.floor(part * 16));
   [...$("keys").children].forEach((k, i) => { k.className = i < at ? "on" : i === at && busy ? "now" : ""; });
   $("keys").setAttribute("aria-valuenow", part === null ? 0 : Math.round(part * 100));
@@ -91,6 +92,7 @@ async function run({ image, product }, isStock) {
     try { midi = await navigator.requestMIDIAccess({ sysex: true }); } catch { throw Object.assign(new Error(), { code: "denied" }); }
     const up = new Updater(midi);
     const step = (k, n) => {
+      if (k === "start") says("Found the FM-1. It's getting ready. Leave the cable in.");
       if (k === "verify") { progress(n / (VERIFY + WRITE)); says("The FM-1 is checking the firmware. Leave the cable in."); }
       if (k === "loader") says("The FM-1 is restarting to update. Leave the cable in.");
       if (k === "write") { part(n); says("Writing. Leave the cable in."); }

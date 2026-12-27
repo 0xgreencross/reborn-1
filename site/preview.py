@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 D = Path(sys.argv[1])
-KIND = {".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm"}
+KIND = {".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".svg": "image/svg+xml"}
 
 
 def data(f):
@@ -21,9 +21,16 @@ def bundle(f, *how):
     return subprocess.run(["npx", "--no-install", "esbuild", str(Path(f).resolve()), "--bundle", "--format=esm", "--charset=utf8", *how], cwd=Path(__file__).resolve().parent, check=True, capture_output=True, text=True).stdout
 
 
-def dressed(page, script, at="", patch=lambda js: js, wasm=False):
+def swap(text, a, b):
+    if text.count(a) != 1:
+        raise SystemExit(f"{a[:60]!r}: {text.count(a)} times, want 1")
+    return text.replace(a, b)
+
+
+def dressed(page, script, at="", patch=lambda js: js, wasm=False, worklet=True):
     """A page (in the folder `at` of the site) with the skins in it, and its script, patched, in one piece with the pictures of the other skins."""
     up = "../" if at else ""
+    page = swap(page, f'href="{up}icon.svg"', f'href="{data("icon.svg")}"')
     sheet = re.sub(r"url\(\.\./(fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "skins" / "skins.css").read_text())
     page = swap(page, f'<link rel="stylesheet" href="{up}skins/skins.css">\n<script src="{up}skins/first.js"></script>',
                 f"<style>\n{sheet}</style>\n<script>{(D / 'skins' / 'first.js').read_text()}</script>")
@@ -31,6 +38,7 @@ def dressed(page, script, at="", patch=lambda js: js, wasm=False):
     if wasm:
         text = swap(text, f'fetch("{up}x0x.wasm").then((r) => {{ if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }})',
                     "Promise.resolve(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer)")
+    if wasm and worklet:
         text = swap(text, 'addModule("worklet.js")', 'addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))')
     here = D / at / "_preview.js"
     here.write_text(text)
@@ -44,8 +52,10 @@ def dressed(page, script, at="", patch=lambda js: js, wasm=False):
         stills["img/live.png"] = data("manual/img/live.png")
     js = f"globalThis.STILLS = {json.dumps(stills)};\n{js}"
     if wasm:
+        js = f'const WASM = "{base64.b64encode((D / "x0x.wasm").read_bytes()).decode()}";\n{js}'
+    if wasm and worklet:
         work = bundle(D / at / "worklet.js").replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
-        js = f'const WASM = "{base64.b64encode((D / "x0x.wasm").read_bytes()).decode()}";\nconst WORKLET = `{work}`;\n{js}'
+        js = f'const WORKLET = `{work}`;\n{js}'
     js = js.replace("</script", "<\\/script")
     return swap(page, f'<script type="module" src="{script}"></script>', f'<script type="module">\n{js}</script>')
 
@@ -54,13 +64,7 @@ OUT = Path(sys.argv[2])
 OUT.mkdir(exist_ok=True)
 
 
-def swap(text, a, b):
-    if text.count(a) != 1:
-        raise SystemExit(f"{a[:60]!r}: {text.count(a)} times, want 1")
-    return text.replace(a, b)
-
-
-html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"')
+html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"').replace('href="play/"', 'href="editor.html"')
 css = re.sub(r"url\((fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "style.css").read_text())
 html = re.sub(r'<link rel="preload".*\n', "", html)
 html = html.replace('<link rel="stylesheet" href="style.css">',
@@ -69,32 +73,15 @@ html = html.replace('<link rel="stylesheet" href="style.css">',
                     f"<style>\n{css}</style>")
 
 
-def quiet(site):                                     # nothing is sent; the pattern is the one kept by the editor
+def quiet(site):                                     # nothing is sent
     return site[:site.index('$("signup").addEventListener')] + """$("signup").addEventListener("submit", (e) => {
   e.preventDefault();
   $("signed").innerHTML = 'This is a design preview, so nothing was sent. <a href="install.html">See the install page</a>';
 });
 $("signup").querySelector("button").disabled = false;
-// the groove kept by the pattern editor, in place of the built-in one
-(async () => {
-  const db = await globalThis.claude?.use?.("db");
-  const doc = db && await db.doc("site/groove").get();
-  if (!doc?.exists) return;
-  useGroove(JSON.parse(doc.data().text));
-  draws.forEach((d) => d());
-  await wasm;
-  const fm = await FM1.load(bytes.slice(0));
-  fm.boot(store);
-  fm.wear(worn());
-  if (scene || !quiet) return;
-  if (!quiet.splash) fm.script(["tap HOME", "tap PLAY"]);
-  quiet.fm = fm;
-  quiet.blits = -1;
-})().catch((e) => console.error(e));
 """
 
 
-html = swap(html, '<a class="alt" href="#beta">Join the beta</a>\n', '<a class="alt" href="#beta">Join the beta</a>\n      <a class="alt" href="editor.html">Edit this pattern</a>\n')
 html = dressed(html, "site.js", patch=quiet, wasm=True)
 (OUT / "index.html").write_text(html)
 
@@ -127,17 +114,17 @@ page = dressed(page, "install.js", "install", simulated)
 fake.unlink()
 (OUT / "install.html").write_text(page)
 
-E = Path(__file__).resolve().parent / "editor"
-js = bundle(E / "editor.js")
-js = swap(js, 'fetch("x0x.wasm").then((r) => {\n    if (!r.ok) throw new Error(`HTTP ${r.status}`);\n    return r.arrayBuffer();\n  })',
-          "Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer")
-page = swap((E / "index.html").read_text(), '<link rel="stylesheet" href="../src/style.css">\n<link rel="stylesheet" href="editor.css">\n<link rel="stylesheet" href="touch.css">',
+E = D / "play"
+page = re.sub(r'<link rel="preload".*\n', "", (E / "index.html").read_text())
+page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="editor.css">\n<link rel="stylesheet" href="touch.css">\n',
             '<meta name="claude:search" content="A step sequencer for a groovebox: grids for two drum machines and two bass lines, '
-            'with sound, undo and a working drawing of the FM-1 synthesizer. It sets the groove the ReBorn-1 website preview plays.">\n'
-            f"<style>\n{css}{re.sub('^@font-face.*', '', (E / 'editor.css').read_text(), flags=re.M)}{(E / 'touch.css').read_text()}</style>")
-wasm64 = base64.b64encode((D / "x0x.wasm").read_bytes()).decode()
-page = swap(page, '<script type="module" src="editor.js"></script>', f'<script type="module">\nconst WASM = "{wasm64}";\n' + js.replace("</script", "<\\/script") + "</script>")
-page = swap(page, '<header class="bar">\n', '<header class="bar">\n  <a href="index.html">Back to the site</a>\n')
+            'with sound, undo and a working drawing of the FM-1 synthesizer. The online version of the ReBorn-1 firmware.">\n'
+            f"<style>\n{css}{re.sub('^@font-face.*', '', (E / 'editor.css').read_text(), flags=re.M)}{(E / 'touch.css').read_text()}</style>\n")
+page = swap(page, '<link rel="stylesheet" href="dress.css">\n', "")
+for a, b in (("../#beta", "index.html#beta"), ("../manual/full.html", "manual-full.html"), ("../manual/", "manual.html"), ("../", "index.html")):
+    page = page.replace(f'href="{a}"', f'href="{b}"')
+page = dressed(page, "editor.js", "play", wasm=True, worklet=False)
+page = swap(page, "</head>", f"<style>\n{(E / 'dress.css').read_text()}</style>\n</head>")
 if len(sys.argv) > 3:                                # the firmware's commit, to compare with the owner's FM-1
     page = swap(page, "Start again from the site's groove</button>\n", f"Start again from the site's groove</button>\n  <p>Firmware build {sys.argv[3]}</p>\n")
 (OUT / "editor.html").write_text(page)
@@ -150,7 +137,7 @@ for f, to, what, script in (
     page = re.sub(r'<link rel="preload".*\n', "", (M / f).read_text())
     page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="manual.css">', f'<meta name="claude:search" content="{what}">\n{mcss}')
     page = re.sub(r'(src|href)="(img/[^"]+)"', lambda m: f'{m[1]}="{data("manual/" + m[2])}"', page)
-    for a, b in (("../install/#stock", "install.html"), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
+    for a, b in (("../install/#stock", "install.html"), ("../play/", "editor.html"), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
         page = page.replace(f'href="{a}"', f'href="{b}"')
     page = page.replace('href="full.html', 'href="manual-full.html')
     page = dressed(page, script, "manual", wasm=script == "play.js")

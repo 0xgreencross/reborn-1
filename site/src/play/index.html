@@ -3,14 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReBorn-1 pattern editor</title>
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="../src/style.css">
+<title>Play ReBorn-1 online</title>
+<meta name="description" content="ReBorn-1 with room to work: two drum machines and two bass lines as large grids, with their sounds, effects and a working FM-1, in your browser. Made for a mouse and for fingers.">
+<link rel="preload" href="../fonts/reborn-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="touch.css">
+<link rel="stylesheet" href="../skins/skins.css">
+<link rel="stylesheet" href="dress.css">
+<script src="../skins/first.js"></script>
 </head>
-<body>
-<header class="bar">
+<body class="studio">
+<header class="top man">
+  <nav aria-label="Main">
+    <a class="mark" href="../" aria-label="ReBorn-1, front page">REBORN<b>-1</b></a>
+    <a class="tab" href="../manual/">Quick guide</a>
+    <a class="tab" href="../manual/full.html">Full manual</a>
+    <a class="join" href="../#beta">Join the beta</a>
+    <div class="pick" id="pick"></div>
+  </nav>
+</header>
+<div class="bar" role="toolbar" aria-label="Play and edit">
   <button class="go" id="play"><span>Play</span></button>
   <label>Tempo <input id="bpm" type="number" min="40" max="240" step="1" inputmode="numeric"></label>
   <label>Swing <input id="swing" type="range" min="0" max="100"></label>
@@ -18,8 +32,7 @@
   <span class="which" id="which" role="group" aria-label="Bar to edit"></span>
   <button class="key" id="undo" disabled>Undo</button>
   <button class="key" id="redo" disabled>Redo</button>
-  <button class="go use" id="use"><span>Use on the site</span></button>
-</header>
+</div>
 <p class="told" id="told" role="status">Loading the firmware</p>
 <main id="parts"></main>
 <section class="part fx" aria-label="Effects">
@@ -40,6 +53,7 @@
 </section>
 <footer class="bar2">
   <button class="key" id="reset">Start again from the site's groove</button>
+  <p>Your pattern stays in this browser, on this device. Nothing you do here changes the website.</p>
 </footer>
 <script type="module" src="editor.js"></script>
 </body>

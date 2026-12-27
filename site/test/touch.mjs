@@ -227,22 +227,17 @@ async function tablet() {
   await c.close();
 }
 async function pages() {
-  for (const [w, h] of [[402, 740], [820, 1100], [1180, 740]]) {   // the front page: the FM-1 as it looks, and a tap opens one for fingers
-    const c = await context(w, h), p = await open(c, "index.html"), f = await finger(p), sheet = p.locator(".fm1sheet");
-    ok(await p.locator("#fm1:not(.deck) .hit").count() > 40 && !await sheet.isVisible(), `the front page at ${w}: the FM-1 as it looks`);
+  for (const [w, h] of [[402, 740], [820, 1100], [1180, 740]]) {   // the front page: the FM-1 is the physical one; the version for fingers has its own link
+    const c = await context(w, h), p = await open(c, "index.html"), key = p.locator('#fm1 [aria-label="SEQ"]');
+    ok(await p.locator("#fm1:not(.deck) .hit").count() > 40 && !await p.locator("dialog, .play-large").count(), `the front page at ${w}: the FM-1 as it looks`);
     shots && await p.screenshot({ path: `${shots}/home-${w}.png` });
-    await f.down(1, await f.mid(p.locator("#fm1"))); await f.move(1, 0, -150); await f.up(1); await p.waitForTimeout(300);
-    ok(await p.evaluate(() => scrollY > 60) && !await sheet.isVisible(), "and the page scrolls under a finger that starts on it"); await p.evaluate(() => scrollTo(0, 0));
-    await p.locator(".play-large").tap();
-    const r = await p.locator(".fm1sheet .hit").evaluateAll((e) => e.map((x) => x.getBoundingClientRect()).reduce((m, q) => [Math.min(m[0], q.width), Math.min(m[1], q.height)], [999, 999]));
-    ok(r[0] >= 39.5 && r[1] >= 43.5, `a tap opens one for fingers: its smallest control is ${r.map(Math.round).join(" x ")}`);
-    shots && await p.screenshot({ path: `${shots}/home-${w}-play.png` });
-    await p.waitForTimeout(1500); await p.locator('.fm1sheet [aria-label="SEQ"]').tap(); await p.waitForTimeout(700);
-    ok(!await p.locator("#dock").evaluate((e) => e.hidden) && await p.locator('.fm1sheet [aria-label="SEQ"]').evaluate((e) => e.classList.contains("on")), "and it plays");
-    await p.locator(".fm1sheet .key", { hasText: "Back" }).tap();
+    await key.tap(); await p.waitForTimeout(1500); await key.tap(); await p.waitForTimeout(500);
+    ok(!await p.locator("#dock").evaluate((e) => e.hidden) && /index/.test(p.url()) && !await p.locator("dialog").count(), "its keys play it, and open nothing");
     await p.tap("#stop");
     await p.locator('[data-scene="all"]').tap(); await p.waitForTimeout(500);
-    ok(await sheet.isVisible() && !await p.locator("#dock").evaluate((e) => e.hidden), "Play it here opens it too, with the groove playing");
+    ok(!await p.locator("#dock").evaluate((e) => e.hidden) && !await p.locator("dialog").count(), "so does Play it here");
+    await p.locator(".acts a", { hasText: "online version" }).tap(); await p.waitForSelector("body.touch .step.on", { state: "attached" });
+    ok(/editor/.test(p.url()), "the link opens the online version");
     await c.close();
   }
   const c = await context(402, 740), p = await open(c, "manual.html");

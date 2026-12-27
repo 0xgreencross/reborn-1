@@ -4,6 +4,7 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | I want to | Do this |
 |---|---|
 | choose a part | Turn [ALGORITHM]. |
+| make a groove without an FM-1 | Open [the online version](../play/). See [Play it online](#online). |
 | try it here on a phone or tablet | Tap Play this FM-1 in [the quick guide](./). Drag a knob sideways to turn it. To hold a button, use a second finger, or tap Hold a button down and then the button. |
 | write a beat | Choose the 909 or 808 and press [SEQ]. A black key chooses a drum, the white keys place it. |
 | take a hit off | Tap its white key again. |
@@ -904,6 +905,24 @@ The drums count as the black keys do. The 909's rim shot has no DECAY, so CC 75 
 | 102 to 105 | The level of the 909, 808, 303A and 303B |
 
 To send CCs, set CC OUT to KNOBS or ALL. ReBorn-1 never sends back a CC it received.
+
+# Play it online | online | uvio
+[The online version](../play/) runs the same firmware in your browser, on a computer, a tablet or a phone. You don't need an FM-1 or a link. The small FM-1 on the front page stays as it is on the real one, and this is the version with room to work.
+
+## Write in the grids {online-grids}
+Press Play, then click or drag across the steps. Each drum has its own row, and each bass line has a grid of notes: click for a note, and drag right to hold it. You hear each change the next time that step comes round.
+
+Click a drum's name for its sound. Mute, Solo and the number of steps are beside each part. Velocity, locks and conditions opens the settings of single steps. Hold Alt (Option on a Mac) and drag up or down on a step for its velocity.
+
+Under the grids is a whole FM-1 with all its screens. What you do there changes the grids too, and the other way round.
+
+## On a phone or tablet {online-touch}
+You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo at the top for the swing and the length. A tablet shows the sound beside the steps.
+
+Tap More to choose a skin or to go back to the website.
+
+## What it keeps {online-keeps}
+Your pattern stays in that browser, on that device, and it's there when you come back. Nothing you do changes the website or anybody else's pattern. Start again from the site's groove brings back the one it opens with. It can't send a pattern to an FM-1.
 
 # Installing | install | uinstall
 You install ReBorn-1 from your web browser, with the personal link you get when you join the beta.

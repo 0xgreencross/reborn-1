@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The site's groove: a saved ReBorn-1 project, and the shape of some bars of each USB channel, which the firmware plays
 // into it. Used by the editor in the browser and by tools/groove.mjs.
-import { FM1 } from "../src/fm1.js";
+import { FM1 } from "../fm1.js";
 
 const CHANNELS = { "303A": 2, "303B": 3, 808: 4, 909: 6, FX: 8 }, BINS = 720;
 

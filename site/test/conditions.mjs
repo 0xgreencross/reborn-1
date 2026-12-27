@@ -2,8 +2,8 @@
 // The conditions the pattern editor sets are the ones the firmware plays, before and after a save:  node test/conditions.mjs
 import { readFileSync } from "node:fs";
 import { FM1 } from "../src/fm1.js";
-import { frames, rack, save } from "../editor/groove.js";
-import { KINDS, kindOf } from "../editor/conditions.js";
+import { frames, rack, save } from "../src/play/groove.js";
+import { KINDS, kindOf } from "../src/play/conditions.js";
 
 const wasm = readFileSync(new URL("../../open/build/emu/x0x.wasm", import.meta.url));
 let bad = 0;
