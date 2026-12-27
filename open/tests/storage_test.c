@@ -93,6 +93,34 @@ int main(void)
     nor[st_sector(OBJ_PROJECT0 + 2, 0) + 8] ^= 0x01;    /* both headers broken */
     nor[st_sector(OBJ_PROJECT0 + 2, 1) + 8] ^= 0x01;
     bad += check("both headers broken -> nothing", st_load(OBJ_PROJECT0 + 2, got, sizeof got) < 0);
+    {   /* marks: words kept beside the current copy, with no erase; a new save has none */
+        uint32_t v = 0, i, ok = 1;
+        char set[300];
+        memset(nor, 0xFF, sizeof nor);
+        memset(set, 'S', sizeof set);
+        bad += check("no mark without a copy", st_mark(OBJ_SETTINGS, 1) != 0 && st_marked(OBJ_SETTINGS, &v) != 0);
+        st_save(OBJ_SETTINGS, set, sizeof set);
+        bad += check("none after a save", st_marked(OBJ_SETTINGS, &v) != 0);
+        for (i = 0; i < 256u; i++)
+            ok &= st_mark(OBJ_SETTINGS, 0x50000000u + i) == 0 && st_marked(OBJ_SETTINGS, &v) == 0 && v == 0x50000000u + i;
+        bad += check("256 marks, the last one counts", (int)ok);
+        bad += check("then it is full, and keeps the last", st_mark(OBJ_SETTINGS, 7) != 0 && st_marked(OBJ_SETTINGS, &v) == 0 && v == 0x500000FFu);
+        n = st_load(OBJ_SETTINGS, got, sizeof got);
+        bad += check("the object is as it was", n == (int)sizeof set && !memcmp(got, set, sizeof set));
+        st_save(OBJ_SETTINGS, set, sizeof set);
+        bad += check("the next save starts anew", st_marked(OBJ_SETTINGS, &v) != 0 && st_mark(OBJ_SETTINGS, 9) == 0 &&
+                     st_marked(OBJ_SETTINGS, &v) == 0 && v == 9);
+        {
+            st_hdr_t h;
+            uint32_t m[2] = {8, 0xFFFFFFFFu}, at = st_sector(OBJ_SETTINGS, (uint32_t)st_current(OBJ_SETTINGS, &h)) + ST_MARKS + 8u;
+            st_prog(at, m, sizeof m);                    /* the power went half way through one */
+        }
+        bad += check("a torn mark: the one before", st_marked(OBJ_SETTINGS, &v) == 0 && v == 9);
+        bad += check("... and the next goes behind it", st_mark(OBJ_SETTINGS, 10) == 0 && st_marked(OBJ_SETTINGS, &v) == 0 && v == 10);
+        memset(set, 'T', sizeof set);
+        st_save(OBJ_SOUND, a, sizeof a);
+        bad += check("an object too long for marks: none", st_save(OBJ_SOUND, nor, 1800) == 0 && st_mark(OBJ_SOUND, 1) != 0);
+    }
     {   /* X0X map: every object in a data region, none in the sample slots (0xA0000..0xDBFFF), no overlaps */
         uint32_t o, p, ok = 1;
         for (o = 0; o < OBJ_NOBJ; o++) {

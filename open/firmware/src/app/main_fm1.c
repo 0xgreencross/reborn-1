@@ -566,8 +566,13 @@ static void fm1_main(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     ui_init();
     {   /* the boot splash: 3 s, drawn live; the audio and USB are already running */
-        uint32_t t0 = fm1_ms;
+        uint32_t t0 = fm1_ms, t = t0, d;
         while (ui_splash_frame(fm1_ms - t0)) {
+            d = fm1_ms - t;                             /* how smooth it was: read over USB (plat_bbox) */
+            t += d;
+            splash_n++;
+            if (d > splash_max)
+                splash_max = (uint16_t)d;
             fm1_wdt_feed();
             usb_retry(fm1_ms);
         }

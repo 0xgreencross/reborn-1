@@ -12,7 +12,7 @@
 #include "../dsp/fxbus.h"            /* FX_* param indices (the send pages) */
 
 #ifndef X0X_VERSION                     /* a release build passes its own (tools/build.py --release) */
-#define X0X_VERSION "BETA 10"
+#define X0X_VERSION "BETA 11"
 #endif
 #define PROJ_MAGIC 0x50305830u           /* "0X0P" */
 #define PROJ_FORMAT 1u
@@ -83,6 +83,10 @@ int project_reload_sound(void);          /* PERFORM RELOAD: the saved sound agai
 #define PROJ_LATER (-20)
 int project_save(int (*give_way)(void));
 int project_save_settings(void);         /* the settings alone (proj.set as it is): 0 = saved */
+/* the skin (ui.c skin_word), kept at once beside the saved settings; -1: nothing saved yet to keep it by, or no room */
+int project_skin_keep(uint32_t w);
+uint32_t project_skin(void);             /* as loaded or last kept; 0: none */
+int project_skin_apart(void);            /* 1: the settings proper do not say so yet */
 void project_apply_io(void);             /* the settings into the sequencer and the engine: MIDI, the output */
 void project_apply_cc(void);             /* CC OUT and MIX MIDI CH into the engine */
 int project_mem_pct(void);

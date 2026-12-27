@@ -241,6 +241,7 @@ void plat_midi_out(uint32_t pkt)
  * reboot; "tearsave N": the next save stops after N more object writes (a power cut mid-save) */
 static void play_in_save(void);
 static uint8_t store[OBJ_NOBJ][PLAT_STORE_MAX], store_prev[OBJ_NOBJ][PLAT_STORE_MAX];
+static uint32_t store_mark[OBJ_NOBJ][256], store_marks[OBJ_NOBJ];
 static int store_len[OBJ_NOBJ] = {-1, -1, -1, -1, -1, -1, -1}, store_prev_len[OBJ_NOBJ] = {-1, -1, -1, -1, -1, -1, -1};
 static uint32_t store_writes, store_loud;             /* writes; those made while something was heard */
 static float blk_peak;                               /* the last audio block's peak */
@@ -272,12 +273,28 @@ int plat_store_save(uint32_t obj, const void *src, uint32_t len)
     }
     memcpy(store[obj], src, len);
     store_len[obj] = (int)len;
+    store_marks[obj] = 0;
     store_writes++;
     if (store_play > 0 && !--store_play) {
         store_play = -1;
         play_in_save();
     }
     store_loud += blk_peak > 1e-3f;                  /* (on the FM-1 a write is a gap in the sound) */
+    return 0;
+}
+/* a word beside an object, gone with its next save (storage.c's marks) */
+int plat_store_mark(uint32_t obj, uint32_t v)
+{
+    if (obj >= OBJ_NOBJ || store_len[obj] < 0 || store_marks[obj] == 256u || store_tear == 0)
+        return -1;
+    store_mark[obj][store_marks[obj]++] = v;
+    return 0;
+}
+int plat_store_marked(uint32_t obj, uint32_t *v)
+{
+    if (obj >= OBJ_NOBJ || !store_marks[obj])
+        return -1;
+    *v = store_mark[obj][store_marks[obj] - 1u];
     return 0;
 }
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max)
@@ -1034,6 +1051,8 @@ static int expect(const char *what, const char *val)
         got = proj.set.mix_ch;
     else if (!strcmp(what, "store_writes"))
         got = (int)store_writes;
+    else if (!strcmp(what, "store_marks"))         /* the skins kept since the settings were saved */
+        got = (int)store_marks[OBJ_SET];
     else if (!strcmp(what, "store_loud"))          /* objects written while something was heard */
         got = (int)store_loud;
     else if (!strcmp(what, "peak_db_max")) {

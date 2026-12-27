@@ -1,0 +1,87 @@
+# A skin is kept the moment it is chosen: the power may go at once, while it plays, and with AUTOSAVE off.
+# Nothing is erased for it (store_writes), so nothing is heard.
+wait 300
+# a project never saved has nothing to keep it by: the choice saves it, once it is silent
+press GLO
+tapkey b2
+release GLO
+wait 1500
+reboot
+wait 300
+expect skin 2
+press GLO
+tapkey b0
+release GLO
+wait 1500
+tap SAVE
+wait 6000
+expect skin 0
+expect store_marks 1
+# stopped: the power goes half a second after the choice
+press GLO
+tapkey b1
+tapkey w6
+tapkey b4
+release GLO
+wait 500
+expect store_marks 2
+reboot
+wait 300
+expect skin 1
+expect hue 6
+expect light 1
+whole
+# another one while it plays, no save after it
+tap PLAY
+wait 1000
+press GLO
+tapkey b3
+tapkey w3
+release GLO
+wait 600
+expect skin 3
+reboot
+wait 300
+expect skin 3
+expect hue 3
+# each skin still has its own colour after the power was off
+press GLO
+tapkey b1
+expect hue 6
+expect light 1
+release GLO
+wait 600
+# saved with the project as well: the settings proper say it, and the other skins' colours stay
+tap SAVE
+wait 6000
+expect store_loud 0
+reboot
+wait 300
+expect skin 1
+press GLO
+tapkey b3
+expect hue 3
+release GLO
+wait 600
+# SETUP's SKIN too, with AUTOSAVE off
+page SETUP
+setup AUTOSAVE
+turn ALGO -1
+setup SKIN
+turn ALGO -1
+wait 500
+expect skin 2
+reboot
+wait 300
+expect skin 2
+# back to WALNUT & WIRE, its digits' colour too
+press GLO
+tapkey b0
+tapkey w3
+release GLO
+wait 500
+reboot
+wait 300
+expect skin 0
+expect hue 3
+whole

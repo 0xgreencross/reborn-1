@@ -257,7 +257,8 @@ def too_big(flags, objs, elf):
 def small_functions():
     """The interface (ui.c and what it includes) is made as small as it goes: over half of x0x.c, and it works only when
     the sound leaves time. USB, Bluetooth and the timers, in the same unit, stay at -Os. This compiler has no pragma
-    for that; it takes the functions' names."""
+    for that; it takes the functions' names. Not what draws pixel by pixel (the splash, the canvas): that size keeps their
+    helpers as calls, one or more for every pixel, and the splash was choppy with them (BETA 9)."""
     todo, seen, names = ["ui.c"], set(), set()
     while todo:
         f = todo.pop()
@@ -266,6 +267,12 @@ def small_functions():
         seen.add(f)
         t = (FW / "src" / "app" / f).read_text()
         todo += re.findall(r'^#include "(\w+\.c)"', t, re.M)
+        if f in ("splash.c", "walnut_px.c"):
+            continue
+        if f == "pixel.c":
+            head, mark, t = t.partition("- letters */")
+            if not mark:
+                raise SystemExit("pixel.c: where does its canvas end? (small_functions)")
         names |= set(re.findall(r"^(?:static |inline |const |struct |unsigned )*\w+ \**(\w+)\([^;{]*\)\s*(?:/\*.*?\*/\s*)?\{", t, re.M | re.S))
     return [a for n in sorted(names) for a in ("-mllvm", f"-force-attribute={n}:minsize")]
 

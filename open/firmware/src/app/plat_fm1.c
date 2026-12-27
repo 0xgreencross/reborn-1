@@ -175,6 +175,15 @@ _Static_assert((int)PLAT_BT_LINKED == (int)BT_LINKED && (int)PLAT_BT_FAILED == (
 
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { return flash_ok ? st_load(obj, dst, max) : -1; }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len) { return flash_ok ? st_save(obj, src, len) : -9; }
+int plat_store_mark(uint32_t obj, uint32_t v)
+{
+    int rc;
+    flash_short = 1;
+    rc = flash_ok ? st_mark(obj, v) : -9;
+    flash_short = 0;
+    return rc;
+}
+int plat_store_marked(uint32_t obj, uint32_t *v) { return flash_ok ? st_marked(obj, v) : -1; }
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max) { return flash_ok ? st_load_prev(obj, dst, max) : -1; }
 
 static volatile uint32_t audio_cpu_pct, audio_xruns, audio_peak_pct;
@@ -217,6 +226,7 @@ int plat_last_crash(uint32_t v[5])                   /* fm1_crash (.noinit): a w
     return 1;
 }
 static uint32_t main_stack_used(void);
+static uint16_t splash_n, splash_max;                /* main_fm1.c */
 uint32_t plat_bbox(uint32_t *w, uint32_t max)        /* RK_CRASH: this run's black box, the last hang's, the last crash */
 {
     uint32_t n = 0, i;
@@ -250,6 +260,8 @@ uint32_t plat_bbox(uint32_t *w, uint32_t max)        /* RK_CRASH: this run's bla
     a = (const uint32_t *)(const void *)&fm1_crash;
     for (i = 0; fm1_crash.magic == FM1_CRASH_MAGIC && i < sizeof fm1_crash / 4u && n < max; i++)
         w[n++] = a[i];
+    if (n + 6u <= max)
+        w[n++] = splash_n | (uint32_t)splash_max << 16;   /* the boot splash: its frames, the longest in ms */
     if (n + 5u <= max) {                            /* always the last five: the Bluetooth link's own counts */
         w[n++] = ble_hw_stat.events;
         w[n++] = ble_hw_stat.rx;

@@ -5,7 +5,8 @@
  * so INDEX is never shared and no USB IRQ is needed. MIDI in goes to a ring
  * the audio ISR drains; MIDI out comes from a ring the audio ISR fills.
  * SysEx F0 22 24 35 7D F7 (soft key) asks the main loop to enter UBOOT.
- * VID 0x1209 / PID 0x0001 is the pid.codes test id.
+ * VID 0x1209 / PID 0x0003 is one of the pid.codes test ids. Not 0x0001, which X0X has: a computer that knew the FM-1 with X0X
+ * keeps showing its old name for the same id.
  * FELUCCA_CDC=1 adds a CDC-ACM serial function (IAD composite: EP2 notify,
  * EP3 bulk data) for the console in console.c.
  * FELUCCA_UAC=1 adds a USB audio input (UAC1, class compliant; ported from Felucca 1.0): the master
@@ -270,14 +271,14 @@ _Static_assert(!(UAC_FU || UAC_STOCK) || UAC_CH <= 10u, "feature unit bytes are 
 #define CFG_LEN (101 + 74 * FELUCCA_CDC + (74 - 31 + UAC_AC_LEN) * FELUCCA_UAC)
 #define USB_NIF (2 + FELUCCA_UAC + 2 * FELUCCA_CDC)
 #if FELUCCA_CDC
-static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x01, 0x00,
+static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x03, 0x00,
                                      0x01 + UAC_BCD, 0x03, 1, 2, 0, 1};   /* misc/IAD */
 static const uint8_t CFG_DESC[] = {
     9, 2, CFG_LEN & 0xFF, CFG_LEN >> 8, USB_NIF, 1, 0, 0x80, 50,
     8, 0x0B, 0, 2 + FELUCCA_UAC, 1, 1, 0, 0,            /* IAD: audio + MIDI (IF 0-1, 0-2) */
 #else
 #ifndef FELUCCA_USB_PID
-#define FELUCCA_USB_PID 0x0001   /* the update loader is 0x0002 */
+#define FELUCCA_USB_PID 0x0003   /* the update loader is 0x0002, X0X 0x0001 */
 #endif
 static const uint8_t DEV_DESC[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 64, 0x09, 0x12, FELUCCA_USB_PID & 0xFF,
                                      FELUCCA_USB_PID >> 8, 0x00 + UAC_BCD, 0x03 + (!UAC_COLL_MIDI + 2 * UAC_AS_FIRST + 4 * UAC_STOCK) * FELUCCA_UAC,

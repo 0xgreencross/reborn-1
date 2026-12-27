@@ -27,7 +27,8 @@ only the look: `ui.c` decides for all of them, and `w_page()` (end of `pixel.c`)
 - **Choosing**: GLO held (`ui.skins`): black keys 1-4 the skin, white keys the colour, black key 5 LEVEL ONE dark on light. Also
   SETUP's SKIN (its last line) and COLOUR (WALNUT & WIRE calls it DIGITS). `skin_now()`, `hue_now()`, `skin_set()`, `skin_hue()`.
 - **Saved** in `proj.set.iface`: bit 7 marks it as valid (older projects hold other numbers: WALNUT & WIRE), bits 0-1 the skin,
-  2-5 its colour, 6 dark on light. The other skins' colours are remembered only while the FM-1 is on.
+  2-5 its colour, 6 dark on light. A choice is also kept at once, with the other skins' colours, as
+  a mark beside the saved settings (`project_skin_keep`, storage.c `st_mark`): eight bytes, no erase, so also while it plays.
 - **`pixel.c`** draws on 120 x 120, doubled, through `walnut_px.c`'s tiles, and has the screens the three share. A skin is a
   `skin_t`: colours, fonts, and a function for each thing that looks its own (`pixel_lv.c`, `pixel_sm.c`, `pixel_gr.c`).
 - **A picture under `psee()`** must name everything it depends on, as finely as it is drawn, or it stays stale on the screen.

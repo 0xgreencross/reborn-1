@@ -157,6 +157,46 @@ static int load_settings(settings_t *dst)
     return 0;
 }
 
+static int save_obj(uint32_t obj, const void *src, uint32_t len);
+/* The skin and its colours (ui.c) are kept the moment they are chosen, as a mark beside the saved settings: the power may go
+ * long before the next save, and choosing one while playing must not stop the sound. skin_mark: the last one, 0 none.
+ * Bits 0-7 proj.set.iface, 8-11 the palette, 12-26 the other skins' colours (ui.c), 28-30 = 5. */
+#define SKIN_MARK_OK(w) ((w) >> 28 == 5u)
+typedef char skin_marks_fit[(sizeof(settings_t) + 4u <= 0x700u) ? 1 : -1];   /* (storage.c ST_MARKS) */
+static uint32_t skin_mark;
+uint32_t project_skin(void) { return skin_mark; }
+int project_skin_apart(void) { return skin_mark && !stored_known[OBJ_SET]; }
+int project_skin_keep(uint32_t w)
+{
+    if (plat_store_mark(OBJ_SET, w))
+        return -1;
+    skin_mark = w;
+    stored_known[OBJ_SET] = 0;                       /* (the settings proper say something else until they are saved) */
+    return 0;
+}
+static void load_skin(void)
+{
+    uint32_t w;
+    skin_mark = 0;
+    if (plat_store_marked(OBJ_SET, &w) || !SKIN_MARK_OK(w))
+        return;
+    skin_mark = w;
+    if (proj.set.iface != (uint8_t)w || proj.set.palette != (uint8_t)(w >> 8 & 15u))
+        stored_known[OBJ_SET] = 0;
+    proj.set.iface = (uint8_t)w;
+    proj.set.palette = (uint8_t)(w >> 8 & 15u);
+}
+static int save_settings(void)
+{
+    uint32_t w;
+    int rc = save_obj(OBJ_SET, &proj.set, sizeof proj.set);
+    if (!rc && skin_mark && (plat_store_marked(OBJ_SET, &w) || w != skin_mark)) {   /* a new copy has none: the other skins' colours */
+        skin_mark = (skin_mark & ~0xFFFu) | proj.set.iface | (uint32_t)(proj.set.palette & 15u) << 8;
+        (void)plat_store_mark(OBJ_SET, skin_mark);
+    }
+    return rc;
+}
+
 static int save_obj(uint32_t obj, const void *src, uint32_t len)
 {
     uint32_t i;
@@ -545,9 +585,10 @@ int project_load(void)
     project_defaults();
     packed_len = 0;
     set = proj.set;
-    if (load_settings(&set) == 0 && set.magic == PROJ_MAGIC)
+    if (load_settings(&set) == 0 && set.magic == PROJ_MAGIC) {
         proj.set = set;
-    else
+        load_skin();
+    } else
         bad = 1;
     sound_ok = load_obj(OBJ_SOUND, &proj.sound, sizeof proj.sound) == 0;
     if (!sound_ok)
@@ -692,7 +733,7 @@ static int save_all(void)
     proj.set.accent_q7 = seq.accent_q7;
     proj.set.clk_out = seq.send_clock;
     proj.set.notes_out = seq.send_notes;
-    if (save_obj(OBJ_SET, &proj.set, sizeof proj.set))
+    if (save_settings())
         return -1;
     if (save_obj(OBJ_SOUND, &proj.sound, sizeof proj.sound))
         return -2;
@@ -711,4 +752,4 @@ int project_save(int (*give_way)(void))
     return save_later ? PROJ_LATER : rc;
 }
 
-int project_save_settings(void) { return save_obj(OBJ_SET, &proj.set, sizeof proj.set); }
+int project_save_settings(void) { return save_settings(); }

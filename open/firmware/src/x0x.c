@@ -95,8 +95,11 @@ static inline __attribute__((always_inline)) void uac_mark(uint32_t k, uint32_t 
  * for it: ui.c save_clear), so the USB stream carries on with silence and the host sees no break; the audio
  * ISR reads flash_gap to pick up again (main_fm1.c): 1 = the flash was just busy, 2 = one half later. */
 static volatile uint8_t flash_gap;
+static volatile uint8_t flash_short;     /* a few bytes are programmed while it plays (storage.c st_mark): no silence for it */
 static inline __attribute__((always_inline)) void flash_erase_hook(void)   /* runs from RAM: no calls, no constants in flash */
 {
+    if (flash_short)
+        return;
     flash_gap = 1;
 #if FELUCCA_UAC
     bbox.flash = 2;

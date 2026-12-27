@@ -66,6 +66,8 @@ int plat_store_load(uint32_t obj, void *dst, uint32_t max);   /* bytes loaded, <
 int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok */
 #define PLAT_STORE_AGAIN 0x100u        /* | obj: over the current copy, so the one before it stays */
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max);   /* the copy before the current one, < 0 = none */
+int plat_store_mark(uint32_t obj, uint32_t v);        /* a word kept beside the object at once, playing or not, until its next save: 0 = done */
+int plat_store_marked(uint32_t obj, uint32_t *v);     /* 0 = *v is the last one since the object was saved */
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
 enum { OBJ_SET, OBJ_SOUND, OBJ_PAT0, OBJ_PAT1, OBJ_PANEL, OBJ_SONG, OBJ_MOTION, OBJ_SCENES, OBJ_NOBJ,
        OBJ_BLE = OBJ_NOBJ };           /* Bluetooth's address and pairing: the FM-1's, not the project's (no backup) */

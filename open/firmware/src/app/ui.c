@@ -306,6 +306,7 @@ static int hue_of(int f)
     const int k = skin_of(f), h = k ? f >> 2 & 15 : proj.set.palette;
     return h <= HUE_P[k].max ? h : 0;
 }
+static uint32_t skin_was, skin_seen, skin_ms;           /* as kept on the flash; as it was a moment ago, since when */
 static int skin_now(void) { return skin_of(proj.set.iface); }
 static int hue_now(void) { return hue_of(proj.set.iface); }
 static void skin_set(int k)
@@ -319,6 +320,22 @@ static void skin_hue(int h)
         proj.set.iface = (uint8_t)((proj.set.iface & 0xC3) | h << 2);
     else
         proj.set.palette = (uint8_t)h;
+}
+static uint32_t skin_word(void)                        /* for project_skin_keep */
+{
+    uint32_t w = 5u << 28 | proj.set.iface | (uint32_t)(proj.set.palette & 15u) << 8;
+    int k;
+    for (k = 1; k < NSKIN; k++)
+        w |= (uint32_t)(skin_kept[k] >> 2 & 31u) << (7 + 5 * k);
+    return w;
+}
+static void skin_load(void)                            /* the project was loaded */
+{
+    const uint32_t w = project_skin();
+    int k;
+    for (k = 1; k < NSKIN; k++)
+        skin_kept[k] = w ? (uint8_t)((w >> (7 + 5 * k) & 31u) << 2) : 0;
+    skin_was = skin_seen = skin_word();
 }
 static const x0x_param_t ACT_P[] = {
     {"", 0, 0, 0}, {"SAVE PROJECT", 0, 0, 0}, {"CLEAR THIS PART", 0, 0, 0}, {"CLEAR PATTERN", 0, 0, 0},
@@ -4139,6 +4156,9 @@ void ui_init(void)
         if (KEY_BLACK[i] >= 0)
             BLACK_KEY[KEY_BLACK[i]] = (uint8_t)i;
     }
+    skin_load();
+    if (project_skin_apart())
+        mark_dirty();
     live_init();
     ui.view = ui.prev_view = V_LIVE;
     ui.part = PART_909;
@@ -4165,6 +4185,30 @@ void ui_init(void)
 #define AUTOSAVE_QUIET 4000u
 #define AUTOSAVE_GAP 20000u
 #define AUTOSAVE_DRONE 60000u
+/* The skin stays as it was chosen, whatever comes next: kept SKIN_KEEP ms after the last choice, playing or not. Before the
+ * project was ever saved there is nothing to keep it by: then the project is saved, as soon as it is stopped and silent. */
+#define SKIN_KEEP 300u
+static void skin_keep(void)
+{
+    const uint32_t w = skin_word(), now = plat_ms();
+    if (w != skin_seen) {
+        skin_seen = w;
+        skin_ms = now;
+    }
+    if (w == skin_was || now - skin_ms < SKIN_KEEP || save_hold)
+        return;
+    if (project_skin_keep(w) == 0) {
+        skin_was = w;
+        return;
+    }
+    if (seq_busy(&seq) || ui.rec || perf_testing() || ui.overlay == O_ASK || !save_clear(engine_quiet_ms() >= SAVE_PAUSE))
+        return;
+    if (project_save(save_gives_way) != PROJ_LATER) {
+        (void)project_skin_keep(w);                   /* (the other skins' colours) */
+        skin_was = w;                                 /* (failed: a skin is not worth trying on and on) */
+    }
+    engine_hush(0);
+}
 static void autosave(void)
 {
     static uint32_t notes, idle_t;                    /* idle_t: the last time it played, or a MIDI note came */
@@ -4246,6 +4290,7 @@ void ui_frame(void)
         mark_dirty();                                 /* (a recorded step lands after the turn that asked for it) */
     if (seq.playing && (seq.song_rec || pat_of(PART_303A)->bass[0].gen.mutate_bars || pat_of(PART_303B)->bass[1].gen.mutate_bars))
         mark_dirty();                                 /* the sequencer writes these itself: the song, MUTATE's lines */
+    skin_keep();
     autosave();
     perf_test_tick();
     if (ui.view == V_PERF && !perf_testing())

@@ -10,7 +10,12 @@ The newest version first. Install it with the [web installer](../install/); the
 - **Four skins.** WALNUT & WIRE has company: **LEVEL ONE**, a platform game in sixteen colours, dark or light; **SECOND
   SUMMER**, one big smiley; and **SIXTEEN TEETH**, grins, teeth and eyes. Each has its own start-up screen, and they all
   work with the same keys. Hold GLO: black keys 1 to 4 choose the skin, the white keys its colour, black key 5 turns LEVEL
-  ONE light or dark. SETUP's SKIN and COLOUR do the same. The choice is saved with your project.
+  ONE light or dark. SETUP's SKIN and COLOUR do the same.
+- **Fixed: the skin you chose is still there after switching off.** It is kept the moment you choose it, with each skin's own
+  colour, also while a pattern plays and with AUTOSAVE off.
+- **Fixed: the start-up screen moves smoothly again.**
+- **The MIDI port is called ReBorn-1 for everyone.** Computers remember a device's old name, so an FM-1 that ran X0X before
+  could still show up as X0X FM-1. It now introduces itself as a new device. If your DAW had it chosen, choose it once more.
 - **Fixed:** a knob turned while recording could, very rarely, be recorded as something else when its lane had just been cleared.
 - **A completely new look: WALNUT & WIRE.** Four machines in a wooden rack, each with its own front, big pictures and big
   letters, and LED digits you can read from a distance. It replaces the interface you know and the five others.

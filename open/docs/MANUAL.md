@@ -1041,7 +1041,7 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 | SECOND SUMMER | One big smiley. The steps are its teeth. |
 | SIXTEEN TEETH | Four grins, and eyes for knobs. |
 
-Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Press SAVE to keep it, or let autosave do it. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
+Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. It is kept at once, each skin with its own colour, also while a pattern plays and when you switch the FM-1 off right after. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
 
 ### The settings {#settings-list}
 

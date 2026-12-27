@@ -109,6 +109,50 @@ static int st_current(uint32_t obj, st_hdr_t *h)
     return -1;
 }
 
+/* Marks: one word added beside an object's current copy, for what has to be kept at once, even while playing. Programming
+ * eight bytes takes under a millisecond and needs no erase: they go one after the other into the sector's second half, still
+ * erased since the save, so this is for objects under 1792 bytes. The last good one counts; the next save starts anew. */
+#define ST_MARKS 0x800u
+static int st_marks(uint32_t obj, uint32_t *v, uint32_t *next)   /* the last mark: 1, or 0; *next: where the next one goes, 0: full */
+{
+    uint32_t base, off, m[8], i, got = 0;
+    st_hdr_t h;
+    int cur = st_current(obj, &h);
+    *next = 0;
+    if (cur < 0 || h.len > ST_MARKS - ST_PAYLOAD_OFF)
+        return -1;
+    base = st_sector(obj, (uint32_t)cur);
+    for (off = ST_MARKS; off < ST_SECTOR; off += sizeof m) {
+        if (st_read(base + off, m, sizeof m))
+            return -1;
+        for (i = 0; i < 8u; i += 2u) {
+            if (m[i] == 0xFFFFFFFFu && m[i + 1] == 0xFFFFFFFFu) {
+                *next = base + off + i * 4u;
+                return (int)got;
+            }
+            if (m[i] == ~m[i + 1]) {
+                *v = m[i];
+                got = 1;
+            }
+        }
+    }
+    return (int)got;
+}
+static int st_marked(uint32_t obj, uint32_t *v)       /* 0: *v is it */
+{
+    uint32_t next;
+    return st_marks(obj, v, &next) == 1 ? 0 : -1;
+}
+static int st_mark(uint32_t obj, uint32_t v)          /* 0 = kept; else there is no copy to put it by, or no room left */
+{
+    uint32_t m[2] = {v, ~v}, was, next;
+    if (st_marks(obj, &was, &next) < 0 || !next)
+        return -1;
+    if (st_prog(next, m, sizeof m))
+        return -2;
+    return st_marked(obj, &was) || was != v ? -3 : 0;
+}
+
 /* load object into dst (up to max bytes); returns the length, or -1 (none; an empty copy, as a restore of an
  * absent object writes it (backup.c), is none too) */
 static int st_load(uint32_t obj, void *dst, uint32_t max)
