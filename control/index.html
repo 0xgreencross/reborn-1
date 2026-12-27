@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'; connect-src 'self' https://reborn-1.netlify.app">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- head.py -->
+<title>Control your FM-1 from a phone, tablet or computer</title>
+<meta name="description" content="All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.">
+<link rel="canonical" href="https://reborn.greencross.art/control/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#bfc4cc">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReBorn-1">
+<meta property="og:url" content="https://reborn.greencross.art/control/">
+<meta property="og:title" content="Control your FM-1 from a phone, tablet or computer">
+<meta property="og:description" content="All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.">
+<meta property="og:image" content="https://reborn.greencross.art/social/control.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The control page&#x27;s mixer with a strip for each part, under the words ALL OF IT IN REACH">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "url": "https://reborn.greencross.art/control/", "name": "Control your FM-1 from a phone, tablet or computer", "description": "All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.", "image": "https://reborn.greencross.art/social/control.jpg", "inLanguage": "en", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Needs Web Bluetooth or Web MIDI, and an FM-1 with ReBorn-1", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ReBorn-1", "item": "https://reborn.greencross.art/"}, {"@type": "ListItem", "position": 2, "name": "Control page", "item": "https://reborn.greencross.art/control/"}]}]}</script>
+<!-- /head.py -->
+<meta name="theme-color" content="#111214">
+<link rel="stylesheet" href="rack.css">
+</head>
+<body>
+<header class="transport" id="transport">
+  <a class="brand" href="../"><h1>ReBorn-1</h1><span>CONTROL</span></a>
+  <button class="tbtn play" id="play" aria-label="Play or stop" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg></button>
+  <button class="tbtn rec" id="rec" aria-label="Record" aria-pressed="false"><i></i></button>
+  <div class="led" role="group" aria-label="Pattern, all parts"><button data-pat="-1" aria-label="Previous pattern">‹</button><small>PAT</small><span id="patLed">A1</span><button data-pat="1" aria-label="Next pattern">›</button></div>
+  <div class="led" role="group" aria-label="Tempo"><button data-bpm="-1" aria-label="Slower">−</button><small>BPM</small><span id="bpmLed">125.0</span><button data-bpm="1" aria-label="Faster">+</button></div>
+  <div class="seg" role="group" aria-label="Mode">
+    <button class="on" data-mode="pattern">PATTERN</button><button data-mode="song">SONG</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="View">
+    <button class="on" data-view="front">FRONT</button><button data-view="back">BACK · CABLES</button><button data-view="perform">PERFORM</button>
+  </div>
+  <button class="tbtn connect" id="connect"><span class="dot"></span><span id="connLabel">USB</span></button>
+  <button class="tbtn connect" id="connectBt"><span class="dot"></span><span id="btLabel">Bluetooth</span></button>
+</header>
+<nav class="jump" id="jump" aria-label="Jump to machine"></nav>
+<p class="say top" id="say"></p>
+<p class="say top more">This page controls an FM-1 that runs ReBorn-1, and the sound comes out of the FM-1. <a href="../manual/full.html#control">How it works</a>. No FM-1 here? <a href="../play/">Play ReBorn-1 online</a>.</p>
+<main id="rack" class="rack"></main>
+<main id="perform" class="perform" hidden></main>
+<svg id="cables" class="cables" aria-hidden="true"></svg>
+<script src="rack.js"></script>
+</body>
+</html>
