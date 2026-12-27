@@ -1,14 +1,11 @@
-# X0X
+# ReBorn-1
 
-X0X turns your M-VAVE FM-1 into a groovebox. It has a 909, an 808 and two 303s,
+ReBorn-1 turns your M-VAVE FM-1 into a groovebox. It has a 909, an 808 and two 303s,
 and they all play at once, in stereo. You write patterns, switch between them as you play,
 and put them in order to make a song.
 
-New to X0X? Start with [the FM-1 in front of you](#s3), then write [a beat](#beat). If you want to do one
+New to ReBorn-1? Start with [the FM-1 in front of you](#s3), then write [a beat](#beat). If you want to do one
 particular thing, look it up in [Find it fast](#s2).
-
-To see what changed in this version, read [What's
-new](https://charlesvestal.github.io/fm1-x0x/new/).
 
 ---
 
@@ -39,50 +36,29 @@ new](https://charlesvestal.github.io/fm1-x0x/new/).
 
 ## 1. Install
 
-To try X0X before you install it, open the [X0X
-emulator](https://charlesvestal.github.io/fm1-x0x/emu/). It runs the same code in your browser,
-with sound. You can play it with a mouse, a touch screen or the computer's keyboard.
+You install ReBorn-1 from your web browser. Open your install link from [reborn.greencross.art](https://reborn.greencross.art/#beta)
+in Chrome or Edge, on a computer. If you were given the testers' folder, open "Install ReBorn-1.html" in it instead.
 
-To install X0X on your FM-1:
+1. Connect the FM-1 to your computer with a USB cable that carries data, and close other music software.
+2. Press Install, and allow MIDI when the browser asks.
+3. Leave the cable in until it says Done. The FM-1 then restarts into ReBorn-1.
 
-1. Open the [web installer](https://charlesvestal.github.io/fm1-x0x/install/) in Chrome or Edge.
-2. Connect the FM-1 to your computer with a USB data cable.
-3. Press Install, and leave the cable in until it finishes. The FM-1 then restarts into X0X.
+The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. To update ReBorn-1, do the same again.
+Your patterns, sounds, song and settings stay as they are, but [back up your project](#backup) first: a beta can go wrong.
 
-To update X0X, do the same again. Your patterns, sounds, song and settings stay as they are.
+If you install a different firmware, you lose your ReBorn-1 project, because the other firmware uses the same memory.
 
-If you install a different firmware, you lose your X0X project, because the other firmware uses
-the same memory. To keep the project, save it to a file first (see [Keep more than
-one project](#backup)).
-
-> Installing other firmware is at your own risk. If your FM-1 ever won't start, see [Recovering an
+> This isn't M-VAVE's firmware, and you install it at your own risk. If your FM-1 ever won't start, see [Recovering an
 > FM-1 that won't start](#recovering-an-fm-1-that-won-t-start).
 
 ### Go back to M-VAVE's firmware
 
-1. Open the same [web installer](https://charlesvestal.github.io/fm1-x0x/install/) and go to "Back
-   to the stock firmware" at the bottom of the page.
+1. Open [the install page](https://reborn.greencross.art/install/#stock), which works without a link for this, or the installer
+   in the testers' folder. Go to the part about M-VAVE's firmware at the bottom.
 2. Download the FM-1 file from the link there.
-3. Choose the file and press the button. If the FM-1 doesn't take it, use the V15 file from the
-   second link.
+3. Choose the file and press the button. If the FM-1 doesn't take it, use the V15 file from the second link.
 
-You can also use M-VAVE's own updater, M-UPGRADE. M-UPGRADE 3.11 finds this version of X0X, but
-not older ones. If it says "A USB MIDI device is present but did not answer", use the web
-installer instead.
-
-<details><summary>Install from the command line</summary>
-
-Download the firmware file (for example `x0x-1.0.fwsc`) from the [releases
-page](https://github.com/charlesvestal/fm1-x0x/releases) and get the X0X source from GitHub.
-Install Python 3 and run `pip3 install mido python-rtmidi`. Then run:
-
-```
-python3 tools/fm1_install.py x0x-1.0.fwsc
-```
-
-The web installer on hugelton.github.io installs Felucca, not X0X.
-
-</details>
+This erases your ReBorn-1 project. We haven't tried M-VAVE's own updater, M-UPGRADE, with ReBorn-1.
 
 ---
 
@@ -707,7 +683,7 @@ Velocity is saved with the pattern, and copy and undo take it along. A step you 
 
 Hold a step and turn RATCHET, KNOB 3. On a 303, press SEL first.
 
-- RATCHET is how many hits: OFF, x2, x3, x4, x6, x8, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: x2/2 to x8/2.
+- RATCHET is how many hits: 1, then 2, 3, 4, 6 or 8 HITS, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: 2 IN 2 to 8 IN 2.
 - RAMP makes them get louder or softer. It's in the next set of knobs: press SEL.
 - RAT PITCH, beside it, makes them rise or fall.
 
@@ -867,7 +843,7 @@ OCT+ goes through 14 pages. The number at the top says where you are.
 
 | Pages | What they have |
 |---|---|
-| BUS COMP, 2 to 4 | A second compressor. IN switches it on. Then THRESH, MAKEUP, RELEASE, RATIO (2, 4 or 10), ATTACK, SC HPF, which keeps the low end from triggering it, MIX and MODE |
+| BUS COMP, 2 to 4 | A second compressor. IN switches it on. Then THRESH, MAKEUP, RELEASE, RATIO (2, 4 or 10), ATTACK, SC HPF, which keeps the low end from triggering it, MIX and MODE. MODE goes to FULL by itself when you turn RATIO, ATTACK, SC HPF or MIX, because BASIC doesn't have those |
 | COLOUR, 5 | RESO of the FILTER, DIST, GLUE and VOLUME |
 | COMP, 6 and 7 | The master compressor in detail: THRESH, RATIO, ATTACK, RELEASE, MAKEUP, and MIX, which blends in the dry sound. Then PUMP BY and LIMIT |
 | BUS INS 1 and 2, 8 and 9 | Two [insert effects](#inserts) on the main mix |
@@ -1036,12 +1012,12 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 
 | Skin | What it is |
 |---|---|
-| WALNUT & WIRE | The wooden rack with its knobs and lamps. |
+| WALNUT & WIRE | The wooden rack with its knobs and lamps. The lights and digits come in five colours. |
 | LEVEL ONE | A little platform game in one colour. There are 16 to choose from. |
-| SECOND SUMMER | One big smiley. The steps are its teeth. |
-| SIXTEEN TEETH | Four grins, and eyes for knobs. |
+| SECOND SUMMER | One big smiley. The steps are its teeth. Five colours. |
+| SIXTEEN TEETH | Four grins, and eyes for knobs. Five colours. |
 
-Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. It is kept at once, each skin with its own colour, also while a pattern plays and when you switch the FM-1 off right after. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
+Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Your choice is kept at once, also while a pattern plays, and it's still there after you switch the FM-1 off and on. Each skin keeps its own colour. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
 
 ### The settings {#settings-list}
 
@@ -1063,8 +1039,9 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 | LIGHTS | ON lights the keys, and the buttons dimly. KEYS lights only the keys. OFF lights neither. |
 | KEY SOUND | STOPPED: you hear a drum as you choose it only while stopped. ALWAYS: every time. |
 | DIGITS or COLOUR | The skin's colour. In WALNUT & WIRE, the lights and digits: red, green, blue, amber or white. |
-| SAVE PROJECT | Saves everything. |
 | AUTOSAVE | OFF saves only when you press SAVE. |
+| BLUETOOTH | ON or OFF, and whether something is connected. |
+| SAVE PROJECT | Saves everything. |
 | CLEAR PATTERN | Clears all four parts of this pattern. |
 | CLEAR SONG | Takes out all the bars of the song. |
 | FACTORY RESET | The factory sounds, and no patterns or song. The project you saved stays until you save over it. |
@@ -1072,7 +1049,6 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 | 2ND CORE | OFF uses one of the two processor cores, from the next time you switch on. After a crash with both, ReBorn-1 turns it off by itself. |
 | ABOUT | The version, and how full the memory is. |
 | BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
-| BLUETOOTH | ON or OFF, and whether something is connected. |
 | SKIN | How the screens look. [More](#skins). |
 
 ### More about saving {#more-saving}
@@ -1082,7 +1058,7 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 Empty steps take almost no room, so most projects use a small part of the memory. To see how much
 yours uses, press GLO, choose ABOUT and read MEM.
 
-If a project gets too big, X0X says MEMORY FULL: NOT SAVED and keeps the last version you saved.
+If a project gets too big, ReBorn-1 says MEMORY FULL: NOT SAVED and keeps the last version you saved.
 To make room, clear patterns you don't need.
 
 Projects from earlier versions still load. Their steps are on 1–32 and their patterns on 1–16.
@@ -1094,34 +1070,32 @@ Projects from earlier versions still load. Their steps are on 1–32 and their p
 Press GLO and choose PERFORMANCE. The page shows the audio load and its peak, any dropouts, and
 how much of the processor each part uses. It updates every second.
 
-To measure your FM-1, press one of the white keys 9 to 16. X0X plays three patterns of its own for
+To measure your FM-1, press one of the white keys 9 to 16. ReBorn-1 plays three patterns of its own for
 about 15 seconds, from a simple loop to the busiest it can be. Then it puts your project back as
 it was and shows the results. Press HOME or PLAY to stop the test early.
 
-**When X0X gets close to the limit**, it makes the sound a little simpler so it doesn't drop out.
+**When ReBorn-1 gets close to the limit**, it makes the sound a little simpler so it doesn't drop out.
 Bright 303 notes get slightly grittier, and 808 sounds end a little sooner. GUARD lights up in
 amber next to the audio load, and goes off after three quiet seconds. The page counts how often
 this has happened, for example GUARD 3x.
 
-**X0X uses both of the FM-1's processor cores.** The 808 runs on the second one, and
-each 303 goes to whichever core has less to do (its row then shows 0%). The top right of the page says
-2 CORES. In the 808's row, you see how long the first core waits for
-the second. On one FM-1, the test's three patterns took 43%, 83% and 115% on one core, and 39%,
-54% and 68% on two.
+**ReBorn-1 uses both of the FM-1's processor cores**, and shares the parts, the effects and the inserts between them. A 303
+that runs on the second core shows 0% in its row. The top right of the page says 2 CORES. In the 808's row, you see how long
+the first core waits for the second.
 
-On some FM-1s, the second core misreads its data. X0X notices the first time and carries on with
+On some FM-1s, the second core misreads its data. ReBorn-1 notices the first time and carries on with
 one core, and the page says 1 CORE: BAD READS in red. Everything still works, but the busiest
 patterns may drop out.
 
-If X0X crashes while it uses both cores, it restarts with one and sets 2ND CORE in SETUP to OFF. The
+If ReBorn-1 crashes while it uses both cores, it restarts with one and sets 2ND CORE in SETUP to OFF. The
 page then says 1 CORE (GLO). To try two cores again, set 2ND CORE to ON, switch the FM-1 off and
-switch it on. If X0X crashes while starting, it also uses one core for the next start.
+switch it on. If ReBorn-1 crashes while starting, it also uses one core for the next start.
 
-**The voltages** under the cores are the ones X0X runs the processor at: 1.38 / 1.60V, the same as
+**The voltages** under the cores are the ones ReBorn-1 runs the processor at: 1.38 / 1.60V, the same as
 M-VAVE's own firmware. The FM-1 starts up lower, at 1.26 / 1.40V. At those voltages, some FM-1s
 misread their memory when both cores are busy.
 
-**After a crash**, X0X shows a red screen for a few seconds and starts again. The performance page
+**After a crash**, ReBorn-1 shows a red screen for a few seconds and starts again. The performance page
 keeps the crash's numbers in red at the bottom (CRASH PC … RA …, EMU … DBG …) until you switch
 off.
 
@@ -1181,8 +1155,9 @@ Your pattern stays in that browser, on that device, and it's there when you come
 
 ### MIDI notes and clock
 
-Connect the FM-1 by USB, and it shows up as a MIDI device called "ReBorn-1". You can also use its
-TRS MIDI IN jack. X0X treats both the same way.
+Connect the FM-1 by USB, and it shows up as a MIDI device called "ReBorn-1". Since BETA 11 a computer
+takes it for a new device, so if your music app had an earlier version chosen, choose ReBorn-1 once more. You can also use
+its TRS MIDI IN jack. ReBorn-1 treats both the same way.
 
 Each part listens on its own channel. These are the defaults:
 
@@ -1192,15 +1167,15 @@ Each part listens on its own channel. These are the defaults:
 | Channel 11 | The 808, with the same notes, plus 56 for the cowbell and 49 for the cymbal. |
 | Channel 2 | 303A. Overlapping notes slide, and a velocity of 100 or more plays an accent. |
 | Channel 3 | 303B, in the same way. |
-| Clock | X0X follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too. If the clock begins a moment after Start, step 1 plays at Start and the rest follows the clock. |
+| Clock | ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too. If the clock begins a moment after Start, step 1 plays at Start and the rest follows the clock. |
 
 To change a part's channel, press GLO and turn to 909 MIDI CH and the settings after it. Set a
-part to OFF if another device sends notes on its channel that you don't want X0X to play.
+part to OFF if another device sends notes on its channel that you don't want ReBorn-1 to play.
 
-X0X can send MIDI too. Set CLOCK OUT to ON to send clock, start and stop. Set NOTES OUT to ON to
+ReBorn-1 can send MIDI too. Set CLOCK OUT to ON to send clock, start and stop. Set NOTES OUT to ON to
 send the patterns as notes, each part on its own channel.
 
-While X0X follows an external clock, the tempo on the top line is an average over about a second.
+While ReBorn-1 follows an external clock, the tempo on the top line is an average over about a second.
 
 ### Bluetooth
 
@@ -1245,19 +1220,19 @@ marks those NEEDS THE NEXT FM-1 UPDATE.
 
 One device can be connected at a time. To connect another, disconnect the first.
 
-Over Bluetooth, X0X keeps the tempo of a clock it follows, also when the radio delays or loses some of it. If
-the clock goes away without a Stop, X0X plays on for about a second. A Stop can come late too, and after a
+Over Bluetooth, ReBorn-1 keeps the tempo of a clock it follows, also when the radio delays or loses some of it. If
+the clock goes away without a Stop, ReBorn-1 plays on for about a second. A Stop can come late too, and after a
 change of tempo single beats can land early or late. When you need tight timing, send the clock over USB.
 
 So far, only a Mac has been tried. iPhones, iPads, Android and Windows should work as above, but are untested.
 
 BLUETOOTH in SETUP shows what it's doing: ON (waiting for a connection), CONNECTED, or OFF. After you turn it on
-while X0X plays, it says WHEN STOPPED: the radio needs a moment of silence to start. FAILED means that the
+while ReBorn-1 plays, it says WHEN STOPPED: the radio needs a moment of silence to start. FAILED means that the
 radio didn't start; everything else still works. Switch the FM-1 off and on to try again.
 
 ### Record MIDI notes
 
-Turn REC on, press PLAY and play the 909, the 808 or a 303 over MIDI. X0X writes each note into
+Turn REC on, press PLAY and play the 909, the 808 or a 303 over MIDI. ReBorn-1 writes each note into
 the pattern its part is playing, on the step where you play it. You can record several parts at once,
 whatever part is on screen.
 
@@ -1265,17 +1240,17 @@ whatever part is on screen.
 - On a 303, a velocity of 100 or more writes an accent.
 - On a drum machine, hold ENV to write an accent, as with the keys. An accent applies to every drum
   on that step.
-- With X0X stopped and REC on, each note fills the next step of the chosen 303.
+- With ReBorn-1 stopped and REC on, each note fills the next step of the chosen 303.
 
-X0X doesn't record MIDI notes on the SONG screen. If NOTES OUT is on too, make sure
-your DAW doesn't send X0X's notes back while you record, or they're written again.
+ReBorn-1 doesn't record MIDI notes on the SONG screen. If NOTES OUT is on too, make sure
+your DAW doesn't send ReBorn-1's notes back while you record, or they're written again.
 
 ### MIDI CC
 
-You can turn X0X's knobs from a MIDI controller. Each part takes CCs on the same channel as its
+You can turn ReBorn-1's knobs from a MIDI controller. Each part takes CCs on the same channel as its
 notes. The mixer, the effects and the master use MIX MIDI CH, which is channel 1 by default.
 
-A CC works just like turning the knob, whatever screen you're on. If REC is on while X0X plays,
+A CC works just like turning the knob, whatever screen you're on. If REC is on while ReBorn-1 plays,
 the movement is recorded as knob motion. If the knob already has motion, the CC takes over until
 the pattern has gone around once. You can undo a whole sweep in one go.
 
@@ -1312,18 +1287,18 @@ On MIX MIDI CH:
 A switch such as WAVE changes at 64. CC 120 (all sound off) and CC 123 (all notes off) on a part's
 channel let go of the notes that MIDI is holding there.
 
-### Send CCs from X0X
+### Send CCs from ReBorn-1
 
-Press GLO and set CC OUT. With KNOBS, X0X sends a CC each time you change a knob by hand. With ALL, it also sends what knob motion and p-locks play, so your patterns can
+Press GLO and set CC OUT. With KNOBS, ReBorn-1 sends a CC each time you change a knob by hand. With ALL, it also sends what knob motion and p-locks play, so your patterns can
 move the knobs on another synth.
 
-When a project loads, and after an undo or a redo, X0X sends every knob once. A controller with
+When a project loads, and after an undo or a redo, ReBorn-1 sends every knob once. A controller with
 LED rings then shows the right values.
 
-<details><summary>More about the CCs X0X sends</summary>
+<details><summary>More about the CCs ReBorn-1 sends</summary>
 
-X0X never sends back a CC it received, so a DAW that echoes MIDI doesn't cause a loop. With ALL,
-X0X ignores a CC that comes back with the value it just sent.
+ReBorn-1 never sends back a CC it received, so a DAW that echoes MIDI doesn't cause a loop. With ALL,
+ReBorn-1 ignores a CC that comes back with the value it just sent.
 
 A part's level goes out twice: as CC 7 on the part's channel, and as CC 102–105 on MIX MIDI CH.
 
@@ -1359,12 +1334,13 @@ press GLO and set USB AUDIO to FULL.
 
 ### Screen reader
 
-X0X can send its screen to a screen reader. Connect the FM-1 by USB, open the [FM-1 Screen
+ReBorn-1 can send its screen to a screen reader page made for X0X, the project it is built on. We've only tested the
+FM-1's side of it, not the page itself with this version. Connect the FM-1 by USB, open the [FM-1 Screen
 Reader](https://charlesvestal.github.io/fm1-reader/) in Chrome or Edge and click Connect.
 
 It reads the page you're on, its knobs and their values as you turn them. It also reads the settings,
 help cards, questions, messages, the steps you turn on or off, and play and stop. In SETUP, it
-says where you are, for example "clock out on, 1 of 25". It uses whole words: "bass drum tune 37",
+says where you are, for example "clock out on, 1 of 26". It uses whole words: "bass drum tune 37",
 not "BD TUNE 37".
 
 The page can speak with its own voice, and you can set the speed and pitch. Or it can pass
@@ -1392,14 +1368,14 @@ They write steps on STEPS and SOUND. On LIVE they choose patterns, and on PUNCH-
 Calibrate the FM-1. Hold OCT- and OCT+ while you switch it on. The screen asks you to press each
 button and turn each knob in turn.
 
-### X0X crashes
+### ReBorn-1 crashes
 
-X0X shows a red CRASH screen and restarts by itself after a few seconds. When it starts, it shows
+ReBorn-1 shows a red CRASH screen and restarts by itself after a few seconds. When it starts, it shows
 RESTARTED AFTER A CRASH and an address (PC ...) for a moment. If you report the problem, send that
 address and say what you were doing.
 
-If X0X crashes twice in a row while starting, it starts in SAFE MODE. There's no sound, but USB
-works, so you can reinstall X0X or go back to the stock firmware from the web installer. Press
+If ReBorn-1 crashes twice in a row while starting, it starts in SAFE MODE. There's no sound, but USB
+works, so you can reinstall ReBorn-1 or go back to the stock firmware from the web installer. Press
 PLAY to try a normal start again. If safe mode fails twice too, the FM-1 goes into its chip's own
 update mode, and you need the [rescue script](#recovering-an-fm-1-that-won-t-start).
 
@@ -1408,27 +1384,15 @@ update mode, and you need the [rescue script](#recovering-an-fm-1-that-won-t-sta
 Hold OCT- and OCT+ together for five seconds. A countdown appears. Let go before it ends to
 cancel.
 
-<details><summary>Stuck on the start screen after changing BRIGHTNESS (0.9-beta and earlier)</summary>
-
-Versions up to 0.9-beta had a brightness setting that could freeze the FM-1. The setting was
-saved, so the FM-1 froze at every start, even after reinstalling. Install 0.10-beta or later from
-the web installer. It no longer has the setting, and the FM-1 starts normally.
-
-</details>
-
 ### Recovering an FM-1 that won't start
 
-Try the web installer first. If X0X says SAFE MODE, the installer can fix it.
+Try the web installer first. If ReBorn-1 says SAFE MODE, the installer can fix it.
 
 If the screen stays blank and only the red charging light is on, the FM-1 may be in its chip's own
 update mode. This can happen if an install was cut short, for example because the cable came out
-or the computer went to sleep. Versions before 0.5-beta also went there after two crashes. The web
+or the computer went to sleep. The web
 installer and M-VAVE's updater can't see an FM-1 in this state. On a Mac, you can use a script to
-put M-VAVE's firmware back, with your normal USB cable.
-
-You also need the script if you put X0X 1.2.0 on one of the newer FM-1s, sold since autumn 2026
-with the UC25HQ80 flash chip. X0X starts on them, but it can't save, and no installer can reach
-it. Run the script, then install X0X 1.2.1 or later, which works on these FM-1s.
+put M-VAVE's firmware back, with your normal USB cable. The script comes from X0X, the project ReBorn-1 is built on.
 
 Open Terminal, paste this line and press Return:
 
@@ -1440,15 +1404,15 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/ma
    finished, paste the line again.
 2. If it asks for a password, type your Mac password and press Return. Nothing shows as you type.
 3. When it says it's waiting, plug the FM-1 in and switch it on. It crashes and goes blank, and
-   the script finds it. If X0X starts normally instead, hold OCT- and OCT+ until the countdown
+   the script finds it. If ReBorn-1 starts normally instead, hold OCT- and OCT+ until the countdown
    ends and the screen goes black.
 4. The script checks the chip and saves a backup of the FM-1's memory in the `fm1-rescue` folder
    in your home folder. Then it asks before it writes anything. Type **yes** and press Return.
 5. Leave everything plugged in until it says it's restarting the FM-1. The FM-1 starts with
-   M-VAVE's firmware, and you can install X0X again from there.
+   M-VAVE's firmware, and you can install ReBorn-1 again from there.
 
 You can run the script again as often as you need. If it fails, copy everything in the Terminal
-window and [open an issue](https://github.com/charlesvestal/fm1-x0x/issues).
+window and send it with your report.
 
 If the FM-1 never shows up at all, Felucca's
 [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter) can still reach it. It's a
@@ -1488,7 +1452,7 @@ have no Pan, because they are mono.
 | CP | Level, Tune, Tail, Drive, Dist, Rev, Dly, Pan |
 | CH, OH | Decay, Level, Tune, Drive, Dist, Rev, Dly, Pan |
 | CR, RD | Tune, Level, Decay, Drive, Dist, Rev, Dly, Pan |
-| KIT | Accent (how much louder accented steps are) |
+| ALL ACCENTS | Accent (how much louder accented steps are), Velocity (how much softer soft steps are) |
 
 </details>
 
@@ -1504,7 +1468,7 @@ have no Pan, because they are mono.
 | CB, CH | Level, Tune, Decay, Drive, Dist, Rev, Dly, Pan |
 | CY | Level, Decay, Tune, Drive, Dist, Rev, Dly, Pan, Tone |
 | OH | Level, Decay, Tune, Drive, Dist, Rev, Dly, Pan |
-| KIT | Accent |
+| ALL ACCENTS | Accent |
 
 </details>
 
@@ -1523,7 +1487,7 @@ have no Pan, because they are mono.
 | Drive, Drive type | Off, soft or RAT |
 | Slide | 2–360 ms |
 | Accent decay | 30–3000 ms |
-| Model | RB-1 or X0X |
+| Model | RB-1 or ReBorn-1 |
 
 </details>
 
@@ -1549,7 +1513,7 @@ one second play in the middle instead.
 
 ## 20. Credits
 
-X0X is free software under the GNU General Public License, version 3. If you share the firmware,
+ReBorn-1 is built on **X0X** by Charles Vestal. It is free software under the GNU General Public License, version 3. If you share the firmware,
 you must also share its source code.
 
 - The platform (hardware layer, USB, update loader, installer and storage) comes from **Felucca**
@@ -1566,4 +1530,4 @@ you must also share its source code.
 - The screen's lettering was drawn for this firmware.
 
 M-VAVE and FM-1 are trademarks of their owners, and TR-808, TR-909 and TB-303 are Roland
-trademarks. X0X is not affiliated with M-VAVE, Roland or Hügelton Instruments.
+trademarks. ReBorn-1 is not affiliated with M-VAVE, Roland or Hügelton Instruments.

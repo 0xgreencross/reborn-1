@@ -1,25 +1,21 @@
-# X0X for the M-VAVE FM-1
+# ReBorn-1 for the M-VAVE FM-1
 
-X0X turns the M-VAVE FM-1 into a groovebox: a **909**, an **808** and two **303s** with an acid line
-generator, all playing at once. Each part can play its own pattern,
-you can string patterns into a song, and you can record knob moves. Everything runs in stereo,
-with a shared reverb and tape delay and a punchy master compressor. Over USB, the FM-1 is both a
-MIDI device and an audio input, with no driver needed.
+ReBorn-1 turns the M-VAVE FM-1 into a groovebox: a **909**, an **808** and two **303s** with a bass line generator, all
+playing at once. Each part can play its own pattern, you can string patterns into a song, and you can record knob moves.
+There is a mixer with inserts and four send effects, and four skins to choose from. Over USB, the FM-1 is both a MIDI device
+and an audio input with ten channels, with no driver needed.
 
-The factory sound is set up for big beat, so it should make noise the moment you press PLAY.
+- **Play it in your browser** (no FM-1 needed): <https://reborn.greencross.art/play/>
+- **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://reborn.greencross.art/#beta>
+- **Read the manual**: <https://reborn.greencross.art/manual/>, or [docs/MANUAL.md](docs/MANUAL.md)
+- **What's new**: [docs/NEW.md](docs/NEW.md)
 
-[![X0X running on the FM-1 (watch on YouTube)](https://img.youtube.com/vi/cZLYrZaLDUk/maxresdefault.jpg)](https://www.youtube.com/watch?v=cZLYrZaLDUk)
+> **ReBorn-1 is in beta.** A very busy pattern can push the FM-1 to its limit. It then trades a little sound quality to keep
+> playing rather than drop out. Installing it is at your own risk. The install page can put M-VAVE's firmware back, an FM-1
+> that keeps crashing starts in a safe mode, and the manual's Troubleshooting chapter covers the rest.
 
-- **Try it in your browser** (no FM-1 needed): <https://charlesvestal.github.io/fm1-x0x/emu/>
-- **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://charlesvestal.github.io/fm1-x0x/install/>
-- **Read the manual**: <https://charlesvestal.github.io/fm1-x0x/manual/>
-- **Download the firmware file**: [releases](https://github.com/charlesvestal/fm1-x0x/releases)
-
-> **X0X is in beta.** It's solid for everyday playing, but a very busy pattern can push the FM-1
-> to its limit. When that happens, X0X trades a little sound quality to keep playing rather than
-> drop out. Installing it is at your own risk, though it's hard to get stuck: the web installer
-> can put M-VAVE's firmware back, an FM-1 that keeps crashing starts in a safe mode, and the
-> manual's Troubleshooting section covers the rest.
+It is built on [X0X](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal. Below, and in the code, X0X is the name of
+that base.
 
 ## What's inside
 

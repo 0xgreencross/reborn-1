@@ -66,9 +66,10 @@ def installer(raw, version):
     meta = json.dumps({"version": version, "product": product_of(raw),
                        "pkg": "data:application/octet-stream;base64," + base64.b64encode(raw).decode()})
     page = links(page)
-    page = re.sub(r"X0X is built on Felucca", "ReBorn-1 is built on X0X by Charles Vestal and on Felucca", page)
-    page = once(page, "github.com/charlesvestal/fm1-x0x<span", "X0X's; ReBorn-1's is in this folder's \"more\"<span")
+    page = re.sub(r", or M-VAVE's own updater, M-UPGRADE \(Downloads.*?(?=\",\n)", ".", page)       # (not tried with ReBorn-1)
     page = renamed(page)
+    page = once(page, "ReBorn-1 is built on Felucca", "ReBorn-1 is built on X0X by Charles Vestal and on Felucca")
+    page = once(page, "github.com/charlesvestal/fm1-x0x<span", "X0X's; ReBorn-1's is in this folder's \"more\"<span")
     page = page.replace("the manual's Credits", "The manual's Credits")
     return once(once(page, "/*LIB*/", lib), "/*META*/", meta)
 
@@ -76,26 +77,13 @@ def installer(raw, version):
 def manual(tmp):
     md = read("docs", "MANUAL.md")
     head, title, credits = re.split(r"^(## \d+\. Credits)$", md, maxsplit=1, flags=re.M)
-    # what is only X0X's: its emulator, news page, translation, command line and issue tracker
-    head = re.sub(r"To see what changed in this version.*?\n\n", "", head, flags=re.S)
-    head = re.sub(r"This manual is also in Japanese.*?\n\n", "", head, flags=re.S)
-    head = re.sub(r"To try X0X before you install it.*?\n\n", "", head, flags=re.S)
-    head = re.sub(r"<details><summary>Install from the command line</summary>.*?</details>\n", "", head, flags=re.S)
-    head = head.replace("window and [open an issue](https://github.com/charlesvestal/fm1-x0x/issues).",
-                        "window and send it with your report.")
-    if "/issues" in head or "/emu/" in head:
+    if "/issues" in head or "/emu/" in head or "X0X 1." in head:
         raise SystemExit("the manual still points testers at X0X's own pages")
-    head = renamed(links(head))
-    credits = once(credits, "X0X is free software", "ReBorn-1 is built on **X0X** by Charles Vestal. It is free software")
-    credits = once(credits, "X0X is not affiliated", "ReBorn-1 is not affiliated")
     md = tmp / "MANUAL.md"
-    md.write_text(head + title + credits, encoding="utf-8")
+    md.write_text(links(head) + title + credits, encoding="utf-8")
     out = tmp / "manual.html"
     subprocess.run([sys.executable, str(SRC / "tools" / "manual_html.py"), str(md), str(out)], check=True, capture_output=True)
     page = out.read_text(encoding="utf-8")
-    page = page.replace("<title>X0X", "<title>ReBorn-1").replace("%2520", "%20")
-    page = page.replace("ReBorn-1 for X0X, groovebox", "ReBorn-1, groovebox").replace("<title>ReBorn-1 · X0X", "<title>Manual · ReBorn-1")
-    page = re.sub(r'<a class="home"[^>]*>X0X</a>\n?', "", page)
 
     def inline(m):
         f = SRC / "docs" / m[1]

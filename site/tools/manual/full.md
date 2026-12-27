@@ -512,7 +512,7 @@ Velocity is saved with the pattern, and copy and undo take it along. A step you 
 !screen ratchet | A held step with three hits in it
 Hold a step and turn RATCHET, [K3]. On a 303, press [SEL] first.
 
-- RATCHET is how many hits: OFF, x2, x3, x4, x6, x8, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: x2/2 to x8/2.
+- RATCHET is how many hits: 1, then 2, 3, 4, 6 or 8 HITS, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: 2 IN 2 to 8 IN 2.
 - RAMP makes them get louder or softer. It's in the next set of knobs: press [SEL].
 - RAT PITCH, beside it, makes them rise or fall.
 
@@ -649,7 +649,7 @@ PUMP follows the 909's kick, the 808's or both. That's PUMP BY, on the second CO
 
 | Pages | What they have |
 |---|---|
-| BUS COMP, 2 to 4 | A second compressor. IN switches it on. Then THRESH, MAKEUP, RELEASE, RATIO (2, 4 or 10), ATTACK, SC HPF, which keeps the low end from triggering it, MIX and MODE |
+| BUS COMP, 2 to 4 | A second compressor. IN switches it on. Then THRESH, MAKEUP, RELEASE, RATIO (2, 4 or 10), ATTACK, SC HPF, which keeps the low end from triggering it, MIX and MODE. MODE goes to FULL by itself when you turn RATIO, ATTACK, SC HPF or MIX, because BASIC doesn't have those |
 | COLOUR, 5 | RESO of the FILTER, DIST, GLUE and VOLUME |
 | COMP, 6 and 7 | The master compressor in detail: THRESH, RATIO, ATTACK, RELEASE, MAKEUP, and MIX, which blends in the dry sound. Then PUMP BY and LIMIT |
 | BUS INS 1 and 2, 8 and 9 | Two [insert effects](#inserts) on the main mix |
@@ -789,12 +789,12 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 
 | Skin | What it is |
 |---|---|
-| WALNUT & WIRE | The wooden rack with its knobs and lamps. |
+| WALNUT & WIRE | The wooden rack with its knobs and lamps. The lights and digits come in five colours. |
 | LEVEL ONE | A little platform game in one colour. There are 16 to choose from. |
-| SECOND SUMMER | One big smiley. The steps are its teeth. |
-| SIXTEEN TEETH | Four grins, and eyes for knobs. |
+| SECOND SUMMER | One big smiley. The steps are its teeth. Five colours. |
+| SIXTEEN TEETH | Four grins, and eyes for knobs. Five colours. |
 
-Hold [GLO]. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of [GLO] and you are back where you were. It is kept at once, each skin with its own colour, also while a pattern plays and when you switch the FM-1 off right after. This website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
+Hold [GLO]. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of [GLO] and you are back where you were. Your choice is kept at once, also while a pattern plays, and it's still there after you switch the FM-1 off and on. Each skin keeps its own colour. This website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
 
 ## The settings {settings-list}
 !screen global | SETUP: one setting between the ones before and after it, its value in red digits
@@ -814,8 +814,9 @@ Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that 
 | LIGHTS | ON lights the keys, and the buttons dimly. KEYS lights only the keys. OFF lights neither. |
 | KEY SOUND | STOPPED: you hear a drum as you choose it only while stopped. ALWAYS: every time. |
 | DIGITS or COLOUR | The skin's colour. In WALNUT & WIRE, the lights and digits: red, green, blue, amber or white. |
-| SAVE PROJECT | Saves everything. |
 | AUTOSAVE | OFF saves only when you press [SAVE]. |
+| BLUETOOTH | ON or OFF, and whether something is connected. |
+| SAVE PROJECT | Saves everything. |
 | CLEAR PATTERN | Clears all four parts of this pattern. |
 | CLEAR SONG | Takes out all the bars of the song. |
 | FACTORY RESET | The factory sounds, and no patterns or song. The project you saved stays until you save over it. |
@@ -823,7 +824,6 @@ Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that 
 | 2ND CORE | OFF uses one of the two processor cores, from the next time you switch on. After a crash with both, ReBorn-1 turns it off by itself. |
 | ABOUT | The version, and how full the memory is. |
 | BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
-| BLUETOOTH | ON or OFF, and whether something is connected. |
 | SKIN | How the screens look. [More](#skins). |
 
 # MIDI, Bluetooth and USB audio | midi | plug
@@ -862,7 +862,9 @@ One device can be connected at a time. If you turn Bluetooth on while ReBorn-1 p
 If timing matters, send your clock over USB. Over Bluetooth ReBorn-1 keeps the clock's tempo, also when the radio delays or loses some of it, but after a change of tempo single beats can land early or late, and a Stop can come late. If the clock goes away without a Stop, ReBorn-1 plays on for about a second.
 
 ## Notes and clock {midi-notes}
-Connect by USB or Bluetooth, or use the TRS MIDI IN jack. Each part listens on its own channel:
+Connect by USB or Bluetooth, or use the TRS MIDI IN jack. Over USB, the FM-1 shows up as a MIDI device called ReBorn-1. Since BETA 11 a computer takes it for a new device, so if your music app had an earlier version chosen, choose ReBorn-1 once more.
+
+Each part listens on its own channel:
 
 | Channel | What it plays |
 |---|---|
@@ -995,7 +997,7 @@ Every drum also has Drive, Dist, a reverb send and a delay send, and a Pan unles
 | CP | Tune, Tail, Level |
 | CH, OH | Decay, Tune, Level |
 | CR, RD | Tune, Decay, Level |
-| KIT | Accent |
+| ALL ACCENTS | Accent, Velocity |
 
 | 808 | Its settings |
 |---|---|
@@ -1006,7 +1008,7 @@ Every drum also has Drive, Dist, a reverb send and a delay send, and a Pan unles
 | CP | Tune, Decay, Attack, Sound (clap or maracas), Level |
 | CB, OH, CH | Tune, Decay, Level |
 | CY | Decay, Tune, Tone, Level |
-| KIT | Accent |
+| ALL ACCENTS | Accent |
 
 ## The 303s {bass-settings}
 
