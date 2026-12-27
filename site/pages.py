@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""site/dist as GitHub Pages serves it at reborn.greencross.art, into an empty folder:
+
+  python3 site/pages.py FOLDER
+
+GitHub Pages sends no headers of ours, so the rules in src/_headers go into each page. The sign-ups stay on
+Netlify (src/api.js)."""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+HOST, API = "reborn.greencross.art", "https://reborn-1.netlify.app"
+dist, out = Path(__file__).resolve().parent / "dist", Path(sys.argv[1])
+if [p for p in out.glob("*") if p.name != ".git"]:
+    raise SystemExit(f"{out} is not empty")
+shutil.copytree(dist, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_headers"))
+csp = re.search(r"Content-Security-Policy: (.+)", (dist / "_headers").read_text())[1]
+csp = csp.replace("; frame-ancestors 'none'", "") + f"; connect-src 'self' {API}"  # a page can't set frame-ancestors
+for page in out.rglob("*.html"):
+    at = page.relative_to(out).as_posix().removesuffix("index.html")
+    html, first = page.read_text(), '<meta charset="utf-8">\n'
+    if html.count(first) != 1:
+        raise SystemExit(f"{page}: no place for the rules")
+    page.write_text(html.replace(first, first + f"""<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://{HOST}/{at}">
+"""))
+(out / "CNAME").write_text(HOST + "\n")
+(out / ".nojekyll").touch()
+print(f"{out}: {sum(1 for p in out.rglob('*') if p.is_file())} files")

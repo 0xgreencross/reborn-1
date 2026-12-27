@@ -46,6 +46,9 @@ ok((await owner({ do: "list" })).json.people.length === 0, "forgotten");
 const bob = (await post("/api/signup", { email: "bob@example.com", os: "linux" })).json.link.split("#")[1];
 ok((await post("/api/forget", { key: "x".repeat(32) })).status === 403 && (await post("/api/forget", {})).status === 403, "nobody is forgotten without a link");
 ok((await post("/api/forget", { key: bob })).status === 200 && (await owner({ do: "list" })).json.people.length === 0 && (await get(bob)).status === 403, "Bob deletes his own email");
+const from = f.r.headers;
+ok(from.get("access-control-allow-origin") === "https://reborn.greencross.art" && /x-sha256/.test(from.get("access-control-expose-headers")) &&
+  first.r.headers.get("access-control-allow-origin") === "https://reborn.greencross.art", "the pages on reborn.greencross.art may read the answers, nobody else's");
 await s.close();
 console.log(bad ? `${bad} FAILED` : "all ok");
 process.exit(bad ? 1 : 0);

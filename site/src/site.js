@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { FM1, Player } from "./fm1.js";
 import { openAudio } from "./audio.js";
+import { ask } from "./api.js";
 import { drawPlayable } from "./deck.js";
 import { PADS } from "./pads.js";
 import { screenOn } from "./screen.js";
@@ -298,7 +299,7 @@ $("signup").addEventListener("submit", async (e) => {
   b.disabled = true;
   $("signed").textContent = "Sending";
   try {
-    const r = await fetch("/api/signup", { method: "POST", body: JSON.stringify(v) });
+    const r = await ask("signup", v);
     if (r.status === 400) $("signed").textContent = "That doesn't look like an email address. Check it and press Join the beta again.";
     else if (r.status === 429) $("signed").textContent = "Too many tries from here. Wait a minute and press Join the beta again.";
     else if (!r.ok) throw new Error();

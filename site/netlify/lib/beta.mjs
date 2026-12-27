@@ -86,4 +86,7 @@ export async function body(req) {
   } catch { return null; }
 }
 
-export const answer = (status, v) => Response.json(v, { status, headers: { "cache-control": "no-store" } });
+// the pages people see are on another host (src/api.js), and the browser lets only them read the answers
+export const PAGES = "https://reborn.greencross.art";
+export const shared = { "cache-control": "no-store", "access-control-allow-origin": PAGES, "access-control-expose-headers": "x-version, x-product, x-sha256" };
+export const answer = (status, v) => Response.json(v, { status, headers: shared });

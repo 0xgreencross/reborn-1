@@ -3,6 +3,7 @@
 // to our own server, which answers with the firmware. After X0X's installer page, itself Felucca's.
 import { logicalImage, productOf } from "./fm1pkg.js";
 import { Updater } from "./fm1ota.js";
+import { ask } from "../api.js";
 import { pageSkins } from "../skins/page.js";
 
 const $ = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@ function buttons() { $("go").disabled = busy || !ours; $("stockgo").disabled = b
 const canInstall = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
 
 async function download(file) {
-  const r = await fetch("/api/download", { method: "POST", body: JSON.stringify({ key, file }) });
+  const r = await ask("download", { key, file });
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
   return r;
 }
@@ -125,7 +126,7 @@ $("forget").addEventListener("click", async () => {
   if (!sure) { sure = true; $("forget").textContent = "Yes, delete it"; $("gone").textContent = "This link stops working too, so install or download first."; return; }
   $("forget").disabled = true;
   try {
-    const r = await fetch("/api/forget", { method: "POST", body: JSON.stringify({ key }) });
+    const r = await ask("forget", { key });
     if (!r.ok) throw new Error();
     $("forget").hidden = true;
     $("gone").textContent = "Deleted. You can join again whenever you like.";

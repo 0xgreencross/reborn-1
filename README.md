@@ -3,13 +3,13 @@
 A groovebox firmware for the M-VAVE FM-1: two 303s, an 808 and a 909 that play together, with every part on its own
 USB audio channel, a mixer with effects, and four skins to choose from, each with its own start-up screen.
 
-- **Install it, or play it in your browser:** https://reborn-1.netlify.app
-- **Manual:** https://reborn-1.netlify.app/manual/, or [open/docs/MANUAL.md](open/docs/MANUAL.md)
+- **Install it, or play it in your browser:** https://reborn.greencross.art
+- **Manual:** https://reborn.greencross.art/manual/, or [open/docs/MANUAL.md](open/docs/MANUAL.md)
 - **Firmware:** [open/](open/), how to build it: [open/BUILDING.md](open/BUILDING.md)
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
-To install ReBorn-1, join the beta on [the website](https://reborn-1.netlify.app/#beta): you get your own install link
+To install ReBorn-1, join the beta on [the website](https://reborn.greencross.art/#beta): you get your own install link
 straight away, and it installs from Chrome or Edge. You can also build it yourself: [open/BUILDING.md](open/BUILDING.md).
 
 The 808 and the 909 play ReBirth RB-338's own drum recordings

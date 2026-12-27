@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The firmware, its source and its manual, for someone with an install link.
-import { answer, body, mayInstall, store } from "../lib/beta.mjs";
+import { answer, body, mayInstall, shared, store } from "../lib/beta.mjs";
 import { files, info } from "../lib/private.mjs";
 
 export default async (req, context) => {
@@ -10,7 +10,7 @@ export default async (req, context) => {
   const f = files[b.file];
   return new Response(Buffer.from(f.b64, "base64"), {
     headers: {
-      "content-type": f.type, "cache-control": "no-store", "content-disposition": `attachment; filename="${f.name}"`,
+      ...shared, "content-type": f.type, "content-disposition": `attachment; filename="${f.name}"`,
       "x-version": info.version, "x-product": info.product, "x-sha256": info.sha256,
     },
   });
