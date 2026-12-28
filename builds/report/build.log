@@ -75,8 +75,8 @@ words: 84 own + 51 common -> /home/runner/work/reborn-1/reborn-1/open/web/words/
   ok    core 1 frame, fx_room: sp += -172
   ok    no soft-double routines (single-precision FPU only)
   ok    .hot_text 19888 B in RAM; 2412 B free behind the USB ring
-  ok    image 568568 B; RAM .data+.bss 89988 B of 98304; pool 340064 B of 344064
+  ok    image 580224 B; RAM .data+.bss 90164 B of 98304; pool 340216 B of 344064
   ok    register access: hal/ only (src/, loader/ clean)
-app      /home/runner/work/reborn-1/reborn-1/open/build/x0x.bin  568568 B
+app      /home/runner/work/reborn-1/reborn-1/open/build/x0x.bin  580224 B
 loader   /home/runner/work/reborn-1/reborn-1/open/build/loader/ota.bin  6925 B
 package  /home/runner/work/reborn-1/reborn-1/open/build/x0x.fwsc  696340 B, identity FM-1_900
