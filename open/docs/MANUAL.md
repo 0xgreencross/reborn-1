@@ -109,6 +109,7 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | repeat a beat live | Hold FX and press black key 1, on any screen. |
 | see the sound as a curve | On LIVE, press HOME again for SPECTRUM. |
 | save | Press SAVE. |
+| report a problem or send an idea | Open [the feedback page](https://reborn.greencross.art/feedback/). See [Send feedback](#s19). |
 
 ---
 
@@ -1186,7 +1187,7 @@ Switch the FM-1 on, open [the control page](https://reborn.greencross.art/contro
 
 If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
 
-> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. Tell us how it goes on yours.
+> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. [Tell us](https://reborn.greencross.art/feedback/) how it goes on yours.
 
 Until you connect, the page is a demo: you can look around, but you won't hear anything.
 
@@ -1411,6 +1412,8 @@ same cable.
 ---
 
 ## 19. Troubleshooting
+
+To report a problem or send an idea, use [the feedback page](https://reborn.greencross.art/feedback/) with your install link.
 
 ### A part makes no sound {#silent}
 - Press HOME. If the part's green lamp is out, it's muted. Press its black key, black keys 1 to 4.

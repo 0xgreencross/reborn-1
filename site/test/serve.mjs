@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // dist/ and the functions on this computer, with a store in a scratch folder:  node test/serve.mjs [PORT]
+import { createDecipheriv } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
@@ -10,6 +11,14 @@ import { BlobsServer } from "@netlify/blobs/server";
 const SITE = fileURLToPath(new URL("..", import.meta.url));
 const KIND = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm" };
 
+// a file behind the install links, as someone with a link gets it (private.py, functions/key.mjs)
+export const release = () => JSON.parse(readFileSync(join(SITE, "dist/install/beta/release.json"), "utf8"));
+export function opened(file, open) {
+  const raw = readFileSync(join(SITE, "dist/install/beta", release().files[file].path)), end = raw.length - 16;
+  const d = createDecipheriv("aes-256-gcm", Buffer.from(open, "base64"), raw.subarray(0, 12)).setAuthTag(raw.subarray(end));
+  return Buffer.concat([d.update(raw.subarray(12, end)), d.final()]);
+}
+
 export async function serve(port = 0, ownerKey = "an owner key for tests only") {
   const blobs = new BlobsServer({ directory: mkdtempSync(join(tmpdir(), "beta-")), token: "test" });
   const { port: bp } = await blobs.start();
@@ -17,7 +26,7 @@ export async function serve(port = 0, ownerKey = "an owner key for tests only") 
   process.env.NETLIFY_BLOBS_CONTEXT = Buffer.from(JSON.stringify({ edgeURL, uncachedEdgeURL: edgeURL, siteID: "test", token: "test" })).toString("base64");
   globalThis.Netlify = { env: { get: (k) => (k === "BETA_OWNER_KEY" ? ownerKey : process.env[k]) } };
   const routes = {};
-  for (const f of ["signup", "download", "owner", "forget"]) {
+  for (const f of ["signup", "key", "owner", "forget", "feedback"]) {
     const m = await import(pathToFileURL(join(SITE, "netlify/functions", f + ".mjs")));
     routes[m.config.path] = m;
   }

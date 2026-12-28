@@ -2,6 +2,7 @@
 // Who signed up, and who has an install link.
 //   people/<sha256 of the address>   { email, os, at, invitedAt? }
 //   invites/<sha256 of the key>      { person }
+//   feedback/<sha256 of the address>/<when>   { about, text, version, at }
 // The key itself is only in the link: the store can't give anyone's link away.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
@@ -48,11 +49,40 @@ async function takeBack(st, id) {
   await Promise.all(blobs.map(async (b) => { if ((await st.get(b.key, { type: "json" }))?.person === id) await st.delete(b.key); }));
 }
 
+const DAILY = 30;                                                      // from one person
+export async function addFeedback(st, key, v) {
+  const { person } = await st.get(`invites/${sha(key)}`, { type: "json" }), at = new Date().toISOString(), of = `feedback/${person.slice(7)}/`;
+  const { blobs } = await st.list({ prefix: of + at.slice(0, 10) });
+  if (blobs.length >= DAILY) return false;
+  await st.setJSON(`${of}${at}-${randomBytes(3).toString("hex")}`, { ...v, at });
+  return true;
+}
+
+// what everybody wrote, oldest first, with the address of whoever is still on the list
+export async function feedback(st) {
+  const { blobs } = await st.list({ prefix: "feedback/" }), who = {};
+  const all = await Promise.all(blobs.map(async ({ key }) => {
+    const id = key.split("/")[1];
+    return { id: key.slice(9), email: (await (who[id] ??= st.get(`people/${id}`, { type: "json" })))?.email ?? null, ...(await st.get(key, { type: "json" })) };
+  }));
+  return all.sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// someone's address goes: what they wrote stays, without a trace of who
+async function unsign(st, person) {
+  const { blobs } = await st.list({ prefix: `feedback/${person.slice(7)}/` });
+  await Promise.all(blobs.map(async ({ key }) => {
+    await st.setJSON(`feedback/nobody/${key.split("/")[2]}`, await st.get(key, { type: "json" }));
+    await st.delete(key);
+  }));
+}
+
 // "Delete my email", by whoever has the link: the address goes, and this link with it. Other links stay, as above
 export async function forgetMe(st, key) {
   if (!(await mayInstall(st, key))) return false;
   const at = `invites/${sha(key)}`, { person } = await st.get(at, { type: "json" });
   await st.delete(person);
+  await unsign(st, person);
   await st.delete(at);
   return true;
 }
@@ -61,7 +91,7 @@ export async function revoke(st, email, forget) {
   const id = `people/${sha(email)}`, p = await st.get(id, { type: "json" });
   if (!p) return false;
   await takeBack(st, id);
-  if (forget) await st.delete(id);
+  if (forget) { await st.delete(id); await unsign(st, id); }
   else await st.setJSON(id, { email: p.email, os: p.os, at: p.at });
   return true;
 }
@@ -78,15 +108,15 @@ export function isOwner(req, secret) {
 }
 
 // a small JSON body, or null
-export async function body(req) {
+export async function body(req, most = 2000) {
   try {
     const s = await req.text();
-    const v = s.length <= 2000 ? JSON.parse(s) : null;
+    const v = s.length <= most ? JSON.parse(s) : null;
     return v && typeof v === "object" ? v : null;
   } catch { return null; }
 }
 
 // the pages people see are on another host (src/api.js), and the browser lets only them read the answers
 export const PAGES = "https://reborn.greencross.art";
-export const shared = { "cache-control": "no-store", "access-control-allow-origin": PAGES, "access-control-expose-headers": "x-version, x-product, x-sha256" };
+export const shared = { "cache-control": "no-store", "access-control-allow-origin": PAGES };
 export const answer = (status, v) => Response.json(v, { status, headers: shared });

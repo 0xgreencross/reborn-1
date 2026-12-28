@@ -11,6 +11,7 @@ from pathlib import Path
 
 D = Path(sys.argv[1])
 CONTROL = "https://reborn.greencross.art/control/"      # (it needs Bluetooth or MIDI, which a preview may not use)
+FEEDBACK = "https://reborn.greencross.art/feedback/"
 KIND = {".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".svg": "image/svg+xml"}
 
 
@@ -67,7 +68,7 @@ OUT = Path(sys.argv[2])
 OUT.mkdir(exist_ok=True)
 
 
-html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"').replace('href="play/"', 'href="editor.html"').replace('href="control/"', f'href="{CONTROL}"').replace('src="img/control.jpg"', f'src="{data("img/control.jpg")}"')
+html = (D / "index.html").read_text().replace('href="install/#stock"', 'href="install.html"').replace('href="manual/"', 'href="manual.html"').replace('href="manual/full.html"', 'href="manual-full.html"').replace('href="play/"', 'href="editor.html"').replace('href="feedback/"', f'href="{FEEDBACK}"').replace('href="control/"', f'href="{CONTROL}"').replace('src="img/control.jpg"', f'src="{data("img/control.jpg")}"')
 css = re.sub(r"url\((fonts/[^)]+)\)", lambda m: f"url({data(m[1])})", (D / "style.css").read_text())
 html = re.sub(r'<link rel="preload".*\n', "", html)
 html = html.replace('<link rel="stylesheet" href="style.css">',
@@ -88,7 +89,7 @@ $("signup").querySelector("button").disabled = false;
 html = dressed(html, "site.js", patch=quiet, wasm=True)
 (OUT / "index.html").write_text(html)
 
-page = (D / "install" / "index.html").read_text().replace('href="../"', 'href="index.html"')
+page = (D / "install" / "index.html").read_text().replace('href="../"', 'href="index.html"').replace('href="../feedback/"', f'href="{FEEDBACK}"')
 page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="install.css">',
             '<meta name="claude:search" content="A design preview of the ReBorn-1 install page: sixteen step keys light up as firmware is written to '
             'a simulated FM-1 synthesizer. Nothing real is written.">\n'
@@ -105,7 +106,8 @@ def simulated(inst):
   if (file !== "firmware") throw new Error("not in the preview");
   const raw = new Uint8Array(609795).map((_, i) => i * 31);
   for (let i = 0; i < 20; i++) raw[i * 48 + 47] = i < 8 ? "FM-1_900".charCodeAt(i) + i + 1 : 0x7D;
-  return new Response(raw, { headers: { "x-sha256": await hex(raw), "x-product": "FM-1_900", "x-version": "BETA 3" } });
+  release = { sha256: await hex(raw), product: "FM-1_900", version: "BETA" };
+  return { data: raw.buffer };
 }
 
 """ + inst[b:]
@@ -141,7 +143,7 @@ for f, to, what, script in (
     page = swap(page, '<link rel="stylesheet" href="../style.css">\n<link rel="stylesheet" href="manual.css">', f'<meta name="claude:search" content="{what}">\n{mcss}')
     page = re.sub(r'(src|href)="(img/[^"]+)"', lambda m: f'{m[1]}="{data("manual/" + m[2])}"', page)
     page = page.replace('src="../img/control.jpg"', f'src="{data("img/control.jpg")}"')
-    for a, b in (("../install/#stock", "install.html"), ("../play/", "editor.html"), ("../control/", CONTROL), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
+    for a, b in (("../install/#stock", "install.html"), ("../play/", "editor.html"), ("../control/", CONTROL), ("../feedback/", FEEDBACK), ("../#beta", "index.html#beta"), ("../", "index.html"), ("./", "manual.html")):
         page = page.replace(f'href="{a}"', f'href="{b}"')
     page = page.replace('href="full.html', 'href="manual-full.html')
     page = dressed(page, script, "manual", wasm=script == "play.js")

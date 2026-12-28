@@ -3,8 +3,7 @@
 // (after build.sh and private.py; needs playwright)
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { serve } from "./serve.mjs";
-import { files } from "../netlify/lib/private.mjs";
+import { opened, release, serve } from "./serve.mjs";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const shots = process.argv[2], here = (f) => new URL(f, import.meta.url);
@@ -13,13 +12,21 @@ const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) b
 const s = await serve(), b = await chromium.launch();
 const owner = async (v) => (await fetch(s.url + "/api/owner", { method: "POST", headers: { authorization: `Bearer ${s.ownerKey}` }, body: JSON.stringify(v) })).json();
 
+const firmware = await (async () => {
+  const post = async (path, v) => (await fetch(s.url + path, { method: "POST", body: JSON.stringify(v) })).json();
+  const key = (await post("/api/signup", { email: "test@example.com", os: "mac" })).link.split("#")[1];
+  const { open } = await post("/api/key", { key, file: "firmware", release: release().sha256 });
+  await post("/api/forget", { key });
+  return opened("firmware", open);
+})();
+
 // a page whose browser has a simulated FM-1 on USB (fake: its options; null: no FM-1; "denied": MIDI refused)
 async function page(path, fake = {}, opt = {}) {
   const c = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...opt }), p = await c.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d/.test(m.text())) errors.push(m.text()); });
   await p.route("**/install/fake-fm1.js", (r) => r.fulfill({ contentType: "text/javascript", body: readFileSync(here("fake-fm1.js")) }));
-  await p.route("**/install/truth", (r) => r.fulfill({ body: Buffer.from(files.firmware.b64, "base64") }));
+  await p.route("**/install/truth", (r) => r.fulfill({ body: firmware }));
   await p.addInitScript((fake) => {
     navigator.requestMIDIAccess = async () => {
       if (fake === "denied") throw new Error("denied");
@@ -72,6 +79,35 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   await p.waitForFunction(() => !document.getElementById("dock").hidden);
   await p.waitForTimeout(1500);
   ok(!errors.length, "front page: no errors " + errors);
+}
+{ // feedback, in the browser that opened an install link, and in another
+  const mine = (await (await fetch(s.url + "/api/signup", { method: "POST", body: JSON.stringify({ email: "cat@example.com", os: "mac" }) })).json()).link;
+  const { p, errors, text } = await page(mine);
+  await p.locator("#go").waitFor();
+  await p.click("#tell");
+  await p.locator("#form").waitFor();
+  await p.goto(s.url + "/feedback/");
+  ok(!(await p.locator("#ask").isVisible()) && await p.inputValue("#version") === release().version, "the feedback page knows a tester, and the newest version");
+  await p.fill("#text", "The snare <b>clicks</b>\non step 5"); await p.click("#send");
+  await p.locator("#again").waitFor();
+  let { feedback } = await owner({ do: "feedback" });
+  ok(feedback.length === 1 && feedback[0].email === "cat@example.com" && feedback[0].text === "The snare <b>clicks</b>\non step 5" && feedback[0].about === "broken", "and what they write arrives");
+  const o = await page("/feedback/");
+  await shot(o.p, "feedback", true);
+  await o.p.fill("#text", "Hello"); await o.p.fill("#link", "nonsense"); await o.p.click("#send");
+  ok(/isn't an install link/.test(await o.text("fails")), "without a link: it asks for one");
+  await o.p.fill("#link", "https://reborn.greencross.art/install/#" + "x".repeat(32)); await o.p.click("#send");
+  await o.p.waitForFunction(() => /any more/.test(document.getElementById("fails").textContent));
+  ok((await owner({ do: "feedback" })).feedback.length === 1 && await o.p.inputValue("#text") === "Hello", "a dead link sends nothing and keeps the text");
+  await o.p.fill("#link", s.url + mine); await o.p.click('[value="idea"]'); await o.p.click("#send"); await o.p.locator("#again").waitFor();
+  ok((await owner({ do: "feedback" })).feedback[1].about === "idea", "pasted, a link that works does");
+  await shot(o.p, "feedback-sent");
+  const f = await page("/feedback/", {}, devices["iPhone 13"]);
+  ok(await f.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "it fits a phone"); await shot(f.p, "feedback-phone", true);
+  await owner({ do: "forget", email: "cat@example.com" });
+  ({ feedback } = await owner({ do: "feedback" }));
+  ok(feedback.length === 2 && feedback.every((x) => x.email === null) && !JSON.stringify(feedback).includes("cat@"), "a deleted email leaves the feedback without a name");
+  ok(!errors.length && !o.errors.length, "feedback page: no errors " + errors + o.errors);
 }
 const { link } = await owner({ do: "invite", email: "ann@example.com" }), path = new URL(link).pathname + new URL(link).hash;
 await owner({ do: "list" });

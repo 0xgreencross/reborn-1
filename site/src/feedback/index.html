@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- head.py -->
+<title>Feedback on ReBorn-1</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://reborn.greencross.art/feedback/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#bfc4cc">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReBorn-1">
+<meta property="og:url" content="https://reborn.greencross.art/feedback/">
+<meta property="og:title" content="Feedback on ReBorn-1">
+<meta property="og:description" content="Free firmware that turns the M-VAVE FM-1 into a groovebox.">
+<meta property="og:image" content="https://reborn.greencross.art/social/reborn-1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The FM-1 running ReBorn-1, under the name in large pixel letters">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /head.py -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../install/install.css">
+<link rel="stylesheet" href="../skins/skins.css">
+<script src="../skins/first.js"></script>
+</head>
+<body>
+<header class="top">
+  <nav aria-label="Main">
+    <a class="mark" href="../" aria-label="ReBorn-1, home">REBORN<b>-1</b></a>
+    <a class="join" href="../#beta">Join the beta</a>
+  </nav>
+</header>
+
+<main>
+<section class="put tell">
+  <h1>Feedback</h1>
+  <div class="does">
+    <p class="lead" id="lead">Tell us what you found on your FM-1.</p>
+    <form id="form">
+      <div id="ask" hidden>
+        <label for="link">Your install link</label>
+        <input id="link" type="text" autocomplete="off" spellcheck="false">
+        <p class="small">Feedback is for people in the beta. Paste the link you got when you joined. Lost it? <a href="../#beta">Join again</a> with the same email and you get a new one.</p>
+      </div>
+      <fieldset>
+        <legend>It's about</legend>
+        <label><input type="radio" name="about" value="broken" checked> Something broken</label>
+        <label><input type="radio" name="about" value="idea"> An idea</label>
+        <label><input type="radio" name="about" value="other"> Something else</label>
+      </fieldset>
+      <label for="text">What happened, or what would you like?</label>
+      <textarea id="text" rows="9" maxlength="4000" required></textarea>
+      <label for="version">Version on your FM-1</label>
+      <input id="version" type="text" maxlength="40" autocomplete="off" placeholder="BETA">
+      <button class="go" type="submit" id="send"><span>Send feedback</span></button>
+      <p class="small">We see the email you joined with, so we can write back.</p>
+    </form>
+    <p class="says" id="says" role="status"></p>
+    <p class="fails" id="fails" role="alert"></p>
+    <p class="acts" id="again" hidden><button class="go plain" type="button"><span>Send something else</span></button></p>
+  </div>
+  <div class="know">
+    <h2 class="plainhead">If something is broken, tell us</h2>
+    <ul>
+      <li>what you pressed, step by step, and what you expected instead</li>
+      <li>if it happens every time</li>
+      <li>if it was playing, and how many parts were on</li>
+      <li>what was connected: USB, Bluetooth or the MIDI jack</li>
+      <li>after a red CRASH screen, the words and numbers on it</li>
+    </ul>
+    <p>To see the version, press GLO on the <span>FM-1</span> and turn SELECT to ABOUT.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="mark" aria-hidden="true">REBORN<b>-1</b></p>
+  <p>ReBorn-1 is free software under the <span>GPL-3.0</span>, with no warranty. It's built on X0X by Charles Vestal and on Felucca by H&uuml;gelton Instruments.</p>
+  <p>ReBorn-1 is an independent project. It isn't made, sold or endorsed by M-VAVE. FM-1 is M-VAVE's name for its instrument.</p>
+</footer>
+<script type="module" src="feedback.js"></script>
+</body>
+</html>

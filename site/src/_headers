@@ -4,3 +4,5 @@
   X-Content-Type-Options: nosniff
 /install/*
   X-Robots-Tag: noindex
+/feedback/*
+  X-Robots-Tag: noindex

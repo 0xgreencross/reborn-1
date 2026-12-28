@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// For whoever runs the beta (tools/beta.mjs): the list, a link for someone, taking it back, forgetting someone.
-import { PAGES, address, answer, body, invite, isOwner, people, revoke, store } from "../lib/beta.mjs";
+// For whoever runs the beta (tools/beta.mjs): the list, the feedback, a link for someone, taking it back, forgetting someone.
+import { PAGES, address, answer, body, feedback, invite, isOwner, people, revoke, store } from "../lib/beta.mjs";
 
 export default async (req, context) => {
   if (!isOwner(req, Netlify.env.get("BETA_OWNER_KEY"))) return answer(403, { error: "owner" });
   const b = await body(req), st = store(context);
   if (b?.do === "list") return answer(200, { people: await people(st) });
+  if (b?.do === "feedback") return answer(200, { feedback: await feedback(st) });
+  if (b?.do === "drop" && typeof b.id === "string") { await st.delete(`feedback/${b.id}`); return answer(200, { ok: true }); }
   const email = address(b?.email);
   if (!email) return answer(400, { error: "email" });
   if (b.do === "invite") {

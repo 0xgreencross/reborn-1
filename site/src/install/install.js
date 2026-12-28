@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The install page. The link in the email is /install/#KEY: the key stays in the browser's address bar and goes only
-// to our own server, which answers with the firmware. After X0X's installer page, itself Felucca's.
+// The install page. The link is /install/#KEY: the key goes only to our own server, which answers with what opens the
+// encrypted files in beta/ (../../private.py). After X0X's installer page, itself Felucca's.
 import { logicalImage, productOf } from "./fm1pkg.js";
 import { Updater } from "./fm1ota.js";
-import { ask } from "../api.js";
+import { ask, remember } from "../api.js";
 import { pageSkins } from "../skins/page.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,10 +43,14 @@ function buttons() { $("go").disabled = busy || !ours; $("stockgo").disabled = b
 
 const canInstall = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
 
+let release = null;
 async function download(file) {
-  const r = await ask("download", { key, file });
-  if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
-  return r;
+  const get = async (r) => { r = await r; if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status }); return r; };
+  release ??= await (await get(fetch("beta/release.json", { cache: "no-cache" }))).json();
+  const { open } = await (await get(ask("key", { key, file, release: release.sha256 }))).json(), f = release.files[file];
+  const raw = await (await get(fetch(`beta/${f.path}`))).arrayBuffer();
+  const k = await crypto.subtle.importKey("raw", Uint8Array.from(atob(open), (c) => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+  return { ...f, data: await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, k, raw.slice(12)) };
 }
 
 async function open() {
@@ -58,9 +62,11 @@ async function open() {
     return;
   }
   try {
-    const r = await download("firmware"), raw = new Uint8Array(await r.arrayBuffer());
-    if (await hex(raw) !== r.headers.get("x-sha256") || productOf(raw) !== r.headers.get("x-product")) throw new Error("the download is damaged");
-    const version = r.headers.get("x-version").replace("BETA", "beta");
+    const raw = new Uint8Array((await download("firmware")).data);
+    if (await hex(raw) !== release.sha256 || productOf(raw) !== release.product) throw new Error("the download is damaged");
+    const version = release.version.replace("BETA", "beta");
+    remember(key);
+    $("tell").href = `../feedback/#${key}`;
     $("next").hidden = false;
     if (!canInstall) {
       lead("Open this on a computer, in Chrome or Edge.", `Your link works, but this browser can't reach the FM-1 over USB. Send the link to your computer and open it there.`);
@@ -130,6 +136,7 @@ $("forget").addEventListener("click", async () => {
   try {
     const r = await ask("forget", { key });
     if (!r.ok) throw new Error();
+    remember(null);
     $("forget").hidden = true;
     $("gone").textContent = "Deleted. You can join again whenever you like.";
   } catch { $("forget").disabled = false; $("gone").textContent = "That didn't go through. Check your connection and press it again."; }
@@ -147,9 +154,9 @@ $("stockfile").addEventListener("change", async (e) => {
 for (const b of document.querySelectorAll("[data-file]")) b.addEventListener("click", async () => {
   $("got").textContent = "Downloading";
   try {
-    const r = await download(b.dataset.file), a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob());
-    a.download = /filename="([^"]+)"/.exec(r.headers.get("content-disposition"))[1];
+    const f = await download(b.dataset.file), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([f.data], { type: f.type }));
+    a.download = f.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     $("got").textContent = `Saved ${a.download} to your downloads.`;

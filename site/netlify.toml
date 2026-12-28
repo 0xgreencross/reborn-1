@@ -1,6 +1,7 @@
-# The site is built where Emscripten is (build.sh, then private.py); Netlify only serves dist/ and the functions.
+# Only the functions are here: the pages are on GitHub Pages (pages.py), and so are the betas, encrypted (private.py).
+# Deploy this only when netlify/ changes: every deploy costs 15 of the month's 300 credits.
 [build]
-  publish = "dist"
+  publish = "netlify/public"
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"

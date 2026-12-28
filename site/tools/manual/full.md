@@ -44,6 +44,7 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | repeat a beat live | Hold [FX] and press [B1], on any screen. |
 | see the sound as a curve | On LIVE, press [HOME] again for SPECTRUM. |
 | save | Press [SAVE]. |
+| report a problem or send an idea | Open [the feedback page](../feedback/). See [Send feedback](#feedback). |
 
 # The FM-1 in front of you | front | u909
 You have one screen, eight knobs, fourteen buttons and 27 keys. This is what they do in ReBorn-1. The names printed on the FM-1 come from another firmware, so some don't match. The card for each button tells you what it does here: [hold it down](#help).
@@ -893,7 +894,7 @@ Look for the name ReBorn-1 and four more characters. Connect it from the app tha
 | Android | In an app with Bluetooth MIDI, scan and tap ReBorn-1. |
 | Windows | Pair ReBorn-1 in Settings > Bluetooth, then choose it in an app that supports Bluetooth MIDI. |
 
-> Only the Mac has been tested so far. On the other devices this is how it should work. Tell us if it doesn't.
+> Only the Mac has been tested so far. On the other devices this is how it should work. [Tell us](../feedback/) if it doesn't.
 
 One device can be connected at a time. If you turn Bluetooth on while ReBorn-1 plays, it says WHEN STOPPED, because the radio needs a moment of silence to start. FAILED means the radio didn't start. Switch the FM-1 off and on to try again.
 
@@ -964,7 +965,7 @@ Switch the FM-1 on, open [the control page](../control/) and press Bluetooth. Ch
 
 If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
 
-> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. Tell us how it goes on yours.
+> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. [Tell us](../feedback/) how it goes on yours.
 
 Until you connect, the page is a demo: you can look around, but you won't hear anything.
 
@@ -1035,7 +1036,7 @@ Hold [OCT-] and [OCT+] while you switch the FM-1 on. The screen asks you to pres
 With every part, effect and recording going at once, the FM-1 is near its limit. The knobs then answer late, and ReBorn-1 makes some sounds simpler so that nothing drops out. Take off an insert or two. PERFORMANCE, in SETUP, shows how hard it's working.
 
 ## The screen turned red {crash}
-ReBorn-1 crashed. It shows a red CRASH screen for a few seconds and starts again. Take a photo of the screen if you can, and tell us what you were doing.
+ReBorn-1 crashed. It shows a red CRASH screen for a few seconds and starts again. Take a photo of the screen if you can, and [tell us](../feedback/) what you were doing.
 
 After two crashes in a row while starting, it comes up in SAFE MODE. There's no sound, but USB works, so you can install again from your install page. Press [PLAY] to try a normal start.
 
@@ -1054,6 +1055,11 @@ If the screen stays blank and only the red charging light is on, the FM-1 may be
 3. When it says it's waiting, plug the FM-1 in and switch it on.
 4. It saves a copy of the FM-1's memory, then asks before it writes anything. Type yes and press Return.
 5. Leave everything plugged in until it says it's restarting the FM-1. It starts with M-VAVE's firmware, and you can install ReBorn-1 again from there.
+
+## Send feedback {feedback}
+[The feedback page](../feedback/) is for people in the beta, so it needs your install link. In a browser that has opened your link before, it already knows you. Anywhere else, paste the link. If you lost it, join the beta again with the same email and you get a new one.
+
+Say what you pressed, what you expected and what happened instead. The version is in [GLO] > ABOUT. We see the email you joined with, so we can write back. If you delete your email on the install page, what you wrote stays, without your address.
 
 # Every setting | tables | plain
 Most settings go from 0 to 127. PAN goes from L64 through C, the middle, to R63.
