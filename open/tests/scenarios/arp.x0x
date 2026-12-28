@@ -159,3 +159,31 @@ midi 82 33 00
 wait 100
 expect arpkeys1 0
 expect arpnote1 -1
+# the user's eight are full: the next made scale says so and stays as it is
+part 303A
+page SCALE
+echo eight
+arp 0 12 1
+tapkey b1
+arp 0 12 2
+tapkey b1
+arp 0 12 3
+tapkey b1
+arp 0 12 4
+tapkey b1
+arp 0 12 5
+tapkey b1
+arp 0 12 7
+tapkey b1
+arp 0 12 8
+tapkey b1
+expect userscale7 >0
+arp 0 12 9
+wait 200
+listen
+tapkey b1
+wait 200
+said 8 FULL
+expect arp0.12 9
+whole
+shot full.png
