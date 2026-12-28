@@ -208,6 +208,7 @@ typedef struct {
     volatile uint8_t ch[NTRACKS];     /* each part's MIDI channel, 0-15 (in and out); SEQ_CH_OFF = none */
     uint8_t song_rep;                 /* the song bar playing: its passes still to play (SONG_REP) */
     volatile uint32_t mute;           /* MUTE_* bits */
+    volatile uint32_t mute_hand;      /* the part mutes made by hand (mute's layout): the song's bars leave them on */
     volatile uint32_t vmute;          /* drum tracks muted on their own (bit k * NDRUM + v): kept apart from
                                        * the part mutes, which the song and HOME set as a whole */
     volatile uint32_t solo;           /* SOLO: the mute bits' layout (a drum, a 303), and SOLO_KIT(k) for a

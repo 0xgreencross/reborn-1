@@ -2761,8 +2761,15 @@ static void held_note_by(int by)
 
 static void mute_part(int p)                         /* a whole part on / off (LIVE, MUTES) */
 {
-    seq.mute = part_muted(p) ? seq.mute & ~MUTE_MASK[p] : seq.mute | MUTE_MASK[p];
+    if (part_muted(p)) {
+        seq.mute_hand &= ~MUTE_MASK[p];               /* (before mute: a bar starting in between brings it back) */
+        seq.mute &= ~MUTE_MASK[p];
+    } else {
+        seq.mute_hand |= MUTE_MASK[p];                /* it stays, whatever the song's next bars say */
+        seq.mute |= MUTE_MASK[p];
+    }
     if (seq.song_rec && seq.playing && seq.song_pos < song()->len) {   /* song recording: this bar too */
+        seq.mute_hand &= ~MUTE_MASK[p];               /* (the song has it now) */
         song_bar_t *b = &song()->bar[seq.song_pos];
         int m = seq.solo ? seq_part_silent(&seq, p) : part_muted(p);
         b->mute = (uint8_t)(m ? b->mute | 1u << p : b->mute & ~(1u << p));

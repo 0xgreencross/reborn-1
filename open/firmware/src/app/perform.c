@@ -35,6 +35,7 @@ typedef struct {
     uint8_t quantise;
     uint32_t mute_pend;                /* QUANTISE: the mutes the bar's end brings */
     uint8_t mute_pending;
+    uint8_t mute_parts;                /* and whose they are (bit p = part p) */
     uint32_t mute_t[NPARTS];           /* a mute key's press (a long hold is momentary) */
     uint8_t mute_flip[NPARTS];
     uint8_t fill_mode;                 /* 0 off, 1 held, 2 latched, 3 armed for the next bar */
@@ -359,8 +360,11 @@ static void live_tick(void)
         live.fill_mode = 0;
     eng_fill = (uint8_t)(live.fill_mode == 1 || live.fill_mode == 2 || engine_fill_bar());
     if (live.mute_pending && engine_bar_wrapped()) {  /* QUANTISE: the bar ended */
-        seq.mute = live.mute_pend;
+        int p;
         live.mute_pending = 0;
+        for (p = 0; p < NPARTS; p++)                  /* the parts pressed, no others: the song's bar has set those */
+            if ((live.mute_parts >> p & 1u) && (live.mute_pend & MUTE_MASK[p]) != (seq.mute & MUTE_MASK[p]))
+                mute_part(p);
     }
     live_scene_apply();
 }
@@ -370,6 +374,7 @@ static void live_mute(int p)
     uint32_t base = live.mute_pending ? live.mute_pend : seq.mute;
     uint32_t nm = (base & MUTE_MASK[p]) == MUTE_MASK[p] ? base & ~MUTE_MASK[p] : base | MUTE_MASK[p];
     if (live.quantise && seq.playing) {
+        live.mute_parts = (uint8_t)((live.mute_pending ? live.mute_parts : 0u) ^ 1u << p);
         live.mute_pend = nm;
         live.mute_pending = 1;
         engine_bar_wrapped();                         /* (from now) */
@@ -393,6 +398,7 @@ static void live_all_off(void)
     engine_perf_clear();
     live.fill_mode = 0;
     live.mute_pending = 0;
+    seq.mute_hand = 0;
     seq.mute = 0;
     seq.vmute = 0;
     seq.solo = 0;
