@@ -1010,6 +1010,11 @@ static int expect(const char *what, const char *val)
         got = ui.help;
     else if (!strcmp(what, "rec"))
         got = ui.rec;
+    else if (!strcmp(what, "wpos"))                 /* step recording: the step to write next (1-based), of the part shown */
+        got = ui.wpos[ui.part] + 1;
+    else if (!strncmp(what, "recset", 6))           /* recsetK: how it records: 0 mode (0 NORMAL 1 OVERDUB 2 ADD), 1 quantize, 2 the
+                                                     * white keys, 3 count-in, 4 knobs */
+        got = rs_get(atoi(what + 6));
     else if (!strcmp(what, "skin"))                 /* 0 WALNUT & WIRE .. 3 SIXTEEN TEETH; its colour; dark on light */
         got = skin_now();
     else if (!strcmp(what, "hue"))

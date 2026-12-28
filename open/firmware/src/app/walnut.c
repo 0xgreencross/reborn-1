@@ -75,16 +75,16 @@ static void w_snap(void)
     v = (int)(fm_fabsf(engine_gr_db()) * 1.6f);
     ws.gr = (uint8_t)(v > 32 ? 32 : v);
     for (i = 0; i < NTRACKS; i++)
-        ws.step[i] = seq.playing ? eng_step[i] : 255;
+        ws.step[i] = seq.playing ? eng_step[i] : i == ui.part && step_rec() ? (uint8_t)cursor() : 255;   /* (step recording: where) */
     for (i = 0; i < NKIT; i++) {
-        ws.dstep[i] = seq.playing ? (uint8_t)engine_drum_step(i, ui.sel[i]) : 255;
+        ws.dstep[i] = seq.playing ? (uint8_t)engine_drum_step(i, ui.sel[i]) : ws.step[i];
         for (v = 0; v < NDRUM; v++)
             ws.hit[i][v] = (uint8_t)(track_silent(i, v) ? 0 : eng_hit[i][v] > 70 ? 2 : 1);
     }
     for (i = 0; i < NBASS; i++) {
         const bpart_t *bp = &pat_of(PART_303A + i)->bass[i];
         const int s = ws.step[TRK_BASS0 + i];
-        ws.note[i] = (int8_t)(kbd_held_note[i] ? kbd_held_note[i] : s < NSTEPS && !seq_part_silent(&seq, PART_303A + i) &&
+        ws.note[i] = (int8_t)(kbd_held_note[i] ? kbd_held_note[i] : s < NSTEPS && seq.playing && !seq_part_silent(&seq, PART_303A + i) &&
                               bstep_gate(&bp->step[s]) != G_REST ? held_note_of(bp, s) + bp->transpose - 24 : -1);
     }
     ws.beat = !seq.playing || eng_step[TRK_DRUM] % 4 < 2;
@@ -1047,6 +1047,22 @@ static void pg_sound(void)
 }
 
 /* ------------------------------------------------------------------ the patterns: HOME held; where to copy: SAVE held */
+static const char *rec_word(void)                                     /* what the mode does, in the display */
+{
+    static const char *const T[3] = {"NEW TAKE", "LAYERS", "FILLS GAPS"};
+    return T[rs_get(RC_MODE)];
+}
+static void pg_rec(void)                                              /* REC held: how it records */
+{
+    const look_t *L = &LOOK[ui.part];
+    bank_header(K_MAROON, "RECORD", K_WHITE);
+    knob_row(L);
+    g_plate(8, FIELD, 224, QK_Y - 2 - FIELD, L);
+    g_glass(13, FIELD + 5, 214, 54);
+    g_fit(120, FIELD + 12, rec_word(), 200, 24, dig(), AC);
+    g_fit(120, FIELD + 40, is_drum() ? "DRUM KEY: ERASE" : "SEL: ERASE", 200, 12, dig(), AC);
+    quads("NORMAL", "OVER|DUB", "ADD", "QUAN|TIZE", 1 << rs_get(RC_MODE) | rs_get(RC_QUANT) << 3);
+}
 static void pg_patterns(void)
 {
     const int copy = ui.over == OV_COPY, bh = copy ? -1 : black_held(NPARTS), who = bh >= 0 ? ORDER[bh] : -1;
@@ -1884,7 +1900,7 @@ static const char *const HELP[NB][5] = {                              /* the pag
     [B_EDIT] = {"EDIT", "PICK DRUM", "UNDO COPY", "LENGTH", 0}, [B_GLO] = {"SETUP", "MUTES", "DO IT", "CHANGE", 0},
     [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "FILTER", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
     [B_ARP] = {"LINES", "MUTES", "NEW LINE", "RECIPE", 0}, [B_SEQ] = {"STEPS", "PICK DRUM", "STEPS", "SOUND", 0},
-    [B_PLAY] = {"PLAY, STOP", 0, 0, 0, 0}, [B_REC] = {"RECORD", "PLAY", "PLAY", "RECORDED", 0},
+    [B_PLAY] = {"PLAY, STOP", 0, 0, 0, 0}, [B_REC] = {"RECORD", "ERASE", "MODES", "RECORDED", 0},
     [B_OCTDN] = {"PAGE BACK", 0, "303: LOWER", 0, 0}, [B_OCTUP] = {"PAGE ON", 0, "303: HIGHER", 0, 0}};
 static void help_card(void)
 {
@@ -1953,6 +1969,8 @@ static void ww_page(void)
     }
     if (ws.held >= 0)
         pg_held();
+    else if (ui.over == OV_REC)
+        pg_rec();
     else if (ui.over)
         pg_patterns();
     else

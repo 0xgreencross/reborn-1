@@ -721,6 +721,15 @@ static void pp_sound(void)
         }
     }
 }
+static void pp_rec(void)
+{
+    pbank("RECORD");
+    pknobs();
+    pfield();
+    K->cap(4, 62, 112, 18, rec_word(), CAP_BIG | CAP_LIT);
+    pt(60, 84, is_drum() ? "DRUM KEY: ERASE" : "SEL: ERASE", FL_MID, pc[PC_TEXT], PT(112, AC, 0));
+    pquads(97, 21, "NORMAL", "OVER|DUB", "ADD", "QUAN|TIZE", 1 << rs_get(RC_MODE) | rs_get(RC_QUANT) << 3);
+}
 static void pp_patterns(void)
 {
     const int copy = ui.over == OV_COPY, bh = copy ? -1 : black_held(NPARTS), who = bh >= 0 ? ORDER[bh] : -1;
@@ -1270,6 +1279,8 @@ static void p_page(void)
     }
     if (ws.held >= 0)
         pp_held();
+    else if (ui.over == OV_REC)
+        pp_rec();
     else if (ui.over)
         pp_patterns();
     else

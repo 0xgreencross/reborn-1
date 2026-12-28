@@ -40,7 +40,8 @@ static const char *const PART_T[NPARTS] = {"909", "808", "303 A", "303 B"};
 enum { O_NONE, O_ASK };                                /* a question in front of everything */
 enum { ACT_NONE, ACT_SAVE, ACT_CLEAR_PART, ACT_CLEAR_PAT, ACT_COPY, ACT_RESET, ACT_ABOUT, ACT_SONG_INS,
        ACT_SONG_DEL, ACT_SONG_CLR, ACT_PERF, ACT_PERF_TEST };
-enum { OV_NONE, OV_PAT, OV_COPY };                     /* ui.over: HOME held: the patterns; SAVE held: where a copy goes */
+enum { OV_NONE, OV_PAT, OV_COPY, OV_REC };             /* ui.over: HOME held: the patterns; SAVE held: where a copy goes; REC
+                                                        * held: how it records */
 typedef struct { uint8_t kind, a, b, c; } pref_t;      /* something a knob turns ("param refs" below) */
 
 typedef struct {
@@ -65,7 +66,9 @@ typedef struct {
     int8_t oct;
     uint8_t rec;
     uint8_t freeplay[NBASS];           /* FREE PLAY: the keys play the 303, nothing written (not saved) */
-    uint8_t wpos[NBASS];
+    uint8_t wpos[NPARTS];              /* step recording: the step each part writes next */
+    uint8_t rlen;                      /* and how many steps a note takes, - 1 (it moves on by as many) */
+    uint8_t rpage;                     /* REC held: its second four knobs */
     int8_t held_step;
     uint8_t step_edited;
     uint8_t step_preview;              /* the held step is sounding (only while stopped) */
@@ -245,11 +248,13 @@ static void warn(const char *a, const char *b) { say_as(a, b, ANN_NOW | ANN_KEEP
 enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRANS, R_GEN,
        R_TEMPO, R_ACCENT, R_CLKOUT, R_NOTEOUT, R_PALETTE, R_SKIN, R_KEYLED, R_KEYSOUND, R_AUTOSAVE, R_ACT, R_SBAR, R_SPAT,
        R_SLEN, R_STALLS, R_HDR, R_TAPE, R_MIDICH, R_OUTLOUD, R_OUTPH, R_STOPECHO, R_SREP, R_BATT, R_USBFULL, R_FREEPLAY, R_CORES, R_CCOUT,
-       R_MIXCH, R_BT, R_VLEN,
+       R_MIXCH, R_BT, R_VLEN, R_REC,   /* R_REC: how it records (a: RC_*) */
        R_STEP, R_XF, R_LIVE, R_PART };   /* R_TAPE: the delay's one-knob TAPE (DIGI .. worn tape); R_STEP: the held step's own (a:
                                               * ST_*); R_XF: the crossfader; R_LIVE: the punch-ins' (a: LV_*); R_PART: SONG's part */
 enum { ST_NOTE, ST_LEN, ST_SLIDE, ST_ACC, ST_VEL, ST_COND, ST_HITS, ST_MICRO, ST_RAMP, ST_RPITCH, NST };
 enum { LV_REPLEN, LV_AMT, LV_AMT2 };
+enum { RC_MODE, RC_QUANT, RC_KEYS, RC_COUNT, RC_KNOBS, RC_STEP, RC_LEN };   /* (the first five: kept, proj.set.rec) */
+enum { RM_NORMAL, RM_OVERDUB, RM_ADD };
 #define PR(k, a, b, c) ((pref_t){(k), (a), (b), (c)})
 #define NONE PR(R_NONE, 0, 0, 0)
 /* MIDI CC (midicc.c) */
@@ -262,9 +267,18 @@ static void cc_snap_tick(void);
 static const x0x_param_t *step_desc(int k);   /* the held step's knobs ("the held step" below) */
 static int step_get(int k);
 static char *step_text(char *q, int k, int v);
+static int trk_of(int part, int v);                 /* rec.c */
+static int trk_step(int k);
+static int trk_len(int k);
+static int step_full(int k, int pat, int s);
 static const x0x_param_t *live_desc(pref_t r);     /* perform.c */
 static int live_get(pref_t r);
 static void live_put(pref_t r, int v);
+static int cursor(void);                      /* rec.c */
+static int rec_len(void);
+static void cursor_to(int s);
+static void rec_fresh(void);
+static int step_rec(void);
 static int held_on(void);
 static int held_any_step(void);
 static int lockable(pref_t r);
@@ -389,6 +403,32 @@ static void song_fill(int k)
     }
 }
 
+/* how it records (rec.c): proj.set.rec, bit 7 set (older projects may hold anything), then the mode (0: OVERDUB), not
+ * QUANTIZEd, the white keys, the count-in, the knobs */
+static const uint8_t RS_AT[5] = {0, 2, 3, 5, 6}, RS_M[5] = {3, 1, 3, 1, 1};
+static int rs_get(int k)
+{
+    const int v = proj.set.rec & 0x80 ? proj.set.rec >> RS_AT[k] & RS_M[k] : 0;
+    return k == RC_MODE ? (v + 1) % 3 : k == RC_QUANT ? !v : v > 2 ? 0 : v;
+}
+static void rs_put(int k, int v)
+{
+    v = k == RC_MODE ? (v + 2) % 3 : k == RC_QUANT ? !v : v;
+    proj.set.rec = (uint8_t)(0x80 | ((proj.set.rec & 0x80 ? proj.set.rec : 0) & ~(RS_M[k] << RS_AT[k])) | v << RS_AT[k]);
+}
+static const x0x_param_t *rec_desc(int k)
+{
+    static const char *const MN[3] = {"NORMAL", "OVERDUB", "ADD"}, *const KN[3] = {"STEPS", "VELOCITY", "ROLLS"},
+                             *const NN[2] = {"ALL STEPS", "NOTES ONLY"};
+    static const x0x_param_t D[RC_STEP] = {{"MODE", 2, 1, MN}, {"QUANTIZE", 1, 1, ONOFF_N}, {"KEYS", 2, 0, KN}, {"COUNT IN", 1, 0, ONOFF_N},
+                                           {"KNOBS", 1, 0, NN}};
+    static x0x_param_t s = {"STEP", 15, 0, 0};
+    static const x0x_param_t l = {"LENGTH", 15, 0, 0};
+    if (k == RC_STEP)
+        s.max = (uint8_t)(rec_len() - 1);
+    return k == RC_STEP ? &s : k == RC_LEN ? &l : &D[k];
+}
+
 static const x0x_param_t *pref_desc(pref_t r)
 {
     switch (r.kind) {
@@ -436,6 +476,7 @@ static const x0x_param_t *pref_desc(pref_t r)
         return &d;
     }
     case R_FREEPLAY: return &FREEPLAY_P;
+    case R_REC: return rec_desc(r.a);
     case R_SREP: return &SREP_P;
     case R_BATT: return &BATT_P;
     case R_SLEN: return &SONG_P[NPARTS];
@@ -532,6 +573,7 @@ static int pref_get(pref_t r)
         return i;
     }
     case R_FREEPLAY: return ui.freeplay[r.a];
+    case R_REC: return r.a == RC_STEP ? cursor() : r.a == RC_LEN ? ui.rlen : rs_get(r.a);
     case R_SREP: return ui.song_sel < song()->len ? song()->bar[ui.song_sel].mute >> 5 : 0;
     case R_BATT: return plat_battery() < 0 ? 5 : plat_battery();
     case R_SLEN: return song()->len;
@@ -558,8 +600,20 @@ static void pref_set(pref_t r, int v)
         ui.part = ORDER[v];
         return;
     }
+    if (r.kind == R_REC && r.a >= RC_STEP) {
+        if (r.a == RC_STEP)
+            cursor_to(v);
+        else
+            ui.rlen = (uint8_t)v;
+        return;
+    }
     mark_dirty();
     switch (r.kind) {
+    case R_REC:
+        rs_put(r.a, v);
+        if (r.a == RC_MODE)
+            rec_fresh();
+        break;
     case R_ENG:
         proj.sound.v[r.a][r.b][r.c] = (uint8_t)v;
         engine_fine_put(&proj.sound, r.a, r.b, r.c, pref_fine);
@@ -914,6 +968,7 @@ static void pref_value_of(pref_t r, int v, char *num, char *unit)
         }
         return;
     case R_TEMPO: put_i(num, v + 20); put_s(unit, "bpm"); return;
+    case R_REC:
     case R_SBAR: put_i(num, v + 1); return;
     case R_SPAT: put_i(num, v + 1); return;
     case R_MIDICH:
@@ -1083,6 +1138,9 @@ static void build_pages(void)
     pg.n = 0;
     if (held_on()) {
         build_held();
+    } else if (ui.over == OV_REC) {
+        add_page("", PR(R_REC, RC_MODE, 0, 0), PR(R_REC, RC_QUANT, 0, 0), PR(R_REC, RC_KEYS, 0, 0), PR(R_REC, RC_COUNT, 0, 0));
+        add_page("", PR(R_REC, RC_KNOBS, 0, 0), NONE, NONE, NONE);
     } else switch (ui.over == OV_PAT ? V_LIVE : ui.view) {
     case V_SOUND:
         if (is_drum()) {
@@ -1112,6 +1170,10 @@ static void build_pages(void)
         } else
             add_page("", PR(R_ENG, T_303, b, BASS303_CUTOFF), PR(R_ENG, T_303, b, BASS303_RESO), PR(R_ENG, T_303, b, BASS303_ENVMOD),
                      PR(R_ENG, T_303, b, BASS303_DECAY));
+        if (step_rec()) {                             /* step recording: where, and how long a note */
+            pg.r[0][0] = PR(R_REC, RC_STEP, 0, 0);
+            pg.r[0][1] = PR(R_REC, RC_LEN, 0, 0);
+        }
         break;
     case V_EDIT:
         if (is_drum())
@@ -1224,7 +1286,7 @@ static void held_show(void)
             *page_of(ui.view) = (uint8_t)i;
 }
 
-static int cur_page(void) { return ui.over == OV_PAT ? 0 : *page_of(ui.view); }
+static int cur_page(void) { return ui.over == OV_PAT ? 0 : ui.over == OV_REC ? ui.rpage : *page_of(ui.view); }
 
 /* ===================================================================== SETUP === */
 static const pref_t SETUP[] = {
@@ -1869,6 +1931,16 @@ static void motion_touch(pref_t r)
     part = engine_motion_part(r.a, r.b);
     k = motion_find(proj.arr.lane, seq.ppat[part], part, r.a, r.b, r.c);
     if (ui.rec) {
+        engine_motion_notes(rs_get(RC_KNOBS));
+        if (rs_get(RC_KNOBS)) {                       /* NOTES ONLY: the step that would take it has none */
+            const int v = r.a == T_909 || r.a == T_808 ? r.b : 0;
+            const int t = trk_of(part, v < NDRUM ? v : 0), s = trk_step(t), n = (s + 1) % trk_len(t);
+            int i, any = part >= NKIT || (r.a < T_303 && v < NDRUM) ? step_full(t, seq.ppat[part], n) : 0;
+            for (i = 0; !any && part < NKIT && (r.a > T_808 || v >= NDRUM) && i < NDRUM; i++)   /* (the whole machine's) */
+                any = step_full(trk_of(part, i), seq.ppat[part], n);
+            if (!any)
+                return;
+        }
         if (k < 0 && (k = motion_alloc(proj.arr.lane, seq.ppat[part], part, r.a, r.b, r.c)) < 0) {
             warn("MOTION FULL", 0);
             return;
@@ -2355,6 +2427,7 @@ static void turn_ref(pref_t r, int e, int knob)
 }
 
 static int rec_step(int track) { return eng_step[track]; }
+#include "rec.c"
 
 static void drum_key(int v)
 {
@@ -2368,11 +2441,20 @@ static void drum_key(int v)
         engine_drum(k, v, (ui.btn & (1u << B_ENV)) ? 1.0f : 0.75f);
     if (ui.btn & (1u << B_ENV))
         ui.btn_used |= 1u << B_ENV;
-    if (ui.rec && seq.playing) {
-        sm_set(cur_pat()->drum[k].hit[v], engine_drum_step(k, v));
+    if (live_rec()) {
+        int mic, ahead, ph;
+        const int s = trk_at(trk_of(k, v), &ph);
         if (ui.btn & (1u << B_ENV))
-            sm_set(cur_pat()->drum[k].accent, rec_step(TRK_DRUM + k));
-        mark_dirty();
+            sm_set(cur_pat()->drum[k].accent, engine_drum_len(k, v) ? rec_step(TRK_DRUM + k)
+                                                                   : rec_near(trk_of(k, v), rec_step(TRK_DRUM + k), ph, &mic, &ahead));
+        drum_live(k, v, seq.ppat[k], s, ph, 0, 0);
+    } else if (step_rec()) {                          /* step recording: the drums of a step, until all keys are up */
+        const int s = cursor();
+        step_wipe(trk_of(k, v), seq.ppat[k], s);
+        sm_set(cur_pat()->drum[k].hit[v], s);
+        if (ui.btn & (1u << B_ENV))
+            sm_set(cur_pat()->drum[k].accent, s);
+        sp_step(s, 0);
     }
 }
 
@@ -2438,7 +2520,7 @@ static int kbd_note(int k) { return 41 + k + 12 * ui.oct; }
 static void bass_write(int b, int note, int gate)
 {
     bpart_t *bp = &cur_pat()->bass[b];
-    int len = bp->len ? bp->len : 16, w = ui.wpos[b] % len;
+    int len = bp->len ? bp->len : 16, w = ui.wpos[PART_303A + b] % len, i;
     uint8_t f = (uint8_t)gate;                        /* (MIDI in: with its accent) */
     if ((gate & BS_GATE_MASK) == G_NOTE) {
         if (ui.btn & (1u << B_ENV)) {
@@ -2449,10 +2531,22 @@ static void bass_write(int b, int note, int gate)
             f |= BS_SLIDE;
             ui.btn_used |= 1u << B_LFO;
         }
+        step_wipe(NKIT * NDRUM + b, seq.ppat[PART_303A + b], w);   /* (what is left of an older note, too) */
         bp->step[w].note = (uint8_t)note;
-    }
+        for (i = 1; i <= ui.rlen && w + i < len; i++) {   /* as long as LENGTH says */
+            step_wipe(NKIT * NDRUM + b, seq.ppat[PART_303A + b], w + i);
+            bp->step[w + i].flags = G_TIE;
+        }
+        if ((f & BS_SLIDE) && i > 1) {                /* (it slides from its end) */
+            f &= (uint8_t)~BS_SLIDE;
+            bp->step[w + i - 1].flags |= BS_SLIDE;
+        }
+    } else
+        i = 1;
     bp->step[w].flags = f;
-    ui.wpos[b] = (uint8_t)((w + 1) % len);
+    ui.wpos[PART_303A + b] = (uint8_t)((w + i) % len);
+    if (ui.part == PART_303A + b && step_rec())
+        ui.spage = (uint8_t)(ui.wpos[ui.part] / 16);
     mark_dirty();
 }
 
@@ -2466,6 +2560,7 @@ static struct {
     uint8_t midi;                                     /* held from MIDI: this note + 1; 0: by a key */
 } kbd_rec[NBASS];
 
+static int bass_own(int b, int s) { return kbd_rec[b].bp && kbd_rec[b].last == s && kbd_rec[b].first != s; }   /* the held note's tie */
 static void kbd_rec_end(int b)
 {
     bpart_t *bp = kbd_rec[b].bp;
@@ -2495,6 +2590,10 @@ static void kbd_rec_tick(void)                         /* each pass of the main 
         s = rec_step(TRK_BASS0 + b) % len;
         if (s == kbd_rec[b].last || s == kbd_rec[b].first)
             continue;                                 /* (held round the whole line: it stops at its start) */
+        if (rs_get(RC_MODE) == RM_ADD && bstep_gate(&bp->step[s]) != G_REST) {
+            kbd_rec_end(b);                           /* ADD: up to the next note, which stays */
+            continue;
+        }
         bp->step[s].flags = G_TIE;
         kbd_rec[b].last = (uint8_t)s;
         mark_dirty();
@@ -2512,6 +2611,12 @@ static void bass_rec(int b, bpart_t *bp, int s, int n, int acc, int legato, int 
     if (legato && kbd_rec[b].bp == bp && kbd_rec[b].last == p)
         bp->step[p].flags |= BS_SLIDE;                /* the held note glides into this one */
     kbd_rec_end(b);
+    if (bp == &pat_of(PART_303A + b)->bass[b]) {
+        static const uint8_t L[4] = {T_PROB, T_MICRO, T_RTRG, T_VEL};
+        int i;
+        for (i = 0; i < 4; i++)                       /* the old note's own chance, timing .. */
+            lane_put(PART_303A + b, 0, L[i], s, MOT_NONE);
+    }
     bp->step[s].note = (uint8_t)n;
     bp->step[s].flags = (uint8_t)(G_NOTE | (acc ? BS_ACCENT : 0));
     kbd_rec[b].bp = bp;
@@ -2524,7 +2629,7 @@ static void bass_rec(int b, bpart_t *bp, int s, int n, int acc, int legato, int 
 static void bass_rec_step(int b, int n, int acc, int legato)
 {
     bpart_t *bp = &cur_pat()->bass[b];
-    int len = bp->len ? bp->len : 16, p = (ui.wpos[b] % len + len - 1) % len;
+    int len = bp->len ? bp->len : 16, p = (ui.wpos[PART_303A + b] % len + len - 1) % len;
     if (legato && bstep_gate(&bp->step[p]) != G_REST)
         bp->step[p].flags |= BS_SLIDE;                /* the step written before slides into this one */
     bass_write(b, n, G_NOTE | (acc ? BS_ACCENT : 0));
@@ -2546,7 +2651,7 @@ static void note_in_drain(void)
         if (part < NKIT) {
             if (!NI_PLAYING(e) || !seq.playing)
                 continue;
-            sm_set(pt->drum[part].hit[n], s);
+            drum_live(part, n, NI_PAT(e), s, engine_note_phase(), 0, 0);
             if (ui.btn & (1u << B_ENV)) {
                 sm_set(pt->drum[part].accent, engine_drum_len(part, n) ? rec_step(TRK_DRUM + part) : s);
                 ui.btn_used |= 1u << B_ENV;
@@ -2559,22 +2664,58 @@ static void note_in_drain(void)
             while (n > 108)
                 n -= 12;
             if (NI_PLAYING(e) && seq.playing)
-                bass_rec(b, &pt->bass[b], s, n, acc, NI_LEGATO(e), held + 1);
-            else if (!seq.playing && ui.part == part)
+                bass_live(b, NI_PAT(e), s, engine_note_phase(), n, acc, NI_LEGATO(e), held + 1);
+            else if (!seq.playing && !count_in.on && ui.part == part)
                 bass_rec_step(b, n, acc, NI_LEGATO(e));
         }
     }
 }
 
+static struct { uint32_t t; uint8_t on, b, s; } hold_len X0X_POOL;   /* step recording, SAVE held: the note lasts as its key */
+static void hold_len_end(int b)
+{
+    bpart_t *bp = &pat_of(PART_303A + b)->bass[b];
+    const int len = bp->len ? bp->len : 16, s = hold_len.s;
+    const float st = (float)seq_step_q8(&seq, bp->rate) * (1000.0f / 256.0f / (float)FS);
+    int n = (int)((float)(plat_ms() - hold_len.t) / st + 0.5f), i;
+    char t[16];
+    if (!hold_len.on || hold_len.b != b)
+        return;
+    hold_len.on = 0;
+    if (!step_rec() || s >= len || bstep_gate(&bp->step[s]) != G_NOTE || ui.wpos[PART_303A + b] != (s + 1) % len)
+        return;                                       /* (another note came after it) */
+    n = n < 1 ? 1 : n > len - s ? len - s : n;
+    for (i = 1; i < n; i++) {
+        step_wipe(NKIT * NDRUM + b, seq.ppat[PART_303A + b], s + i);
+        bp->step[s + i].flags = G_TIE;
+    }
+    cursor_to(s + n);
+    put_i(put_s(t, "LENGTH "), n);
+    say(t, 0);
+}
 static int bass_kbd_down(int key)                     /* the note: its key's release ends it */
 {
     int b = bidx(), n = kbd_note(key), legato = kbd_held_note[b] != 0, acc = (ui.btn & (1u << B_ENV)) != 0;
     engine_bass_on(b, n, acc, legato);
     kbd_held_note[b] = (uint8_t)n;
-    if (ui.rec && !seq.playing)
-        bass_rec_step(b, n, acc, legato);
-    else if (ui.rec)
-        bass_rec(b, &cur_pat()->bass[b], rec_step(TRK_BASS0 + b), n, acc, legato, 0);
+    if (step_rec()) {
+        const int w = cursor();
+        if (ui.btn & (1u << B_SAVE)) {                /* SAVE held: as long as the key */
+            const int l = ui.rlen;
+            ui.rlen = 0;
+            bass_rec_step(b, n, acc, legato);
+            ui.rlen = (uint8_t)l;
+            hold_len.on = 1;
+            hold_len.b = (uint8_t)b;
+            hold_len.s = (uint8_t)w;
+            hold_len.t = plat_ms();
+        } else
+            bass_rec_step(b, n, acc, legato);
+    } else if (live_rec()) {
+        int ph;
+        const int s = trk_at(NKIT * NDRUM + b, &ph);
+        bass_live(b, seq.ppat[PART_303A + b], s, ph, n, acc, legato, 0);
+    }
     return n;
 }
 static void bass_kbd_up(int b, int n)
@@ -2583,6 +2724,7 @@ static void bass_kbd_up(int b, int n)
         return;
     engine_bass_off(b);
     kbd_held_note[b] = 0;
+    hold_len_end(b);
     if (!kbd_rec[b].midi)
         kbd_rec_end(b);
 }
@@ -2860,7 +3002,7 @@ static const uint8_t PUNCH_W[16] = {PF_LPF, PF_HPF, PF_BAND, PF_ACID, PF_KILLLO,
 
 /* What each key's press did, for its release: that ends it whatever screen, part, bank or question shows by
  * then (a note, an effect or a mute whose release went to another screen stayed on for good) */
-enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE };
+enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE, KC_SDRUM, KC_ERASE, KC_ROLL };
 static uint8_t key_ctx[NKEYS] X0X_POOL, key_arg[NKEYS] X0X_POOL, key_pat[NKEYS] X0X_POOL;   /* key_pat: part, pattern */
 
 static int black_held(int n)                          /* the lowest of black keys 1..n that is down, -1 none */
@@ -2908,6 +3050,16 @@ static void key_up(int k)
             ui.chain_first = -1;
         break;
     case KC_KBD: bass_kbd_up(part - PART_303A, a); break;
+    case KC_ERASE: wipe_off(a); break;
+    case KC_ROLL: roll.on = 0; break;
+    case KC_SDRUM: {                                  /* step recording: the last drum key of the step up: on */
+        int i, n = 0;
+        for (i = 0; i < NKEYS; i++)
+            n += key_ctx[i] == KC_SDRUM;
+        if (!n && step_rec() && same)
+            cursor_to(cursor() + ui.rlen + 1);
+        break;
+    }
     case KC_DMUTE:
         if (ui.dm_key == a)
             dmute_end();
@@ -3152,6 +3304,15 @@ static int key_down(int k, int *arg)
             run_action(ACT_PERF_TEST, 0);
         return KC_NONE;
     }
+    if (ui.over == OV_REC) {                          /* REC held: how it records; a drum's key erases that drum */
+        if (w >= 0)
+            rec_quad(w >> 2);
+        else if (is_drum() && bl < NDRUM && erase_ok()) {
+            wipe_on(*arg = trk_of(ui.part, bl));
+            return KC_ERASE;
+        }
+        return KC_NONE;
+    }
     if (ui.btn & (1u << B_HOME)) {                    /* HOME held: a pattern, with a black key 1-4 down for that part alone */
         ui.over = OV_PAT;
         if (w < 0)
@@ -3179,7 +3340,7 @@ static int key_down(int k, int *arg)
         *arg = wp;
         return KC_CHAIN;
     }
-    if (ui.btn & (1u << B_SAVE)) {                    /* SAVE held: the pattern copied there */
+    if ((ui.btn & (1u << B_SAVE)) && !(step_rec() && is_303())) {   /* SAVE held: the pattern copied there */
         if (w < 0 || all_on(wp))
             return KC_NONE;
         if (all_empty())
@@ -3227,7 +3388,20 @@ static int key_down(int k, int *arg)
         if (!is_drum() || !(steps_view() || ui.view == V_EDIT))
             return live_key(bl, arg);
         drum_key(bl);
-        return KC_NONE;
+        return step_rec() ? KC_SDRUM : KC_NONE;
+    }
+    if (pads_on())
+        return pad_down(w) ? KC_ROLL : KC_NONE;
+    if (steps_view() && is_drum() && step_rec() && !(ui.btn & (1u << B_ENV))) {   /* step recording: the step to write next; one */
+        const int s = ui.spage * 16 + w;              /* that is on can be held for its knobs */
+        if (s >= rec_len())
+            return KC_NONE;
+        cursor_to(s);
+        if (!sm_get(cur_pat()->drum[ui.part].hit[ui.sel[ui.part]], s) || !drum_step_down(w))
+            return KC_NONE;
+        ui.hold_used = 1;                             /* (a tap leaves it as it is) */
+        *arg = s;
+        return KC_DSTEP;
     }
     if (steps_view()) {
         if (is_drum() ? drum_step_down(w) : bass_step_down(w)) {
@@ -3249,15 +3423,26 @@ static int key_down(int k, int *arg)
 static void rec_toggle(void)
 {
     ui.rec = !ui.rec;
-    if (ui.rec && is_303())
-        ui.wpos[bidx()] = 0;
-    say(ui.rec ? "RECORD ON" : "RECORD OFF", 0);
+    if (ui.rec) {
+        ui.wpos[ui.part] = 0;
+        rec_fresh();
+        if (step_rec())
+            ui.spage = 0;
+    }
+    say(!ui.rec ? "RECORD OFF" : seq.playing || !steps_view() ? "RECORD ON" : "STEP RECORD", 0);
 }
 static void transport_toggle(void)
 {
     if (seq.playing)
         seq_stop(&seq);
-    else {
+    else if (count_in.on)
+        count_in.on = 0;
+    else if (ui.rec && rs_get(RC_COUNT) && !seq.ext && ui.view != V_SONG && !seq_busy(&seq)) {
+        rec_drop();
+        count_in.on = 1;                              /* four clicks, then it plays (rec_tick) */
+        count_in.beat = 0;
+        count_in.t0 = plat_ms();
+    } else {
         seq.song_start = ui.song_sel < song()->len ? ui.song_sel : 0;
         seq_start(&seq);
     }
@@ -3269,7 +3454,9 @@ static void oct_down(int up)
     const int d = up ? 1 : -1;
     char t[20];
     ui.btn_used |= ui.btn;
-    if (ui.over || (ui.btn & (1u << B_HOME | 1u << B_SAVE)) || ui.view == V_LIVE || ui.view == V_SPEC) {
+    if (ui.over == OV_REC) {                          /* REC held: its other knobs */
+        ui.rpage ^= 1;
+    } else if (ui.over || (ui.btn & (1u << B_HOME | 1u << B_SAVE)) || ui.view == V_LIVE || ui.view == V_SPEC) {
         ui.pbank = (uint8_t)up;                       /* the patterns the white keys have */
         if (!ui.over)
             say(up ? "PATTERNS 17-32" : "PATTERNS 1-16", 0);
@@ -3323,8 +3510,14 @@ static void btn_down(int b)
         if (ui.btn & (1u << B_HOME)) {               /* HOME + PLAY: redo */
             ui.btn_used |= 1u << B_HOME;
             do_undo(1);
-        } else
+        } else {
+            if (ui.btn & (1u << B_REC)) {            /* REC + PLAY: live recording, whatever REC was */
+                rec_held = 1;
+                if (!ui.rec)
+                    rec_toggle();
+            }
             transport_toggle();
+        }
         return;
     case B_REC:
         if (ui.btn & (1u << B_HOME)) {               /* HOME + REC: undo */
@@ -3335,8 +3528,13 @@ static void btn_down(int b)
             ui.btn_used |= 1u << B_SAVE;
             put_s(put_s(t, "CLEAR "), PART_N[ui.part]);
             ask(ACT_CLEAR_PART, ui.part, t, "IN THIS PATTERN?");
-        } else
-            rec_toggle();
+        } else {
+            rec_was = ui.rec;
+            rec_held = 0;
+            rec_toggle();                             /* (at once, for the timing; its hold puts it back) */
+            return;
+        }
+        rec_held = 1;
         return;
     case B_OCTUP:
     case B_OCTDN: oct_down(b == B_OCTUP); return;
@@ -3350,6 +3548,14 @@ static void btn_down(int b)
     if (b == B_HOME && (ui.btn & (1u << B_SEL))) {    /* SEL + HOME: every solo off */
         ui.btn_used |= m | 1u << B_SEL;
         solo_clear();
+        return;
+    }
+    if (b == B_SEL && ui.over == OV_REC) {            /* REC + SEL: the whole part erased, while it is held */
+        int i;
+        ui.btn_used |= m;
+        if (erase_ok())
+            for (i = 0; i < (is_drum() ? NDRUM : 1); i++)
+                wipe_on(trk_of(ui.part, i));
         return;
     }
     if (b == B_SEL && (ui.view == V_PUNCH || (ui.btn & (1u << B_FX)))) {   /* let go of all that stays on; nothing does: */
@@ -3375,6 +3581,11 @@ static void btn_down(int b)
         ui.touched = -1;
         return;
     }
+    if (b == B_SEL && step_rec() && !(ui.btn & (1u << B_SAVE))) {   /* step recording: a rest */
+        ui.btn_used |= m;
+        step_rest();
+        return;
+    }
     ui.hb = (int8_t)b;
     ui.was = (uint8_t)in_group(b);
     ui.prev_view = ui.view;
@@ -3388,11 +3599,13 @@ static void btn_up(int b)
         live_up(b == B_OCTUP ? PF_SWINGKILL : PF_SHUFFLE);
         return;
     }
+    if (b == B_REC || b == B_SEL)
+        wipe_off(-1);
     if (b == B_FX && ui.spring) {                     /* the filter turned with FX held */
         ui.spring = 0;
         filter_home();
     }
-    if (ui.over == (b == B_HOME ? OV_PAT : b == B_SAVE ? OV_COPY : 255)) {   /* (also when another button came after it) */
+    if (ui.over == (b == B_HOME ? OV_PAT : b == B_SAVE ? OV_COPY : b == B_REC ? OV_REC : 255)) {   /* (also when another button came after it) */
         ui.over = OV_NONE;
         build_pages();
     }
@@ -3423,13 +3636,16 @@ static void hold_tick(uint32_t btn)
             ui.help = 0;
         return;
     }
+    if ((btn >> B_REC & 1u) && !rec_held && !ui.over && btn == 1u << B_REC && ui.overlay == O_NONE && !perf_testing() &&
+        !ui.keys && now - ui.down_t[B_REC] >= 350u)
+        rec_menu();                                   /* REC held: how it records */
     if (ui.hb < 0 || ui.overlay == O_ASK || perf_testing() || !(btn >> ui.hb & 1u))
         return;
     i = ui.hb;
     if (now - ui.down_t[i] >= 200u && !ui.over && held_any_step() < 0) {
         if (i == B_HOME)
             ui.over = OV_PAT;
-        else if (i == B_SAVE && !(ui.btn_used >> B_SAVE & 1u))
+        else if (i == B_SAVE && !(ui.btn_used >> B_SAVE & 1u) && !(step_rec() && is_303()))
             ui.over = OV_COPY;
         else if (i == B_GLO && !(ui.btn_used >> B_GLO & 1u)) {
             ui.skins = 1;
@@ -3632,6 +3848,7 @@ static void input(void)
     rp_held(&btn, &keys);
     cc_in_drain();                                     /* MIDI in's CCs: as their knobs (midicc.c) */
     note_in_drain();                                   /* MIDI in's notes: recorded (REC) */
+    rec_tick();                                        /* the count-in; what waits for its step; erasing */
     kbd_rec_tick();                                    /* live recording: a held 303 note's ties */
     if (ui.msg_until && (int32_t)(ui.msg_until - plat_ms()) <= 0)
         ui.msg_until = 0;
@@ -3728,7 +3945,7 @@ static void leds(void)
     const int blink = (ui.frame & 8u) != 0, p = ui.part;
 #define W(n, v) do { if (v) k |= 1u << WHITE_KEY[n]; else d |= 1u << WHITE_KEY[n]; } while (0)
 #define B(n, v) do { if (v) k |= 1u << BLACK_KEY[n]; else d |= 1u << BLACK_KEY[n]; } while (0)
-    if (seq.playing && eng_step[TRK_DRUM] % 4 == 0)
+    if (count_in.on ? blink : seq.playing && eng_step[TRK_DRUM] % 4 == 0)
         b |= 1u << B_PLAY;
     if (ui.rec)
         b |= 1u << B_REC;
@@ -3739,7 +3956,7 @@ static void leds(void)
         b |= 1u << B_SEL;
     if (live.latched || filter_on())                  /* blinking: something stays on, FX + SEL lets go of it */
         b = blink ? b | 1u << B_FX : b & ~(1u << B_FX);
-    if (ui.view == V_STEPS ? ui.spage : ui.over || ui.view <= V_SPEC ? ui.pbank : ui.view == V_MUTES && ui.dsol)
+    if (ui.view == V_STEPS ? ui.spage : ui.over == OV_REC ? ui.rpage : ui.over || ui.view <= V_SPEC ? ui.pbank : ui.view == V_MUTES && ui.dsol)
         b |= 1u << B_OCTUP;
     if (ui.dirty && blink && ui.view == V_GLO)
         b |= 1u << B_SAVE;
@@ -3753,6 +3970,17 @@ static void leds(void)
             W(i, (int)i == hue_now());
         for (i = 0; i < NSKIN + (skin_now() == SK_LV); i++)
             B(i, (int)i == skin_now() || (i == NSKIN && (proj.set.iface & 64)));
+    } else if (ui.over == OV_REC) {                   /* REC held: the modes, QUANTIZE; the drums, to erase */
+        for (i = 0; i < 16; i++)
+            W(i, i < 12u ? (int)(i >> 2) == rs_get(RC_MODE) : rs_get(RC_QUANT));
+        for (i = 0; is_drum() && i < NDRUM && i < 11u; i++)
+            B(i, sm_any(cur_pat()->drum[p].hit[i]));
+    } else if (pads_on()) {                           /* the white keys: how hard, or how many hits */
+        for (i = 0; i < 16; i++)
+            if (pads_on() == 1 || (i & 7) < 6)
+                W(i, 0);
+        for (i = 0; i < NDRUM && i < 11u; i++)
+            B(i, (int)i == ui.sel[p]);
     } else {
         const int own = steps_view() || ui.view == V_EDIT, pats = ui.over || ui.view == V_LIVE || ui.view == V_SPEC;
         if (pats)                                     /* the patterns: with notes dim, the one playing, the next one blinks */
@@ -3822,6 +4050,10 @@ static void leds(void)
                         const int g = in ? bstep_gate(st) : G_REST;
                         acc = g == G_NOTE && (st->flags & BS_ACCENT);
                         on = env ? acc || g == G_TIE : g != G_REST;
+                    }
+                    if (step_rec() && s == cursor()) {   /* step recording: the step to write blinks */
+                        on = blink;
+                        acc = 1;
                     }
                     if (seq.playing && s == ph) {
                         on = !acc;
@@ -4002,6 +4234,9 @@ static void sp_front(int all)
         sp_cat(". COLOUR: ");
         sp_cat(HUE_P[skin_now()].names[hue_now()]);
         sp_cat(". BLACK KEYS 1-4: SKIN. WHITE KEYS: COLOUR");
+    } else if (ui.over == OV_REC) {
+        sp_cat("RECORD. WHITE KEYS: NORMAL, OVERDUB, ADD, QUANTIZE. BLACK KEYS: ERASE. ");
+        sp_screen();
     } else if (ui.over) {
         sp_cat(ui.over == OV_COPY ? "COPY TO: PATTERNS " : "PATTERNS ");
         sp_int(ui.pbank * 16 + 1);
@@ -4206,7 +4441,8 @@ static void speak_dump(void)
         sp_print("HELP", sp_buf);
     }
     ui.help = 0;
-    for (ui.over = OV_PAT; ui.over <= OV_COPY; ui.over++) {
+    for (ui.over = OV_PAT; ui.over <= OV_REC; ui.over++) {
+        build_pages();
         sp_front(0);
         sp_print("SCREEN", sp_buf);
     }

@@ -1110,6 +1110,7 @@ int engine_motion_part(int t, int v)
     }
 }
 int engine_motion_value(int k) { return motion_value(&mot, k); }
+void engine_motion_notes(int on) { mot.notes = (uint8_t)on; }
 void engine_motion_rec(int k) { motion_req_rec(&mot, k); }
 int engine_motion_wrote(void)
 {
@@ -1393,6 +1394,9 @@ void engine_midi_let_go(int part)
 #define NOTE_INQ 32u
 static volatile uint32_t note_inq[NOTE_INQ] POOL;
 static volatile uint8_t note_in_w POOL, note_in_r POOL;
+static volatile uint8_t note_inph[NOTE_INQ] POOL;      /* how far into that step, 48ths */
+static uint8_t note_ph POOL;
+int engine_note_phase(void) { return note_ph; }
 static void note_in_put(int part, int note, int vel, int legato)
 {
     uint8_t w = note_in_w;
@@ -1401,6 +1405,7 @@ static void note_in_put(int part, int note, int vel, int legato)
     note_inq[w % NOTE_INQ] = (uint32_t)part | (uint32_t)note << 3 | (uint32_t)vel << 10 |
                              ((part < NKIT ? (uint32_t)engine_drum_step(part, note) : eng_step[part]) & 63u) << 17 |
                              (seq.ppat[part] & 31u) << 23 | (seq.playing ? 1u << 28 : 0u) | (legato ? 1u << 29 : 0u);
+    note_inph[w % NOTE_INQ] = (uint8_t)seq_phase(&seq, part);
     __asm__ volatile("" ::: "memory");
     note_in_w = (uint8_t)(w + 1u);
 }
@@ -1410,6 +1415,7 @@ int engine_note_take(uint32_t *n)
     if (r == note_in_w)
         return 0;
     *n = note_inq[r % NOTE_INQ];
+    note_ph = note_inph[r % NOTE_INQ];
     __asm__ volatile("" ::: "memory");
     note_in_r = (uint8_t)(r + 1u);
     return 1;
@@ -2566,6 +2572,25 @@ static void stop_tick(uint32_t n)
         stop_fade = 0;
 }
 
+#define CLICK_N 1320u
+static volatile uint16_t click_n POOL;                 /* samples left of it */
+static volatile uint8_t click_hi POOL;
+void engine_click(int hi)
+{
+    click_hi = (uint8_t)(hi ? 8 : 16);                /* half a period: 2.8 or 1.4 kHz */
+    click_n = CLICK_N;
+}
+__attribute__((noinline)) static void click_add(float *l, float *r, uint32_t n, float vol)
+{
+    uint32_t i, c = click_n;
+    for (i = 0; i < n && c; i++, c--) {
+        const float a = (c & click_hi ? vol : -vol) * (float)c / (float)CLICK_N;
+        l[i] += a;
+        r[i] += a;
+    }
+    click_n = (uint16_t)c;
+    quiet_n = 0;
+}
 void engine_render(int32_t *out_lr, uint32_t n)
 {
     static float out_l[256], out_r[256];
@@ -2636,6 +2661,8 @@ void engine_render(int32_t *out_lr, uint32_t n)
                 out_r[i] *= g;
             }
         hush_n = hush_a == 0.0f && hush_b == 0.0f ? hush_n + n : 0u;
+        if (click_n)
+            click_add(out_l, out_r, n, 0.3f * vol);
         PROF_ADD(PR_MST, pt);
     }
     for (i = 0; i < n; i++) {

@@ -109,10 +109,36 @@ int main(void)
         for (i = 0; i < NPAT; i++) {
             seq.ppat[ui.part] = (uint8_t)i;
             look("LIVE");
-            for (ui.over = OV_PAT; ui.over <= OV_COPY; ui.over++)
-                look("the patterns");
+            for (ui.over = OV_PAT; ui.over <= OV_REC; ui.over++) {
+                build_pages();
+                look("the patterns, or how it records");
+            }
             ui.over = OV_NONE;
+            build_pages();
         }
+        for (p = 0; p < NPARTS; p++)                     /* REC held, every value; step recording, every step */
+            for (v = 0; v <= RC_LEN; v++) {
+                const pref_t r = PR(R_REC, v, 0, 0);
+                ui.part = (uint8_t)p;
+                ui.view = V_STEPS;
+                ui.rec = v >= RC_STEP;
+                ui.over = v >= RC_STEP ? OV_NONE : OV_REC;
+                ui.rpage = v == RC_KNOBS;
+                build_pages();
+                for (x = 0; x <= pref_desc(r)->max; x++) {
+                    pref_set(r, x);
+                    ui.touched = -1;
+                    look("how it records");
+                    show(r, v < 4 ? v : 0);
+                    look(pref_name(r));
+                }
+                pref_set(r, v == RC_MODE || v == RC_QUANT);
+            }
+        ui.rec = ui.rpage = 0;
+        ui.over = OV_NONE;
+        ui.view = V_LIVE;
+        ui.part = PART_909;
+        build_pages();
         seq.ppat[ui.part] = 0;
         ui.view = V_GLO;
         build_pages();

@@ -1027,6 +1027,20 @@ void seq_cue_part(seq_t *s, int t, int p)
 }
 int seq_cue_of(const seq_t *s, int t) { return s->pcue[t] < NPAT ? s->pcue[t] : -1; }
 int seq_next_step(seq_t *s, int t, int p) { return next_pos(s, t, p, 0); }
+int seq_phase(const seq_t *s, int t)
+{
+    const seq_track_t *tr = &s->t[t];
+    const uint32_t L = tr->step_len, to = tr->to_next;
+    float q;
+    if (to != NEVER) {
+        q = L ? 1.0f - (float)to / (float)L : 0.0f;
+    } else {                                         /* on a clock: its ticks into the step, and the time since the last */
+        const int tk = TICKS_PER_STEP[part_rate(s, t)];
+        const float in = s->ext_period ? (float)s->ext_since * 256.0f / (float)s->ext_period : 0.0f;
+        q = ((float)(tr->ext_ticks > 0 ? tr->ext_ticks : 0) + (in < 1.0f ? in : 1.0f)) / (float)tk;
+    }
+    return q <= 0.0f ? 0 : q >= 0.99f ? 47 : (int)(q * 48.0f);
+}
 void seq_chain(seq_t *s, int a, int b)
 {
     s->chain_a = (uint8_t)a;

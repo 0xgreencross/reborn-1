@@ -270,6 +270,7 @@ static inline int seq_dstep(int32_t n, int len)            /* the step of a patt
 }
 extern volatile int32_t seq_count[NKIT];         /* the steps since the pattern started, as last heard (a replay's own) */
 int seq_drum_last(seq_t *s, int k, int len, int32_t n);   /* seq_part_last for a drum of its own length, at count n */
+int seq_phase(const seq_t *s, int t);            /* how far part t is into its step, 0-47 (48ths) */
 int seq_next_step(seq_t *s, int t, int p);       /* the step after p (direction; no commit) */
 int seq_wraps(const seq_t *s, int t, int p);     /* 1: part t moving on to step p starts a new pass */
 int seq_part_last(seq_t *s, int t);              /* 1: part t's pattern changes when this pass ends (LST) */
