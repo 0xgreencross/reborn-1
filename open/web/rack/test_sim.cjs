@@ -62,7 +62,7 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   await click('.bar >> nth=0'); await click('[aria-label="Play from this bar"]'); await wait(700); ok(last[57][0] === 1 && last[57][10] === 1 && last[57][24] === 0, 'and, playing, again from another');
   if (shots) await pg.locator('#u-song').screenshot({ path: shots + '/song.png' });
   {                                                          // muted on the mixer here, it stays so over the song's bars
-    const m = pg.locator('[aria-label="909 mute"]').first(), on = async () => await m.getAttribute('aria-pressed') === 'true'; let kept = true; const bars = new Set();
+    const m = pg.locator('[aria-label="303A mute"]').first(), on = async () => await m.getAttribute('aria-pressed') === 'true'; let kept = true; const bars = new Set();
     await m.click(); await wait(300); for (let i = 0; i < 24; i++) { kept = kept && await on(); bars.add(last[57][24]); await wait(250); }
     ok(kept && bars.size > 1, `a part muted on the mixer stays muted while the song plays (${bars.size} bars)`); await m.click(); await wait(300); ok(!await on(), 'and is heard once it is taken off'); }
   // the levels
