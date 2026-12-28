@@ -38,7 +38,7 @@
   .top, .hero { background: none; z-index: 1; }
   .hero h1 { font-size: 0; margin: 0 0 calc(var(--u) * 8); cursor: pointer; }
   .unit, .usb, .perf, .fx, .learn, .beta { border: 0; box-shadow: none; }
-  .go, .lcd, .daw, .pads, .pad, .dock, .dock button, input[type=email], .skin, .dress .skinrow, .lane button { border-radius: 0; }
+  .go, .lcd, .daw, .pads, .pad, .dock, .dock button, :is(input[type=email], input[type=text], textarea), .skin, .dress .skinrow, .lane button { border-radius: 0; }
   .go { min-height: 60px; }
   .lcd { padding: 0; }
   .unit h2 { white-space: normal; }
@@ -90,7 +90,7 @@
   .beta { background: var(--p3); color: var(--p0); --ink: var(--p0); padding-top: 24px; }
   .beta .go { background: var(--p0); color: var(--p3); box-shadow: 0 -4px var(--p0), 0 4px var(--p0), -4px 0 var(--p0), 4px 0 var(--p0), 0 8px var(--p2); }
   .beta .go::before { background: var(--p1); box-shadow: 4px 0 var(--p2), -4px 0 var(--p2), 0 4px var(--p2), 0 -4px var(--p2); }
-  input[type=email] { border: 4px solid var(--p0); background: var(--p3); color: var(--p0); }
+  :is(input[type=email], input[type=text], textarea) { border: 4px solid var(--p0); background: var(--p3); color: var(--p0); }
   input[type=radio] { accent-color: var(--p0); }
   footer { background: var(--p0); color: var(--p2); }
   .mark { font: 52px/.9 LvFat, monospace; color: var(--p3); }
@@ -165,7 +165,7 @@
   .beta h2 { color: #fff; }
   .know { rotate: .8deg; padding: 24px 26px; }
   form { padding: 22px; }
-  input[type=email] { border: 4px solid var(--k); }
+  :is(input[type=email], input[type=text], textarea) { border: 4px solid var(--k); }
   footer { background: var(--k); color: #e9e2f2; }
   .mark { font: 60px/.9 Summer, monospace; color: var(--y); } .mark b { color: var(--s-d); }
   .dock, .dress .skinrow, .pick .skinrow { background: #fff; color: var(--k); box-shadow: 0 0 0 4px var(--k); }
@@ -235,7 +235,7 @@
   .inserts p { font: 36px/.95 Teeth, monospace; text-transform: lowercase; color: var(--bone); }
   .inserts p span:nth-child(7n+4) { color: var(--acid); } .inserts p span:nth-child(9n+3) { color: var(--gold); }
   .inserts p span:nth-child(11n+6) { transform: scaleX(-1); }
-  input[type=email] { border: 0; background: var(--bone); box-shadow: 0 0 0 4px var(--k), inset 5px 5px #fff; }
+  :is(input[type=email], input[type=text], textarea) { border: 0; background: var(--bone); box-shadow: 0 0 0 4px var(--k), inset 5px 5px #fff; }
   input[type=radio] { accent-color: var(--k); }
   footer { background: var(--k); color: var(--bone2); }
   .mark { font: 72px/.8 Teeth, monospace; color: var(--bone); } .mark b { color: var(--gold); }
