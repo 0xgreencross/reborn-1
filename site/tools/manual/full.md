@@ -1041,6 +1041,8 @@ Each part listens on its own channel:
 
 ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too.
 
+The steps stay even when the clock comes in unevenly. They play a few milliseconds behind it, always by about the same amount. If that shows next to other instruments, set a small MIDI clock offset or track delay in your music app.
+
 To send, set CLOCK OUT or NOTES OUT to ON in the settings. To change a channel, turn to 909 MIDI CH and the ones after it.
 
 ## Record MIDI notes {midi-record}
