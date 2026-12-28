@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The sign-up and the install links, end to end:  node test/api.mjs   (after private.py)
 import { createHash } from "node:crypto";
-import { serve } from "./serve.mjs";
+import { opened, release, serve } from "./serve.mjs";
 
 let bad = 0;
 const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) bad++; };
@@ -11,7 +11,7 @@ const post = async (path, v, headers = {}) => {
   return { status: r.status, r, json: (r.headers.get("content-type") ?? "").includes("json") ? await r.json() : null };
 };
 const owner = (v, key = s.ownerKey) => post("/api/owner", v, { authorization: `Bearer ${key}` });
-const get = (key, file = "firmware") => post("/api/download", { key, file });
+const get = (key, file = "firmware") => post("/api/key", { key, file, release: release().sha256 });
 
 const first = await post("/api/signup", { email: " Ann@Example.com ", os: "mac" }), again = await post("/api/signup", { email: "ann@example.com", os: "linux" });
 const own = [first, again].map((v) => v.json.link?.split("#")[1]);
@@ -31,9 +31,11 @@ ok((await get(undefined)).status === 403 && (await get("x".repeat(32))).status =
 const link = (await owner({ do: "invite", email: "ann@example.com" })).json.link, key = link.split("#")[1];
 ok((await get(own[0])).status === 403 && (await get(own[1])).status === 403, "the owner's new link replaces the ones they had");
 ok(link.startsWith(s.url + "/install/#") && key.length === 32, "a link for Ann");
-const f = await get(key), raw = Buffer.from(await f.r.arrayBuffer());
-ok(f.status === 200 && raw.length > 500000 && createHash("sha256").update(raw).digest("hex") === f.r.headers.get("x-sha256"), `the firmware, ${raw.length} bytes, as the package has it`);
-for (const n of ["source", "manual", "backup"]) ok((await get(key, n)).status === 200, `and the ${n}`);
+const f = await get(key), raw = opened("firmware", f.json.open);
+ok(raw.length > 500000 && createHash("sha256").update(raw).digest("hex") === release().sha256, `it opens the firmware, ${raw.length} bytes, as the package has it`);
+for (const n of ["source", "manual", "backup"]) ok(opened(n, (await get(key, n)).json.open).length > 1000, `and the ${n}`);
+let shut = false; try { opened("source", f.json.open); } catch { shut = true; } ok(shut, "one file's key opens no other");
+ok((await post("/api/key", { key, file: "firmware", release: "0".repeat(64) })).json.open !== f.json.open && (await post("/api/key", { key, file: "firmware", release: "x" })).status === 404, "and another release has another key");
 ok((await get(key, "__proto__")).status === 404 && (await get(key, "x")).status === 404, "nothing else");
 list = (await owner({ do: "list" })).json.people;
 ok(list[0].invitedAt && !JSON.stringify(list).includes(key), "the list shows who has a link, not the link");
@@ -46,8 +48,18 @@ ok((await owner({ do: "list" })).json.people.length === 0, "forgotten");
 const bob = (await post("/api/signup", { email: "bob@example.com", os: "linux" })).json.link.split("#")[1];
 ok((await post("/api/forget", { key: "x".repeat(32) })).status === 403 && (await post("/api/forget", {})).status === 403, "nobody is forgotten without a link");
 ok((await post("/api/forget", { key: bob })).status === 200 && (await owner({ do: "list" })).json.people.length === 0 && (await get(bob)).status === 403, "Bob deletes his own email");
+const say = (v) => post("/api/feedback", v), dan = (await post("/api/signup", { email: "dan@example.com", os: "mac" })).json.link.split("#")[1];
+ok((await say({ about: "idea", text: "x" })).status === 403 && (await say({ key: "x".repeat(32), about: "idea", text: "x" })).status === 403, "no feedback without a link");
+ok((await say({ key: dan, about: "idea", text: " " })).status === 400 && (await say({ key: dan, about: "spam", text: "x" })).status === 400 && (await say({ key: dan, about: "idea", text: "x".repeat(4001) })).status === 400, "nor empty, odd or endless");
+for (let i = 0; i < 30; i++) await say({ key: dan, about: "idea", text: "é".repeat(3000) + i });
+ok((await say({ key: dan, about: "idea", text: "x" })).status === 429, "thirty a day are enough");
+let said = (await owner({ do: "feedback" })).json.feedback;
+ok(said.length === 30 && said[0].email === "dan@example.com" && (await post("/api/owner", { do: "feedback" })).status === 403, "the owner reads them, nobody else");
+await owner({ do: "drop", id: said[0].id }); await post("/api/forget", { key: dan });
+said = (await owner({ do: "feedback" })).json.feedback;
+ok(said.length === 29 && said.every((x) => !x.email && x.id.startsWith("nobody/")), "one dropped; Dan gone, the rest has no name");
 const from = f.r.headers;
-ok(from.get("access-control-allow-origin") === "https://reborn.greencross.art" && /x-sha256/.test(from.get("access-control-expose-headers")) &&
+ok(from.get("access-control-allow-origin") === "https://reborn.greencross.art" &&
   first.r.headers.get("access-control-allow-origin") === "https://reborn.greencross.art", "the pages on reborn.greencross.art may read the answers, nobody else's");
 await s.close();
 console.log(bad ? `${bad} FAILED` : "all ok");

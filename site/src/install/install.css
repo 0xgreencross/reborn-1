@@ -5,7 +5,7 @@
 .put { padding: clamp(28px, 4vw, 56px) var(--g) clamp(48px, 6vw, 88px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 110px); align-items: start; }
 .put h1 { font: 120px/.84 Black, monospace; text-transform: uppercase; margin: 0 0 28px; }
 .does { display: grid; gap: 16px; justify-items: start; }
-.acts:empty { display: none; }
+.acts:empty, .acts[hidden] { display: none; }
 .go[hidden] { display: none; }
 .go:disabled { opacity: .45; cursor: default; }
 .go.plain::before { display: none; }
@@ -52,3 +52,10 @@
 #forget { background: none; border: 0; padding: 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 [data-skin] #forget { background: none; box-shadow: none; }
 #forget:disabled { opacity: .5; }
+
+/* the feedback page */
+.tell form { width: 100%; max-width: 640px; margin-top: 8px; } .tell form[hidden] { display: none; }
+#ask { display: grid; gap: 10px; width: 100%; } #ask[hidden] { display: none; } #ask label { font-weight: 600; }
+.tell .know ul { margin: 0; } #version { max-width: 260px; }
+.tell .says, .tell .fails { margin: 8px 0 0; }
+.tell > h1 { grid-column: 1 / -1; margin-bottom: 0; justify-self: start; }

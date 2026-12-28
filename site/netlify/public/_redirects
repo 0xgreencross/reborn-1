@@ -1,0 +1,6 @@
+/  https://reborn.greencross.art/  301
+/play/*  https://reborn.greencross.art/play/:splat  301
+/manual/*  https://reborn.greencross.art/manual/:splat  301
+/control/*  https://reborn.greencross.art/control/  301
+/install/*  https://reborn.greencross.art/install/  301
+/feedback/*  https://reborn.greencross.art/feedback/  301

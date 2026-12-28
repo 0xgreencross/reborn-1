@@ -25,7 +25,7 @@ await ctx.route("https://reborn-1.netlify.app/**", async (r) => {
 const p = await ctx.newPage();
 p.on("console", (m) => m.type() === "error" && wrong.push(m.text()));
 p.on("pageerror", (e) => wrong.push(String(e)));
-for (const at of ["/", "/?skin=level-one", "/?skin=second-summer", "/?skin=sixteen-teeth", "/manual/", "/manual/full.html", "/play/", "/control/", "/play/?skin=sixteen-teeth"]) {
+for (const at of ["/", "/?skin=level-one", "/?skin=second-summer", "/?skin=sixteen-teeth", "/manual/", "/manual/full.html", "/play/", "/control/", "/feedback/", "/play/?skin=sixteen-teeth"]) {
   await p.goto(HOME + at, { waitUntil: "networkidle" });
   ok(wrong.length === 0, `${at} loads clean${wrong.length ? ": " + wrong.splice(0).join(" | ") : ""}`);
 }
@@ -38,6 +38,9 @@ ok(link.startsWith(HOME + "/install/#"), "the sign-up gives a link on the same a
 await p.goto(link, { waitUntil: "networkidle" });
 await p.waitForFunction(() => document.getElementById("lead").textContent !== "Checking your link");
 ok(/beta \d/i.test(await p.textContent("#lead")), `the install page: ${await p.textContent("#lead")}`);
+await p.click("#tell"); await p.waitForSelector("#form"); await p.fill("#text", "It works"); await p.click("#send");
+await p.waitForSelector("#again:not([hidden])").then(() => ok(true, "feedback gets to the other host"), () => ok(false, "feedback gets to the other host"));
+await p.goto(link, { waitUntil: "networkidle" }); await p.waitForFunction(() => !document.getElementById("next").hidden);
 await p.click("#forget"); await p.click("#forget");
 await p.waitForFunction(() => /^Deleted/.test(document.getElementById("gone").textContent), null, { timeout: 5000 }).then(() => ok(true, "the email can be deleted"), () => ok(false, "the email can be deleted"));
 ok(wrong.length === 0, "no errors " + wrong.join(" | "));

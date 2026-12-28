@@ -116,3 +116,4 @@ MIDI goes in and out over the same USB cable, and into the jack. ReBorn-1 also s
 | You don't know where you are | Press [HOME]. |
 | A question is on the screen | The right half of the white keys is yes, the left half is no. |
 | The screen turned red | It crashed, and it restarts by itself. [What to do then](full.html#crash). |
+| Something else is wrong | Look in [the full manual](full.html#trouble), or [send feedback](../feedback/) with your install link. |

@@ -23,7 +23,7 @@ KEEP = ["Install", "MIDI and USB audio", "Troubleshooting", "Parameters", "Credi
 SKIP = {"midi", "install", "trouble", "tables"}          # full.md's chapters that KEEP's stand for
 # full.md's sections that are in KEEP's chapters, or in MORE
 ELSEWHERE = {"usb-audio": "usb-audio", "bluetooth": "bluetooth", "midi-notes": "midi-notes-and-clock", "midi-record": "record-midi-notes",
-             "midi-cc": "midi-cc", "drum-settings": "909-and-808-settings", "bass-settings": "303-settings", "midi": "s{MIDI and USB audio}"}
+             "midi-cc": "midi-cc", "drum-settings": "909-and-808-settings", "bass-settings": "303-settings", "midi": "s{MIDI and USB audio}", "feedback": "s{Troubleshooting}"}
 
 
 def keys(s):
@@ -111,6 +111,7 @@ def main():
         return "](#" + re.sub(r"s\{(.*)\}", lambda k: f"s{number[k[1]]}", to) + ")"
     text = re.sub(r"\]\(#([\w-]+)\)", link, text)
     text = text.replace("](../play/)", "](https://reborn.greencross.art/play/)")     # (a page of the website, not a file beside this one)
+    text = text.replace("](../feedback/)", "](https://reborn.greencross.art/feedback/)")
     text = text.replace("](../control/)", "](https://reborn.greencross.art/control/)")
     text = text.replace("This website wears", "The website wears")
     if left := re.findall(r"^!.{0,30}|\[[A-Z]\d+\]", re.sub(r"^!\[", "", text, flags=re.M), flags=re.M):
