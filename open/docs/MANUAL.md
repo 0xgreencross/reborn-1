@@ -17,21 +17,22 @@ particular thing, look it up in [Find it fast](#s2).
 4. The screen
 5. 909 and 808
 6. 303A and 303B
-7. LINE writes the bass
-8. Patterns
-9. Song
-10. Recording and knob moves
-11. Steps with a mind of their own
-12. PUNCH-INS
-13. Mixer and master
-14. Effects
-15. Saving and settings
-16. Control it from another screen
-17. Play it online
-18. MIDI and USB audio
-19. Troubleshooting
-20. Parameters
-21. Credits
+7. Arpeggios
+8. LINE writes the bass
+9. Patterns
+10. Song
+11. Recording and knob moves
+12. Steps with a mind of their own
+13. PUNCH-INS
+14. Mixer and master
+15. Effects
+16. Saving and settings
+17. Control it from another screen
+18. Play it online
+19. MIDI and USB audio
+20. Troubleshooting
+21. Parameters
+22. Credits
 
 ---
 
@@ -70,16 +71,19 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | I want to | Do this |
 |---|---|
 | choose a part | Turn ALGORITHM. |
-| make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s17). |
-| control the FM-1 from a bigger screen | Open [the control page](https://reborn.greencross.art/control/). See [Control it from another screen](#s16). |
+| make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s18). |
+| control the FM-1 from a bigger screen | Open [the control page](https://reborn.greencross.art/control/). See [Control it from another screen](#s17). |
 | write a beat | Choose the 909 or 808 and press SEQ. A black key chooses a drum, the white keys place it. |
 | add an accent | On STEPS, tap the step's white key a second time. Its light goes from dim to full. |
 | take a hit off | Tap its white key until the light is out: once more after the accent. |
 | accent every drum on a step | On STEPS, hold ENV and press the step's white key. |
 | make one step softer or louder | On STEPS, hold the step and turn KNOB 1 on a drum. On a 303, press SEL first. See [Velocity](#velocity). |
-| have a bass line written | Choose a 303, press ARP, then white key 1. |
+| play an arpeggio | Choose a 303, press ARP and hold a key. See [Arpeggios](#s7). |
+| make my own scale | Choose a 303, press ARP twice and press keys. See [Make your own scale](#arp-own). |
+| have a bass line written | Choose a 303, press ARP three times, then white key 1. |
 | write a bass note by hand | Choose a 303 and press SEQ. Hold a step and turn KNOB 1. |
 | play a bass line on the keys | Choose a 303, press SEQ, then REC, and play. To play without recording, see [free play](#free-play). |
+| play in a beat | Choose a drum machine, press SEQ, hold REC and press PLAY, and play the black keys. [More](#record-live) |
 | make a bass note longer | On STEPS, hold its step and press a later step. |
 | make a part's pattern longer | Press EDIT and turn KNOB 1, up to 64 steps. On STEPS, OCT+ shows the next 16. |
 | give one drum its own length | Press EDIT, press the drum's black key and turn KNOB 3. |
@@ -89,7 +93,7 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | switch patterns from any screen | Hold HOME and press a white key. |
 | switch one part's pattern | Hold HOME and the part's black key, black keys 1 to 4, and press a white key. |
 | play patterns in a row | On LIVE, hold the first one's white key and press the last one's. |
-| play patterns in my own order | Make a [song](#s9). |
+| play patterns in my own order | Make a [song](#s10). |
 | clear one part | Hold SAVE and press REC. |
 | clear all four parts | Press GLO and choose CLEAR PATTERN. |
 | undo, redo | Hold HOME and press REC, or PLAY to redo. |
@@ -109,7 +113,7 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | repeat a beat live | Hold FX and press black key 1, on any screen. |
 | see the sound as a curve | On LIVE, press HOME again for SPECTRUM. |
 | save | Press SAVE. |
-| report a problem or send an idea | Open [the feedback page](https://reborn.greencross.art/feedback/). See [Send feedback](#s19). |
+| report a problem or send an idea | Open [the feedback page](https://reborn.greencross.art/feedback/). See [Send feedback](#s20). |
 
 ---
 
@@ -121,7 +125,7 @@ You have one screen, eight knobs, fourteen buttons and 27 keys. This is what the
 
 ### The knobs and buttons {#controls}
 
-Each button opens a screen as you press it. A tap stays there. Six of them have more screens: tap the button again for the next one.
+Each button opens a screen as you press it. A tap stays there. Five of them have more screens: tap the button again for the next one.
 
 | Button | Its screens |
 |---|---|
@@ -129,14 +133,14 @@ Each button opens a screen as you press it. A tap stays there. Six of them have 
 | SEQ | STEPS, the notes and hits of the chosen part. |
 | ENV | SOUND, the chosen drum or 303. |
 | EDIT | EDIT: length, speed, copy, clear, undo. |
-| ARP | LINE, which writes bass lines. |
+| ARP | On a 303: ARP, its arpeggiator, then SCALE, then LINE, which writes bass lines. |
 | LFO | MIXER, then the part's CHANNEL, then MASTER. |
 | FX | PUNCH-INS, then WIRES, REVERB, DELAY, SLOT C and SLOT D. |
 | SEL | MUTES, then SCENES. |
 | GLO | SETUP. Hold it to choose the skin and its colour, or press another button with it for that button's card. |
 | SAVE | Saves everything. Hold it and press a white key to copy the pattern there. |
 | PLAY | Starts and stops. |
-| REC | Turns recording on and off. |
+| REC | Turns recording on and off. Hold it for [how it records](#record-modes) and to erase. |
 | OCT- OCT+ | The four knobs' next set. On STEPS, the previous or next 16 steps. On LIVE, patterns 1 to 16 or 17 to 32. When the keys play a 303, the octave. |
 
 | Knob | What it does |
@@ -357,12 +361,10 @@ You can also hold the step and turn KNOB 2. The length goes up to the next note,
 
 On STEPS or SOUND, press REC, and all 27 keys play the 303 like a keyboard. OCT- and OCT+ change the octave.
 
-- While the pattern plays, each note goes where you play it and lasts as long as you hold the key.
-- While it's stopped, each key fills the next step, starting from step 1.
+- While the pattern plays, each note goes to the nearest step and lasts as long as you hold the key. See [live recording](#record-live).
+- While it's stopped, each key fills the next step, starting from step 1. See [step recording](#record-step).
 
-To slide between two notes, press the second key while you still hold the first.
-
-When you fill the steps one by one, hold ENV with a key for an accent, or LFO for a slide. Hold ENV and press OCT+ or OCT- for a rest. Hold LFO and press one of them for a tie.
+To slide between two notes, press the second key while you still hold the first. Hold ENV with a key for an accent.
 
 Press REC again when you're done.
 
@@ -396,7 +398,93 @@ Press EDIT. LENGTH is 1 to 64 steps. RATE is 1/16, 1/16T, 1/32 or 1/8T. PLAYS is
 
 ---
 
-## 7. LINE writes the bass
+## 7. Arpeggios
+
+An arpeggio plays a chord one note at a time. Each 303 has its own arpeggiator, with 22 orders to play in, 47 scales, and room for 8 scales of your own.
+
+### Play one {#arp-play}
+
+![ARP of the 303A: STYLE, RATE and OCTS, the arpeggio drawn as notes, and the keys with the scale's notes marked](img/ww/arp.png)
+
+Choose a 303 and press ARP. Now hold a key. ReBorn-1 builds a chord on it and plays its notes one after another, stopped or while the pattern plays. Its notes always fall on the beat of the pattern, swing included.
+
+- Hold several keys, and it plays those notes instead of building a chord.
+- Press SEL for HOLD. The arpeggio goes on when you let go, and the next key you press takes its place. Press SEL again, or stop the pattern, to end it.
+- Hold ENV while you press a key and its notes are accented.
+- OCT- and OCT+ move the arpeggio an octave while you hold a key. With no key down, they bring the other knobs.
+
+### Where its notes come from {#arp-modes}
+
+KNOB 1, ARP, decides what the arpeggiator does when you leave this screen:
+
+- OFF: only the keys on this screen play arpeggios.
+- KEYS: every key you play on this 303 becomes an arpeggio, on the other screens and over MIDI too. While you hold keys, the pattern's own line waits.
+- STEPS: the line plays the arpeggios by itself. Each note of the pattern is a chord, and it lasts until the next note or the next rest. An accented step gives accented notes.
+
+The settings belong to the pattern, so each pattern can have its own. They are saved, copied, cleared and undone with it.
+
+### Order, speed and rhythm {#arp-knobs}
+
+OCT+ brings the next four knobs.
+
+| Knob | What it does |
+|---|---|
+| STYLE | The order of the notes. See the list below. |
+| RATE | How fast: 1/1 to 1/32, with triplets (T) and dotted notes. |
+| OCTS | How many octaves it covers, 1 to 4. |
+| GATE | How long each note is. At 100 % the notes touch. |
+| ACCENT | Which notes are accented: none, the first of each round, every second to every eighth, a random 25, 50 or 75 %, or all. |
+| SLIDE | Which notes glide into the next one, with the same choices. |
+| CHANCE | How likely each note is to play. |
+| HITS, OF, SHIFT | A rhythm. 5 HITS OF 8 spreads five notes as evenly as they go over eight. SHIFT starts it later. HITS at ALL plays every note. |
+| RESTART | When the order starts again: with each new CHORD, at each BAR, or NEVER. |
+
+The styles:
+
+| Style | The order |
+|---|---|
+| UP, DOWN | Low to high, or high to low. |
+| UP DOWN, DOWN UP | There and back. With 2 after the name, the notes at the ends play twice. |
+| INWARD, OUTWARD, IN OUT | From the outer notes to the middle, from the middle out, or both. |
+| THUMB, PINKY | The lowest note between all the others, or the highest. With 2, there and back. |
+| THREES, SKIPS | Up in groups of three, or up in jumps. |
+| TWICE, THRICE | Each note two or three times. |
+| AS PLAYED | In the order you pressed the keys. |
+| RANDOM, SHUFFLE, WALK | Any note, each note once a round in a new order, or a step up or down at a time. |
+| ACID | The lowest note again and again, in any octave, with the others in between. |
+
+### Scales and chords {#arp-scale}
+
+![SCALE of the 303A: SCALE, ROOT, CHORD and TURN over the keys, the scale's notes marked](img/ww/scale.png)
+
+Press ARP again for SCALE.
+
+- SCALE has 47 scales, from minor, Dorian and Phrygian to blues, whole tone, Hirajoshi and Pelog, and then your own 8.
+- ROOT is the note the scale starts on.
+- CHORD is what one key becomes: ONE NOTE, FIFTH, TRIAD, SUS 2, SUS 4, SIXTH, SEVENTH, ADD 9, NINTH, ELEVENTH, FOURTHS, CLUSTER or the whole SCALE. Its notes are always taken from the scale.
+- TURN puts the chord's lowest note on top, up to six times.
+
+The keys show the scale: every marked key is in it. A key that isn't plays the next scale note below it.
+
+### Make your own scale {#arp-own}
+
+On SCALE, press a key. Its note goes into the scale, or comes out if it was in. The root always stays.
+
+If you start from one of the 47 scales, ReBorn-1 leaves it as it is and copies it to the first free one of USER 1 to USER 8. Your scales are saved with your project. Every pattern and both 303s can use them, and so can [LINE](#s8).
+
+A change to one of your scales is heard in every pattern that uses it.
+
+> When all 8 are in use, choose one of them with KNOB 1 and change that one.
+
+### Record it {#arp-record}
+
+Set ARP to KEYS, press REC and PLAY, and hold your keys. The notes of the arpeggio are written into the pattern as steps, so you can edit them on STEPS. Set ARP to OFF afterwards, or the keys go on playing arpeggios.
+
+While the pattern is stopped, REC writes the keys you press, one step at a time, without the arpeggio.
+
+---
+
+## 8. LINE writes the bass
 
 LINE makes up bass lines for either 303. Keep pressing until you like one.
 
@@ -404,7 +492,7 @@ LINE makes up bass lines for either 303. Keep pressing until you like one.
 
 ![LINE of the 303A: four knobs, the line as notes, and the buttons NEW LINE, BEND IT, UNDO and GO TO B](img/ww/line.png)
 
-Press ARP. The white keys are the four buttons:
+Press ARP three times: the first is [the arpeggiator](#s7), the second its scale, the third LINE. The white keys are the four buttons:
 
 - White keys 1 to 4, NEW LINE, write a new line.
 - White keys 5 to 8, BEND IT, change about a quarter of the steps in the line you have.
@@ -418,7 +506,7 @@ The knobs set what the next line will be like. They don't touch the line you hea
 ![LINE's second set of knobs: ROOT, SCALE, OCTAVE and MUTATE](img/ww/line-scale.png)
 
 - DENS is how many steps play, ACCENT how many are accented, SLIDE how many slide, and OCTS how many octaves the line covers.
-- After OCT+, ROOT and SCALE set the key: minor, Phrygian, harmonic minor, minor pentatonic, Dorian or major. OCTAVE moves the line. MUTATE changes the line by itself every 1 to 16 bars, or never.
+- After OCT+, ROOT and SCALE set the key. SCALE has the same 47 scales as the arpeggiator, and [your own](#arp-own). OCTAVE moves the line. MUTATE changes the line by itself every 1 to 16 bars, or never.
 
 The same number and settings always give the same line. The screen says the number when it writes one.
 
@@ -426,7 +514,7 @@ To edit the line by hand, press SEQ. To change its sound, press ENV.
 
 ---
 
-## 8. Patterns
+## 9. Patterns
 
 A pattern holds the steps of all four parts, and repeats until you choose another. There are 32.
 
@@ -478,7 +566,7 @@ To bring all four back together, press a white key on LIVE.
 
 On LIVE, hold the white key of the first pattern and press the key of the last one. Hold white key 1 and press white key 4, and patterns 1, 2, 3 and 4 play a bar each, then start again. That's a chain. To end it, press a single white key.
 
-A chain always goes from the lower number to the higher. For your own order, make a [song](#s9).
+A chain always goes from the lower number to the higher. For your own order, make a [song](#s10).
 
 ### Copy a part {#copy-part}
 
@@ -520,7 +608,7 @@ MUTES has the drums and the parts side by side. Press SEL, or hold it to look in
 
 A part you mute by hand stays silent until you bring it back, also while a song plays. Bring it back, and from the next bar the song decides again whether it plays.
 
-Mutes aren't saved with the project, but you can write them into a [song](#s9).
+Mutes aren't saved with the project, but you can write them into a [song](#s10).
 
 ### Solo {#solo}
 
@@ -548,7 +636,7 @@ It doesn't keep the sounds, the effects or the mix. If you turn the 303's CUTOFF
 
 ---
 
-## 9. Song
+## 10. Song
 
 A song is a list of up to 192 bars. For each bar you choose what every part plays, and which parts are silent.
 
@@ -588,7 +676,7 @@ If you play past the end, the song gets longer. Recording replaces what was in t
 
 ---
 
-## 10. Recording and knob moves
+## 11. Recording and knob moves
 
 Press REC to turn recording on, and again to turn it off. What it records depends on where you are.
 
@@ -596,12 +684,67 @@ Press REC to turn recording on, and again to turn it off. What it records depend
 
 | To record | Do this |
 |---|---|
-| Drums | On STEPS or SOUND, press REC and PLAY, and play the black keys. Hold ENV for accents. |
-| A 303, live | On STEPS or SOUND, press REC and PLAY, and play the keys. |
-| A 303, step by step | Stop, press REC, and play. Each key fills the next step. |
+| Drums, live | On STEPS or SOUND, press REC and PLAY, and play the black keys. Hold ENV for accents. [More](#record-live) |
+| Drums, step by step | Stop, press REC, and press the black keys. Drums you press together share a step. [More](#record-step) |
+| A 303, live | On STEPS or SOUND, press REC and PLAY, and play the keys. [More](#record-live) |
+| A 303, step by step | Stop, press REC, and play. Each key fills the next step. [More](#record-step) |
 | Notes over MIDI | Press REC and PLAY, and [play from your controller](#record-midi-notes). |
 | A knob | Press REC and PLAY, and turn it. |
 | A song | On SONG, press REC and PLAY. |
+
+### Step recording: one step at a time {#record-step}
+
+Stop, press SEQ for STEPS, and press REC. The screen says STEP RECORD and marks the step you're on. Each note you play goes there, and the mark moves to the next step. Press PLAY to hear it.
+
+| To | Do this |
+|---|---|
+| play a note | Press a key. On a 303 all 27 keys are a piano, and OCT- and OCT+ change the octave. On a drum machine the black keys are the drums. |
+| put several drums on one step | Press them together. The mark moves on when you let go of the last one. |
+| leave a rest | Press SEL. It also takes away what was on that step: the note, or the hit of the chosen drum. |
+| go to another step | Turn KNOB 1, STEP. On a drum machine you can also press the step's white key. |
+| write longer notes | Turn KNOB 2, LENGTH. Each note takes that many steps, and the mark moves on by as many. |
+| set a note's length by ear | On a 303, hold SAVE and hold the key for as long as the note should last. |
+| accent | Hold ENV with the key. |
+| slide | Press the next key before you let go of the last one, or hold LFO with a key. |
+| hold the last note one step longer | On a 303, hold LFO and press OCT+. |
+
+On a drum machine LENGTH only sets how far the mark moves on: at 4, each kick lands on a beat.
+
+At the end of the pattern the mark goes back to step 1. A new note replaces the old one. Press REC again to finish, and the white keys are steps again.
+
+### Live recording: play along {#record-live}
+
+On STEPS or SOUND, press REC and PLAY, or hold REC and press PLAY. Play the black keys on the 909 or the 808, or all the keys on a 303. You can change to another part while it plays and record that one too.
+
+What you play goes to the nearest step, so a hit that comes a little early or late still lands on the beat. That's QUANTIZE. Turn it off and each hit and note stays exactly where you played it, as the step's own [timing](#micro).
+
+### How it records: hold REC {#record-modes}
+
+Hold REC for a moment and the screen shows the modes. Press a white key, or turn a knob. Let go of REC and you're back, with recording on or off as it was.
+
+| White keys | Mode | What it does |
+|---|---|---|
+| White keys 1 to 4 | NORMAL | A new take. From your first hit or note on, what that drum or 303 had goes as the pattern comes round, once. Other drums stay. |
+| White keys 5 to 8 | OVERDUB | What was there stays, and you add to it. If you play on a step that has something, the new one replaces it. ReBorn-1 starts with this one. |
+| White keys 9 to 12 | ADD | Nothing is ever replaced. You only fill empty steps. |
+| White keys 13 to 16 | QUANTIZE | On or off. |
+
+The knobs have the rest, and OCT+ shows the last one:
+
+| Knob | What it does |
+|---|---|
+| MODE, QUANTIZE | The same as the white keys. |
+| KEYS | What the white keys do on a drum machine while you record live. STEPS: they're the steps, as always. VELOCITY: they play the chosen drum, from soft at white key 1 to loud at white key 16. ROLLS: hold one and the drum repeats, 1, 2, 3, 4, 6 or 8 hits a step on white keys 1 to 6. White keys 9 to 14 do the same, getting louder within each step. |
+| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. |
+| KNOBS | ALL STEPS: a [knob's moves](#motion) are written on every step. NOTES ONLY: only on steps that have a note. |
+
+These settings are saved with your project.
+
+### Erase while it plays {#record-erase}
+
+Hold REC, wait for the modes to show, and hold a drum's black key. Its hits go as the pattern passes over them, for as long as you hold the key. Hold REC and SEL to erase the whole part, or a 303's notes. The pattern has to be playing.
+
+Undo works after every take and every erase: hold HOME and press REC.
 
 ### Knob motion {#motion}
 
@@ -638,7 +781,7 @@ All your patterns together have room for 160 recorded or locked knobs. Each knob
 
 ---
 
-## 11. Steps with a mind of their own
+## 12. Steps with a mind of their own
 
 A step doesn't have to play every time, or once, or on the grid. Hold it, and turn.
 
@@ -693,7 +836,7 @@ Every step has its own velocity, on the 909, the 808 and both 303s. On STEPS, ho
 - On a 303, velocity changes the level only. The accent does what it always did to the filter.
 - To put a step back to 88, hold it, hold SAVE and turn the knob.
 
-Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88: how hard you played isn't recorded.
+Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88, because how hard you played isn't recorded. To play drums in at different velocities, set [KEYS to VELOCITY](#record-modes).
 
 ### Ratchets and flams {#ratchets}
 
@@ -715,7 +858,7 @@ Hold a step and turn ALGORITHM. It moves up to half a step early or late, in 48t
 
 ---
 
-## 12. PUNCH-INS
+## 13. PUNCH-INS
 
 Effects to play live. Press FX, or hold it on any other screen and use the keys without leaving.
 
@@ -823,7 +966,7 @@ RELOAD, white keys 9 to 12, turns every punch-in, mute and solo off, brings back
 
 ---
 
-## 13. Mixer and master
+## 14. Mixer and master
 
 Every part has a fader and a channel strip. Press LFO for the mixer, again for the channel of the chosen part, and again for the master.
 
@@ -901,7 +1044,7 @@ To thicken the drums, send the 909 to Bus B, put FAT or a hard compressor on it,
 
 ---
 
-## 14. Effects
+## 15. Effects
 
 A reverb and a delay that all the parts share, two more slots for others, and two inserts on every strip.
 
@@ -1021,7 +1164,7 @@ CHORUS and FLANGE take some of the effects' shared memory. If there's none left,
 
 ---
 
-## 15. Saving and settings
+## 16. Saving and settings
 
 ReBorn-1 keeps one project: the sounds, 32 patterns, the song, the tempo and the settings.
 
@@ -1169,7 +1312,7 @@ as the ones the backup page makes.
 
 ---
 
-## 16. Control it from another screen
+## 17. Control it from another screen
 
 [The control page](https://reborn.greencross.art/control/) puts the whole of ReBorn-1 on one large screen: the mixer, both 303s, the 808, the 909, the effects and the song. It follows what you do on the FM-1, and the FM-1 follows the page. The sound comes out of the FM-1.
 
@@ -1197,6 +1340,8 @@ Drag a knob or a fader up or down. Double-tap a knob for its default. M mutes a 
 
 On the 909 and 808, tap a step to place or remove a hit. On a 303, tap a step and then a key to set its note, and tap the step again to turn it off. STEPS sets the pattern's length. Past 16 steps, SHOW picks which 16 you see.
 
+Under each 303 is its [arpeggiator](#s7), with all sixteen settings. Tap a note under them to put it in the scale or take it out. That makes a scale of your own, as on the FM-1.
+
 The page calls patterns 1 to 32 A1 to D8: A1 to A8 are 1 to 8, B1 is 9, C1 is 17 and D1 is 25.
 
 The page doesn't have the inserts, the velocity and conditions of single steps, or SAVE. Those are on the FM-1.
@@ -1205,12 +1350,12 @@ The page doesn't have the inserts, the velocity and conditions of single steps, 
 
 - SONG: tap a bar, then set each part's pattern, mute parts, or change how often the bar repeats. INSERT, DELETE, ADD BAR and MOVE shape the song. You can also drag a bar to its new place. With a finger, hold it first. PLAY FROM HERE plays the song from that bar.
 - BACK, CABLES: tap an output, then an input, and a cable goes in. That send comes up on the FM-1. Do the same again to pull it out. A kick's BD TRIG into PUMP IN makes that kick pump the mix.
-- PERFORM: hold a pad for its [punch-in](#s12). Tap it twice quickly and it stays, and tap it again to stop it. If the connection drops while you hold a pad, the FM-1 lets go after 3 seconds. The filter pad moves the master's filter sideways and its resonance up and down.
+- PERFORM: hold a pad for its [punch-in](#s13). Tap it twice quickly and it stays, and tap it again to stop it. If the connection drops while you hold a pad, the FM-1 lets go after 3 seconds. The filter pad moves the master's filter sideways and its resonance up and down.
 - USB AUDIO shows the level of each channel while a computer records.
 
 ---
 
-## 17. Play it online
+## 18. Play it online
 
 [The online version](https://reborn.greencross.art/play/) runs the same firmware in your browser, on a computer, a tablet or a phone. You don't need an FM-1 or a link. The small FM-1 on the front page stays as it is on the real one, and this is the version with room to work.
 
@@ -1234,7 +1379,7 @@ Your pattern stays in that browser, on that device, and it's there when you come
 
 ---
 
-## 18. MIDI and USB audio
+## 19. MIDI and USB audio
 
 ### MIDI notes and clock
 
@@ -1411,7 +1556,7 @@ same cable.
 
 ---
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 To report a problem or send an idea, use [the feedback page](https://reborn.greencross.art/feedback/) with your install link.
 
@@ -1492,7 +1637,7 @@ and it checks everything it writes.
 
 ---
 
-## 20. Parameters
+## 21. Parameters
 
 Drum settings go from 0 to 127. DIST chooses the kind of distortion: DIODE, CLIP, SAT, BFZ, PDIST,
 FOLD or CRUSH. PAN goes from L64 through C (the middle) to R63.
@@ -1572,7 +1717,7 @@ one second play in the middle instead.
 
 ---
 
-## 21. Credits
+## 22. Credits
 
 ReBorn-1 is built on **X0X** by Charles Vestal. It is free software under the GNU General Public License, version 3. If you share the firmware,
 you must also share its source code.
