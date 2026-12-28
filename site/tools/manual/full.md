@@ -12,7 +12,9 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | take a hit off | Tap its white key until the light is out: once more after the accent. |
 | accent every drum on a step | On STEPS, hold [ENV] and press the step's white key. |
 | make one step softer or louder | On STEPS, hold the step and turn [K1] on a drum. On a 303, press [SEL] first. See [Velocity](#velocity). |
-| have a bass line written | Choose a 303, press [ARP], then [W1]. |
+| play an arpeggio | Choose a 303, press [ARP] and hold a key. See [Arpeggios](#arpeggios). |
+| make my own scale | Choose a 303, press [ARP] twice and press keys. See [Make your own scale](#arp-own). |
+| have a bass line written | Choose a 303, press [ARP] three times, then [W1]. |
 | write a bass note by hand | Choose a 303 and press [SEQ]. Hold a step and turn [K1]. |
 | play a bass line on the keys | Choose a 303, press [SEQ], then [REC], and play. To play without recording, see [free play](#free-play). |
 | make a bass note longer | On STEPS, hold its step and press a later step. |
@@ -52,7 +54,7 @@ You have one screen, eight knobs, fourteen buttons and 27 keys. This is what the
 !draw panel
 
 ## The knobs and buttons {controls}
-Each button opens a screen as you press it. A tap stays there. Six of them have more screens: tap the button again for the next one.
+Each button opens a screen as you press it. A tap stays there. Five of them have more screens: tap the button again for the next one.
 
 | Button | Its screens |
 |---|---|
@@ -60,7 +62,7 @@ Each button opens a screen as you press it. A tap stays there. Six of them have 
 | [SEQ] | STEPS, the notes and hits of the chosen part. |
 | [ENV] | SOUND, the chosen drum or 303. |
 | [EDIT] | EDIT: length, speed, copy, clear, undo. |
-| [ARP] | LINE, which writes bass lines. |
+| [ARP] | On a 303: ARP, its arpeggiator, then SCALE, then LINE, which writes bass lines. |
 | [LFO] | MIXER, then the part's CHANNEL, then MASTER. |
 | [FX] | PUNCH-INS, then WIRES, REVERB, DELAY, SLOT C and SLOT D. |
 | [SEL] | MUTES, then SCENES. |
@@ -278,12 +280,87 @@ DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtie
 !screen lengths | EDIT of the 303A with a length of 12: the lamps after step 12 are out
 Press [EDIT]. LENGTH is 1 to 64 steps. RATE is 1/16, 1/16T, 1/32 or 1/8T. PLAYS is forward, reverse, ping-pong or random. KEY moves the whole line up or down.
 
+# Arpeggios | arpeggios | u303
+An arpeggio plays a chord one note at a time. Each 303 has its own arpeggiator, with 22 orders to play in, 47 scales, and room for 8 scales of your own.
+
+## Play one {arp-play}
+!screen arp | ARP of the 303A: STYLE, RATE and OCTS, the arpeggio drawn as notes, and the keys with the scale's notes marked
+Choose a 303 and press [ARP]. Now hold a key. ReBorn-1 builds a chord on it and plays its notes one after another, stopped or while the pattern plays. Its notes always fall on the beat of the pattern, swing included.
+
+- Hold several keys, and it plays those notes instead of building a chord.
+- Press [SEL] for HOLD. The arpeggio goes on when you let go, and the next key you press takes its place. Press [SEL] again, or stop the pattern, to end it.
+- Hold [ENV] while you press a key and its notes are accented.
+- [OCT-] and [OCT+] move the arpeggio an octave while you hold a key. With no key down, they bring the other knobs.
+
+## Where its notes come from {arp-modes}
+[K1], ARP, decides what the arpeggiator does when you leave this screen:
+
+- OFF: only the keys on this screen play arpeggios.
+- KEYS: every key you play on this 303 becomes an arpeggio, on the other screens and over MIDI too. While you hold keys, the pattern's own line waits.
+- STEPS: the line plays the arpeggios by itself. Each note of the pattern is a chord, and it lasts until the next note or the next rest. An accented step gives accented notes.
+
+The settings belong to the pattern, so each pattern can have its own. They are saved, copied, cleared and undone with it.
+
+## Order, speed and rhythm {arp-knobs}
+[OCT+] brings the next four knobs.
+
+| Knob | What it does |
+|---|---|
+| STYLE | The order of the notes. See the list below. |
+| RATE | How fast: 1/1 to 1/32, with triplets (T) and dotted notes. |
+| OCTS | How many octaves it covers, 1 to 4. |
+| GATE | How long each note is. At 100 % the notes touch. |
+| ACCENT | Which notes are accented: none, the first of each round, every second to every eighth, a random 25, 50 or 75 %, or all. |
+| SLIDE | Which notes glide into the next one, with the same choices. |
+| CHANCE | How likely each note is to play. |
+| HITS, OF, SHIFT | A rhythm. 5 HITS OF 8 spreads five notes as evenly as they go over eight. SHIFT starts it later. HITS at ALL plays every note. |
+| RESTART | When the order starts again: with each new CHORD, at each BAR, or NEVER. |
+
+The styles:
+
+| Style | The order |
+|---|---|
+| UP, DOWN | Low to high, or high to low. |
+| UP DOWN, DOWN UP | There and back. With 2 after the name, the notes at the ends play twice. |
+| INWARD, OUTWARD, IN OUT | From the outer notes to the middle, from the middle out, or both. |
+| THUMB, PINKY | The lowest note between all the others, or the highest. With 2, there and back. |
+| THREES, SKIPS | Up in groups of three, or up in jumps. |
+| TWICE, THRICE | Each note two or three times. |
+| AS PLAYED | In the order you pressed the keys. |
+| RANDOM, SHUFFLE, WALK | Any note, each note once a round in a new order, or a step up or down at a time. |
+| ACID | The lowest note again and again, in any octave, with the others in between. |
+
+## Scales and chords {arp-scale}
+!screen scale | SCALE of the 303A: SCALE, ROOT, CHORD and TURN over the keys, the scale's notes marked
+Press [ARP] again for SCALE.
+
+- SCALE has 47 scales, from minor, Dorian and Phrygian to blues, whole tone, Hirajoshi and Pelog, and then your own 8.
+- ROOT is the note the scale starts on.
+- CHORD is what one key becomes: ONE NOTE, FIFTH, TRIAD, SUS 2, SUS 4, SIXTH, SEVENTH, ADD 9, NINTH, ELEVENTH, FOURTHS, CLUSTER or the whole SCALE. Its notes are always taken from the scale.
+- TURN puts the chord's lowest note on top, up to six times.
+
+The keys show the scale: every marked key is in it. A key that isn't plays the next scale note below it.
+
+## Make your own scale {arp-own}
+On SCALE, press a key. Its note goes into the scale, or comes out if it was in. The root always stays.
+
+If you start from one of the 47 scales, ReBorn-1 leaves it as it is and copies it to the first free one of USER 1 to USER 8. Your scales are saved with your project. Every pattern and both 303s can use them, and so can [LINE](#line).
+
+A change to one of your scales is heard in every pattern that uses it.
+
+> When all 8 are in use, choose one of them with [K1] and change that one.
+
+## Record it {arp-record}
+Set ARP to KEYS, press [REC] and [PLAY], and hold your keys. The notes of the arpeggio are written into the pattern as steps, so you can edit them on STEPS. Set ARP to OFF afterwards, or the keys go on playing arpeggios.
+
+While the pattern is stopped, [REC] writes the keys you press, one step at a time, without the arpeggio.
+
 # LINE writes the bass | line | u303b
 LINE makes up bass lines for either 303. Keep pressing until you like one.
 
 ## Get a new line {line-new}
 !screen line | LINE of the 303A: four knobs, the line as notes, and the buttons NEW LINE, BEND IT, UNDO and GO TO B
-Press [ARP]. The white keys are the four buttons:
+Press [ARP] three times: the first is [the arpeggiator](#arpeggios), the second its scale, the third LINE. The white keys are the four buttons:
 
 - [W1] to [W4], NEW LINE, write a new line.
 - [W5] to [W8], BEND IT, change about a quarter of the steps in the line you have.
@@ -295,7 +372,7 @@ The knobs set what the next line will be like. They don't touch the line you hea
 ## Steer it {line-knobs}
 !screen line-scale | LINE's second set of knobs: ROOT, SCALE, OCTAVE and MUTATE
 - DENS is how many steps play, ACCENT how many are accented, SLIDE how many slide, and OCTS how many octaves the line covers.
-- After [OCT+], ROOT and SCALE set the key: minor, Phrygian, harmonic minor, minor pentatonic, Dorian or major. OCTAVE moves the line. MUTATE changes the line by itself every 1 to 16 bars, or never.
+- After [OCT+], ROOT and SCALE set the key. SCALE has the same 47 scales as the arpeggiator, and [your own](#arp-own). OCTAVE moves the line. MUTATE changes the line by itself every 1 to 16 bars, or never.
 
 The same number and settings always give the same line. The screen says the number when it writes one.
 
@@ -973,6 +1050,8 @@ Until you connect, the page is a demo: you can look around, but you won't hear a
 Drag a knob or a fader up or down. Double-tap a knob for its default. M mutes a part and S solos it.
 
 On the 909 and 808, tap a step to place or remove a hit. On a 303, tap a step and then a key to set its note, and tap the step again to turn it off. STEPS sets the pattern's length. Past 16 steps, SHOW picks which 16 you see.
+
+Under each 303 is its [arpeggiator](#arpeggios), with all sixteen settings. Tap a note under them to put it in the scale or take it out. That makes a scale of your own, as on the FM-1.
 
 The page calls patterns 1 to 32 A1 to D8: A1 to A8 are 1 to 8, B1 is 9, C1 is 17 and D1 is 25.
 

@@ -9,23 +9,23 @@
   },
   "q-line": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; wait 1500"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; wait 1500"
   },
   "q-filter": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; tap ENV; wait 1100; turn K1 12; turn K2 14; wait 1000; turn K1 1"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; tap ENV; wait 1100; turn K1 12; turn K2 14; wait 1000; turn K1 1"
   },
   "q-mute": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; tap HOME; keys b1; wait 1300"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; tap HOME; keys b1; wait 1300"
   },
   "q-fill": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; keys w2; wait 2000; turn ALGO 3; tap SEQ; keys b2,w14,w15,w16; wait 900"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; keys w2; wait 2000; turn ALGO 3; tap SEQ; keys b2,w14,w15,w16; wait 900"
   },
   "q-song": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; keys w2; wait 2000; tap PLAY; tap HOME; tap HOME; press HOME; keys w1; release HOME; keys w1,w1,w1; press HOME; keys w2; release HOME; turn K1 -3; tap PLAY; wait 2900"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; keys w2; wait 2000; tap PLAY; tap HOME; tap HOME; press HOME; keys w1; release HOME; keys w1,w1,w1; press HOME; keys w2; release HOME; turn K1 -3; tap PLAY; wait 2900"
   },
   "q-saved": {
     "blank": true,
@@ -37,7 +37,7 @@
   "live": "READ; tap PLAY; wait 1400",
   "live-many": {
     "blank": true,
-    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; wait 1000; keys w2; wait 80"
+    "do": "tap SEQ; keys b1,w1,w5,w9,w13; tap PLAY; keys b7,w5,w13,b9,w3,w7,w11,w15; turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1; tap HOME; press SAVE; wait 400; keys w2; release SAVE; wait 1000; keys w2; wait 80"
   },
   "help": "press SEL; wait 1200",
   "steps": "tap SEQ; READ; tap PLAY; wait 1400",
@@ -54,8 +54,10 @@
   "303-free": "turn ALGO -3; tap EDIT; tap OCT+; turn K1 1; READ; READ",
   "303a": "turn ALGO -3; tap ENV; READ; tap PLAY; wait 1400",
   "lengths": "turn ALGO -3; tap EDIT; turn K1 -4; READ; READ",
-  "line": "turn ALGO -3; tap ARP; READ; tap PLAY; wait 1400",
-  "line-scale": "turn ALGO -3; tap ARP; tap OCT+; READ; tap PLAY; wait 1400",
+  "arp": "turn ALGO -3; tap ARP; READ; down w1; wait 900",
+  "scale": "turn ALGO -3; tap ARP; tap ARP; READ; READ",
+  "line": "turn ALGO -3; tap ARP; tap ARP; tap ARP; READ; tap PLAY; wait 1400",
+  "line-scale": "turn ALGO -3; tap ARP; tap ARP; tap ARP; tap OCT+; READ; tap PLAY; wait 1400",
   "patterns": "press SAVE; wait 400; keys w2; release SAVE; wait 300; press SAVE; wait 400; keys w3; release SAVE; READ; tap PLAY; wait 400; press HOME; keys w3; release HOME; wait 2500; press HOME; wait 500",
   "chain": {
     "blank": true,

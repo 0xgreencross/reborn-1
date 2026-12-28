@@ -85,7 +85,7 @@ def panel(screen):
     s.append(rect(568, 164, 404, 218, "#22252a", 18))
     for i, (n, u) in enumerate([("FX", "effects"), ("SEL", "mutes,|scenes"), ("ENV", "sound"), ("LFO", "mixer"), ("EDIT", "length,|copy"), ("GLO", "settings")]):
         button(582 + i * 63, 176, n, u)
-    for i, (n, u) in enumerate([("HOME", "the rack,|song"), ("SAVE", "save,|copy"), ("ARP", "bass|lines"), ("SEQ", "steps"), ("PLAY|STOP", "play"), ("REC", "record")]):
+    for i, (n, u) in enumerate([("HOME", "the rack,|song"), ("SAVE", "save,|copy"), ("ARP", "arp,|bass"), ("SEQ", "steps"), ("PLAY|STOP", "play"), ("REC", "record")]):
         button(582 + i * 63, 278, n, u)
     s.append(keybed(36, 440, 928, 290, {i: i for i in range(1, 17)}, {i: i for i in range(1, 12)}, size=22))
     s.append(t(52, 424, "Black keys: drums, mutes", 17, AMB, "start") + t(948, 424, "White keys: the 16 steps, or 16 patterns", 17, AMB, "end"))
