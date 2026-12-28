@@ -138,6 +138,20 @@ static void check_ranges(void)
         for (v = 0; v < NSTEPS; v++)
             if (l->val[v] != MOT_NONE && (v >= NDRUM || l->val[v] < 1 || l->val[v] > NSTEPS)) bad("drum %d length %d", v, l->val[v]);
     }
+    for (i = 0; i < NLANE; i++) {                         /* a 303's arpeggio: 16 values it knows, at least one of them set */
+        const lane_t *l = &proj.arr.lane[i];
+        int set = 0;
+        if (!l->used || l->t != T_ARP) continue;
+        if (l->part < NKIT || l->part >= NPARTS || l->v != l->part << 4 || l->i) bad("arpeggio's lane part %d v %d", l->part, l->v);
+        for (v = 0; v < NSTEPS; v++)
+            if (l->val[v] != MOT_NONE) {
+                set = 1;
+                if (v >= NARP || l->val[v] > ARP_P[v].max || l->val[v] == ARP_P[v].def) bad("arpeggio value %d: %d", v, l->val[v]);
+            }
+        if (!set) bad("an empty arpeggio lane");
+    }
+    for (p = 0; p < NBASS; p++)
+        if (arp[p].nk > ARP_NKEYS || arp[p].n > ARP_NCHORD || arp[p].sounding > 128) bad("arpeggio %d: %d keys, chord of %d, sounds %d", p, arp[p].nk, arp[p].n, arp[p].sounding);
     if (ui.part >= NPARTS) bad("ui.part %d", ui.part);
 }
 
@@ -228,8 +242,8 @@ static void reboot_check(void)
             bad("reboot changed project byte %u: %d -> %d", i, a[i], b[i]);
 }
 
-/* what each seed leans on (seed % 5): 0 everything alike, 1 the punch-ins, 2 the sound's pots over their whole
- * range, 3 held steps and the pages that edit them, 4 solo and mute on every page while it plays */
+/* what each seed leans on (seed % 6): 0 everything alike, 1 the punch-ins, 2 the sound's pots over their whole
+ * range, 3 held steps and the pages that edit them, 4 solo and mute on every page while it plays, 5 the arpeggiators */
 static int mode;
 static void lean(void)
 {
@@ -279,6 +293,33 @@ static void lean(void)
             btn(B_SEL, 1); W(20); btn(B_HOME, 1); W(20); btn(B_HOME, 0); W(20); btn(B_SEL, 0); W(40);
             if (seq.solo) bad("SEL + HOME left a solo on: %08X", seq.solo);
             if (seq_silent(&seq) != (seq.mute | seq.vmute | seq.drop)) bad("no solo, yet other than the mutes is silent: %08X, drop %08X, on %08X", seq_silent(&seq), seq.drop, live.on);   /* (DROP, held or latched, silences by design) */
+        }
+    } else if (mode == 5) {                               /* the arpeggiators: every setting, keys on every screen, HOLD, notes over MIDI */
+        int b = (int)rnd(NBASS), i, n = 0;
+        uint8_t f[4];
+        if (is_drum()) turn(EN_ALGO, -3);
+        if (rnd(3)) {
+            f[0] = 73; f[1] = (uint8_t)(PART_303A + b); f[2] = (uint8_t)(rnd(3) ? rnd(NARP) : A_ON); f[3] = (uint8_t)rnd(ARP_P[f[2]].max + 1u);
+            lgf("rack 73 %d %d %d\n", f[1], f[2], f[3]);
+            rk_handle(f, 4);
+            run_ms(1);
+        }
+        if (!rnd(4)) { const int o = (int[]){B_ARP, B_ARP, B_ARP, B_SEQ, B_ENV, B_REC, B_PLAY}[rnd(7)]; btn(o, 1); W(20); btn(o, 0); }
+        if (arp_view() && !rnd(5)) { btn(B_SEL, 1); W(20); btn(B_SEL, 0); }
+        if (!rnd(6)) { const int o = rnd(2) ? B_OCTUP : B_OCTDN; btn(o, 1); W(20); btn(o, 0); }
+        key(k, !(held_keys >> k & 1u));
+        W(rnd(4) ? rnd(200) : rnd(1500));
+        if (!rnd(3)) { midi((rnd(2) ? 0x90u : 0x80u) | seq.ch[PART_303A + b], 30 + rnd(40), 100); W(rnd(100)); }
+        if (!rnd(8)) {                                    /* every key up and no HOLD: nothing plays on */
+            let_go();
+            for (i = 0; i < NBASS; i++)
+                if (seq.ch[PART_303A + i] != SEQ_CH_OFF) midi(0xB0u | seq.ch[PART_303A + i], 123, 0);
+            W(200);
+            for (i = 0; i < NBASS; i++)
+                if (arp[i].hold) n++;
+            if (!n && !seq.playing)
+                for (i = 0; i < NBASS; i++)
+                    if (arp[i].nk || arp[i].sounding) bad("arpeggio %d plays on: %d keys, note %d", i, arp[i].nk, arp[i].sounding - 1);
         }
     } else {
         static const uint8_t PGS[3] = {B_ENV, B_SEQ, B_ENV};
@@ -337,7 +378,7 @@ static void act(void)
     } else if (r < 960) {                                 /* the rack protocol: valid and broken requests */
         uint8_t f[16];
         n = 1 + rnd(8);
-        f[0] = (uint8_t)(40 + rnd(31));
+        f[0] = (uint8_t)(40 + rnd(36));
         for (i = 1; i < n; i++) f[i] = (uint8_t)(rnd(3) ? rnd(16) : rnd(128));
         if (rnd(3) == 0) {                                /* (often enough: PERFORM and the song, whole) */
             f[0] = rnd(2) ? RK_PERFORM : RK_SONG_SET;
@@ -373,7 +414,7 @@ int main(int argc, char **argv)
 {
     uint32_t n = argc > 2 ? (uint32_t)atoi(argv[2]) : 1000, i;
     rs = argc > 1 ? (uint32_t)atoi(argv[1]) * 2654435761u + 7u : 7u;
-    mode = argc > 1 ? atoi(argv[1]) % 5 : 0;
+    mode = argc > 1 ? atoi(argv[1]) % 6 : 0;
     if (argc > 3) { lg = fopen(argv[3], "w"); setvbuf(lg, 0, _IOLBF, 0); }
     freopen("/dev/null", "w", stdout);
     midi_log = 0;

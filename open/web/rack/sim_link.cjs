@@ -24,7 +24,7 @@ module.exports = async ok => {
     }
   });
   // (the page asks too, all the time: the answer about this row, pattern or bar)
-  const ask = async (...a) => { const k = [42, 47, 68, 71].includes(a[0]) ? a.slice(0, 3).join('.') : a[0]; delete last[k]; pipe.write('rack ' + a.join(' ') + '\n'); for (let i = 0; i < 200 && !last[k]; i++) await new Promise(r => setTimeout(r, 5)); return last[k]; };
+  const ask = async (...a) => { const k = [42, 47, 68, 71, 72].includes(a[0]) ? a.slice(0, 3).join('.') : a[0]; delete last[k]; pipe.write('rack ' + a.join(' ') + '\n'); for (let i = 0; i < 200 && !last[k]; i++) await new Promise(r => setTimeout(r, 5)); return last[k]; };
   const value = async (t, v, i) => (await ask(42, t, v))[5 + i];
   await pg.exposeFunction('__write', f => { pipe.write('rack ' + f.join(' ') + '\n'); });
   await pg.addInitScript(() => {

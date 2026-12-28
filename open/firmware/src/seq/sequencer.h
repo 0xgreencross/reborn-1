@@ -134,6 +134,7 @@ typedef struct {
     void (*hit)(void *ctx, int kit, int v, float vel, int pitch);     /* a drum hit, no condition asked */
     void (*bass_raw)(void *ctx, int part, int note, int accent, int slide);
     void (*bar)(void *ctx);                                   /* the bar starts (the 909's step 1), before its hits */
+    int (*arped)(void *ctx, int b);                           /* 1: 303 b's notes go to its arpeggiator, which sends its own MIDI */
     const uint8_t *(*dlens)(void *ctx, int kit);              /* the kit's drums' own lengths in the pattern it plays
                                                                * (NDRUM bytes, seq_dlen), 0 = none has one */
 } seq_sink_t;
@@ -255,6 +256,12 @@ int seq_part_silent(const seq_t *s, int part);   /* 1: nothing of the part is */
 
 /* steps of one part's rate, in samples Q8 (no swing) at the current tempo */
 uint32_t seq_step_q8(const seq_t *s, int rate);
+/* where the 909's grid is, unswung: ticks (24 to the quarter) since its pattern started, x 256, and a tick's length in
+ * samples, x 256. Stopped: 0, and the tick's length (the arpeggiator's clock, arp.c) */
+uint32_t seq_ticks(const seq_t *s, uint32_t *tick_q8);
+int seq_bar_ticks(const seq_t *s);
+uint8_t seq_bass_midi_vel(int on);    /* a 303 note's velocity on MIDI (STEP_ON) */
+int seq_swing(const seq_t *s);        /* 0..100, as it is heard */
 float seq_tempo(const seq_t *s);      /* the tempo in effect (internal or measured) */
 float seq_tempo_steady(const seq_t *s);   /* the same, held steady on an external clock: for the delay's time */
 int seq_part_len(const seq_t *s, int t);         /* steps in part t's pattern */

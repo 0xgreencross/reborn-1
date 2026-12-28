@@ -38,6 +38,7 @@ seq_test() {
     $OUT/seq_test
 }
 run sequencer seq_test
+run arp sh -c "$CC $W -fsanitize=address,undefined -o $OUT/arp_test tests/host/arp_test.c firmware/src/seq/arp.c firmware/src/seq/tb3po.c firmware/src/seq/sequencer.c firmware/src/seq/pattern.c && $OUT/arp_test"
 run encoder sh -c "$CC -O2 -w -Ifirmware/hal -o $OUT/encoder_test tests/host/encoder_test.c && $OUT/encoder_test"
 run bass303_lite sh -c "$CC -std=c99 -O2 -ffp-contract=off -w -Ifirmware/src/dsp -Ifirmware/src -o $OUT/bass303_lite_test tests/host/bass303_lite_test.c firmware/src/dsp/bass303.c -lm && $OUT/bass303_lite_test"
 run bass303_drive sh -c "$CC -std=c99 -O2 -ffp-contract=off -w -Ifirmware/src/dsp -Ifirmware/src -o $OUT/bass303_drive_test tests/host/bass303_drive_test.c firmware/src/dsp/bass303.c -lm && $OUT/bass303_drive_test"
@@ -122,7 +123,7 @@ run splash sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_
 # back in unchanged (after the host build: the engine needs its generated tables)
 ENG_U="$(echo firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c firmware/src/dsp/bass303.c firmware/src/dsp/rb303.c \
     firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/dsp/fxmem.c firmware/src/dsp/mixer.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c \
-    firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c)"
+    firmware/src/seq/arp.c firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c)"
 run midicc sh -c "$CC -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -DX0X_HOST \
     -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/midicc_test tests/host/midicc_test.c $ENG_U -lm && $OUT/midicc_test"
 # a harder hit is never quieter, through the whole engine and the master, effects on or off

@@ -31,6 +31,9 @@ wait 100
 expect linechg0 1
 shot t02_new.png
 snapline 0
+# (twice: one bend in a hundred moves nothing)
+tapkey w4
+wait 100
 tapkey w4
 wait 100
 expect linechg0 1
