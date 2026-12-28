@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")/.."
 O=build/host/cores
 mkdir -p $O
-LIST="tests/fixtures/dense.x0x tests/fixtures/twocores.x0x $(for s in groove showcase drive303 drive303lanes inserts returns sendslots punchfx plock rebirthdrums guard; do echo tests/scenarios/$s.x0x; done)"
+LIST="tests/fixtures/dense.x0x tests/fixtures/twocores.x0x tests/fixtures/arpcores.x0x $(for s in groove showcase drive303 drive303lanes inserts returns sendslots punchfx plock rebirthdrums guard; do echo tests/scenarios/$s.x0x; done)"
 rc=0
 X0X_HOST_OUT=$O/tsan CC="${CC:-cc} -g -fsanitize=thread -pthread" X0X_HOST_DEFS=-DX0X_HOST_THREADS sh host/build_host.sh > /dev/null
 for s in $LIST; do
@@ -21,7 +21,7 @@ for s in $LIST; do
     if cmp -s $O/$n.0/out.wav $O/$n.1/out.wav; then echo "$n: the same on one core and two"
     else echo "FAILED $n: two cores sound different"; rc=1; fi
 done
-for n in dense twocores drive303 rebirthdrums sendslots returns inserts; do
+for n in dense twocores arpcores drive303 rebirthdrums sendslots returns inserts; do
     mkdir -p $O/$n.t
     if TSAN_OPTIONS=exitcode=66 $O/tsan $O/$n.1.x0x $O/$n.t > $O/$n.t.log 2>&1 && cmp -s $O/$n.0/out.wav $O/$n.t/out.wav; then
         echo "$n: no data race"

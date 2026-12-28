@@ -3114,7 +3114,7 @@ static int scale_key(int b, int n)                    /* 1: the scale has change
         for (u = 0; u < NUSER && scale_user(u); u++)
             ;
         if (u == NUSER) {
-            warn("YOUR 8 ARE FULL: ", "PICK A USER SCALE");
+            warn("8 FULL: ", "PICK A USER SCALE");
             return 0;
         }
         arp_set(b, A_SCALE, NSCALES_MADE + u);
