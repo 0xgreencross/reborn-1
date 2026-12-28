@@ -5,6 +5,17 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **Step recording.** Stop, press REC on STEPS, and enter a melody one note at a time on the keys, laid out as a piano. Then
+  press PLAY. SEL leaves a rest, KNOB 1 goes to another step, KNOB 2 sets how long the notes are, and with SAVE held a note
+  lasts as long as you hold its key. On the 909 and the 808 the black keys enter the drums, several at once if you like.
+- **Live recording on every machine, in three modes.** Hold REC and press PLAY, and play drums or a 303 along with the pattern.
+  Hold REC to choose the mode: NORMAL is a new take, OVERDUB keeps what was there, ADD only fills empty steps. What you play
+  goes to the nearest step. Turn QUANTIZE off and it stays exactly where you played it. Before, a note played a little early
+  landed one step too soon.
+- **Erase while it plays.** Hold REC and a drum's black key, and its hits go as the pattern passes. REC and SEL erase the
+  whole part.
+- **More ways to record,** under REC's knobs: white keys that play a drum at sixteen velocities, or as rolls of up to eight
+  hits a step, a count-in, and knob moves on steps with a note only.
 - **The step keys work as on the classic drum machines.** Tap a step and it plays, its key lit dimly. Tap it again and it is
   accented, its key fully lit. Tap it once more and it's off. The accent is that drum's alone, on the 909 and the 808, and the
   303s work the same way. ENV held and a step still accents every drum on it. The control page's steps do the same.

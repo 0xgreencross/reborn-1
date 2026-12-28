@@ -15,6 +15,7 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | have a bass line written | Choose a 303, press [ARP], then [W1]. |
 | write a bass note by hand | Choose a 303 and press [SEQ]. Hold a step and turn [K1]. |
 | play a bass line on the keys | Choose a 303, press [SEQ], then [REC], and play. To play without recording, see [free play](#free-play). |
+| play in a beat | Choose a drum machine, press [SEQ], hold [REC] and press [PLAY], and play the black keys. [More](#record-live) |
 | make a bass note longer | On STEPS, hold its step and press a later step. |
 | make a part's pattern longer | Press [EDIT] and turn [K1], up to 64 steps. On STEPS, [OCT+] shows the next 16. |
 | give one drum its own length | Press [EDIT], press the drum's black key and turn [K3]. |
@@ -67,7 +68,7 @@ Each button opens a screen as you press it. A tap stays there. Six of them have 
 | [GLO] | SETUP. Hold it to choose the skin and its colour, or press another button with it for that button's card. |
 | [SAVE] | Saves everything. Hold it and press a white key to copy the pattern there. |
 | [PLAY] | Starts and stops. |
-| [REC] | Turns recording on and off. |
+| [REC] | Turns recording on and off. Hold it for [how it records](#record-modes) and to erase. |
 | [OCT-] [OCT+] | The four knobs' next set. On STEPS, the previous or next 16 steps. On LIVE, patterns 1 to 16 or 17 to 32. When the keys play a 303, the octave. |
 
 | Knob | What it does |
@@ -247,12 +248,10 @@ You can also hold the step and turn [K2]. The length goes up to the next note, a
 !screen 303-rec | The 303A while recording: the keyboard is lit
 On STEPS or SOUND, press [REC], and all 27 keys play the 303 like a keyboard. [OCT-] and [OCT+] change the octave.
 
-- While the pattern plays, each note goes where you play it and lasts as long as you hold the key.
-- While it's stopped, each key fills the next step, starting from step 1.
+- While the pattern plays, each note goes to the nearest step and lasts as long as you hold the key. See [live recording](#record-live).
+- While it's stopped, each key fills the next step, starting from step 1. See [step recording](#record-step).
 
-To slide between two notes, press the second key while you still hold the first.
-
-When you fill the steps one by one, hold [ENV] with a key for an accent, or [LFO] for a slide. Hold [ENV] and press [OCT+] or [OCT-] for a rest. Hold [LFO] and press one of them for a tie.
+To slide between two notes, press the second key while you still hold the first. Hold [ENV] with a key for an accent.
 
 Press [REC] again when you're done.
 
@@ -440,12 +439,63 @@ Press [REC] to turn recording on, and again to turn it off. What it records depe
 
 | To record | Do this |
 |---|---|
-| Drums | On STEPS or SOUND, press [REC] and [PLAY], and play the black keys. Hold [ENV] for accents. |
-| A 303, live | On STEPS or SOUND, press [REC] and [PLAY], and play the keys. |
-| A 303, step by step | Stop, press [REC], and play. Each key fills the next step. |
+| Drums, live | On STEPS or SOUND, press [REC] and [PLAY], and play the black keys. Hold [ENV] for accents. [More](#record-live) |
+| Drums, step by step | Stop, press [REC], and press the black keys. Drums you press together share a step. [More](#record-step) |
+| A 303, live | On STEPS or SOUND, press [REC] and [PLAY], and play the keys. [More](#record-live) |
+| A 303, step by step | Stop, press [REC], and play. Each key fills the next step. [More](#record-step) |
 | Notes over MIDI | Press [REC] and [PLAY], and [play from your controller](#midi-record). |
 | A knob | Press [REC] and [PLAY], and turn it. |
 | A song | On SONG, press [REC] and [PLAY]. |
+
+## Step recording: one step at a time {record-step}
+Stop, press [SEQ] for STEPS, and press [REC]. The screen says STEP RECORD and marks the step you're on. Each note you play goes there, and the mark moves to the next step. Press [PLAY] to hear it.
+
+| To | Do this |
+|---|---|
+| play a note | Press a key. On a 303 all 27 keys are a piano, and [OCT-] and [OCT+] change the octave. On a drum machine the black keys are the drums. |
+| put several drums on one step | Press them together. The mark moves on when you let go of the last one. |
+| leave a rest | Press [SEL]. It also takes away what was on that step: the note, or the hit of the chosen drum. |
+| go to another step | Turn [K1], STEP. On a drum machine you can also press the step's white key. |
+| write longer notes | Turn [K2], LENGTH. Each note takes that many steps, and the mark moves on by as many. |
+| set a note's length by ear | On a 303, hold [SAVE] and hold the key for as long as the note should last. |
+| accent | Hold [ENV] with the key. |
+| slide | Press the next key before you let go of the last one, or hold [LFO] with a key. |
+| hold the last note one step longer | On a 303, hold [LFO] and press [OCT+]. |
+
+On a drum machine LENGTH only sets how far the mark moves on: at 4, each kick lands on a beat.
+
+At the end of the pattern the mark goes back to step 1. A new note replaces the old one. Press [REC] again to finish, and the white keys are steps again.
+
+## Live recording: play along {record-live}
+On STEPS or SOUND, press [REC] and [PLAY], or hold [REC] and press [PLAY]. Play the black keys on the 909 or the 808, or all the keys on a 303. You can change to another part while it plays and record that one too.
+
+What you play goes to the nearest step, so a hit that comes a little early or late still lands on the beat. That's QUANTIZE. Turn it off and each hit and note stays exactly where you played it, as the step's own [timing](#micro).
+
+## How it records: hold REC {record-modes}
+Hold [REC] for a moment and the screen shows the modes. Press a white key, or turn a knob. Let go of [REC] and you're back, with recording on or off as it was.
+
+| White keys | Mode | What it does |
+|---|---|---|
+| [W1] to [W4] | NORMAL | A new take. From your first hit or note on, what that drum or 303 had goes as the pattern comes round, once. Other drums stay. |
+| [W5] to [W8] | OVERDUB | What was there stays, and you add to it. If you play on a step that has something, the new one replaces it. ReBorn-1 starts with this one. |
+| [W9] to [W12] | ADD | Nothing is ever replaced. You only fill empty steps. |
+| [W13] to [W16] | QUANTIZE | On or off. |
+
+The knobs have the rest, and [OCT+] shows the last one:
+
+| Knob | What it does |
+|---|---|
+| MODE, QUANTIZE | The same as the white keys. |
+| KEYS | What the white keys do on a drum machine while you record live. STEPS: they're the steps, as always. VELOCITY: they play the chosen drum, from soft at [W1] to loud at [W16]. ROLLS: hold one and the drum repeats, 1, 2, 3, 4, 6 or 8 hits a step on [W1] to [W6]. [W9] to [W14] do the same, getting louder within each step. |
+| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. |
+| KNOBS | ALL STEPS: a [knob's moves](#motion) are written on every step. NOTES ONLY: only on steps that have a note. |
+
+These settings are saved with your project.
+
+## Erase while it plays {record-erase}
+Hold [REC], wait for the modes to show, and hold a drum's black key. Its hits go as the pattern passes over them, for as long as you hold the key. Hold [REC] and [SEL] to erase the whole part, or a 303's notes. The pattern has to be playing.
+
+Undo works after every take and every erase: hold [HOME] and press [REC].
 
 ## Knob motion {motion}
 !screen sweep | The 303A playing back a recorded CUTOFF sweep
@@ -523,7 +573,7 @@ Every step has its own velocity, on the 909, the 808 and both 303s. On STEPS, ho
 - On a 303, velocity changes the level only. The accent does what it always did to the filter.
 - To put a step back to 88, hold it, hold [SAVE] and turn the knob.
 
-Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88: how hard you played isn't recorded.
+Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88, because how hard you played isn't recorded. To play drums in at different velocities, set [KEYS to VELOCITY](#record-modes).
 
 ## Ratchets and flams {ratchets}
 !screen ratchet | A held step with three hits in it
@@ -917,7 +967,7 @@ ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a s
 To send, set CLOCK OUT or NOTES OUT to ON in the settings. To change a channel, turn to 909 MIDI CH and the ones after it.
 
 ## Record MIDI notes {midi-record}
-Press [REC] and [PLAY], and play the 909, the 808 or a 303 from your controller. Each note is written on the step where you play it, whatever part is on the screen.
+Press [REC] and [PLAY], and play the 909, the 808 or a 303 from your controller. Each note is written on the nearest step, whatever part is on the screen. The [recording modes](#record-modes) and QUANTIZE count here too.
 
 On a drum machine, hold [ENV] to write accents. With ReBorn-1 stopped and REC on, each note fills the next step of the chosen 303.
 

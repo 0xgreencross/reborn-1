@@ -128,3 +128,28 @@ tap REC
 tapkey b0
 expect rec 1
 tap REC
+# LFO held + OCT+: the last note one step longer
+part 303B
+page STEPS
+tap REC
+tapkey w0
+press LFO
+tap OCT+
+release LFO
+expect gate1.0 1
+expect gate1.1 2
+expect wpos 3
+# QUANTIZE and the rest stay with the project
+tap REC
+press REC
+wait 400
+tapkey w8
+tapkey w12
+release REC
+tap SAVE
+wait 6000
+reboot
+wait 300
+expect recset0 2
+expect recset1 0
+expect rec 0

@@ -74,7 +74,7 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Fifteen moves to remember | moves | plain
+# Eighteen moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
@@ -84,6 +84,9 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Switch pattern from any screen | [HOME] | press a white key |
 | Copy the pattern | [SAVE] | press a white key |
 | Clear this part | [SAVE] | press [REC] |
+| Record live, as you play | [REC] | press [PLAY], on STEPS. [More](full.html#record-live) |
+| Choose how it records | [REC] | press a white key. [More](full.html#record-modes) |
+| Erase a drum while it plays | [REC], for a moment | hold its black key |
 | Put a knob back to its default | [SAVE] | turn the knob |
 | Accent every drum on a step | [ENV] | press its white key, on STEPS |
 | Change one step | its white key, on STEPS | turn the knobs. [More](full.html#conditions) |

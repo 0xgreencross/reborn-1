@@ -52,7 +52,7 @@
 <li class="u303b"><a href="#line">LINE writes the bass</a><ul><li><a href="#line-new">Get a new line</a></li><li><a href="#line-knobs">Steer it</a></li></ul></li>
 <li class="u909"><a href="#patterns">Patterns</a><ul><li><a href="#home">LIVE</a></li><li><a href="#second-pattern">Make a second pattern</a></li><li><a href="#switch">Switch patterns</a></li><li><a href="#part-pattern">Give one part its own pattern</a></li><li><a href="#chain">Play several in a row</a></li><li><a href="#copy-part">Copy a part</a></li><li><a href="#lengths">Parts of different lengths</a></li><li><a href="#drum-lengths">Drums of different lengths</a></li><li><a href="#tempo">Tempo and swing</a></li><li><a href="#mute">Mute</a></li><li><a href="#solo">Solo</a></li><li><a href="#clear">Clear a pattern</a></li><li><a href="#pattern-holds">What a pattern keeps</a></li></ul></li>
 <li class="usong"><a href="#song">Song</a><ul><li><a href="#song-write">Write a song</a></li><li><a href="#song-play">Play it</a></li><li><a href="#song-edit">Change a bar</a></li><li><a href="#song-record">Record a song as you play</a></li></ul></li>
-<li class="u808"><a href="#record">Recording and knob moves</a><ul><li><a href="#record-what">What you can record</a></li><li><a href="#motion">Knob motion</a></li><li><a href="#p-locks">P-locks: one step, its own sound</a></li><li><a href="#motion-full">When it says MOTION FULL</a></li></ul></li>
+<li class="u808"><a href="#record">Recording and knob moves</a><ul><li><a href="#record-what">What you can record</a></li><li><a href="#record-step">Step recording: one step at a time</a></li><li><a href="#record-live">Live recording: play along</a></li><li><a href="#record-modes">How it records: hold REC</a></li><li><a href="#record-erase">Erase while it plays</a></li><li><a href="#motion">Knob motion</a></li><li><a href="#p-locks">P-locks: one step, its own sound</a></li><li><a href="#motion-full">When it says MOTION FULL</a></li></ul></li>
 <li class="uvio"><a href="#conditions">Steps with a mind of their own</a><ul><li><a href="#cond">Conditions</a></li><li><a href="#velocity">Velocity</a></li><li><a href="#ratchets">Ratchets and flams</a></li><li><a href="#micro">Early and late</a></li></ul></li>
 <li class="u808"><a href="#punch">PUNCH-INS</a><ul><li><a href="#punch-keys">Every key is an effect</a></li><li><a href="#let-go">Let go of everything</a></li><li><a href="#filter">The filter</a></li><li><a href="#punch-list">What each key does</a></li><li><a href="#beat-repeat">Beat repeat</a></li><li><a href="#punch-aim">Aim an effect</a></li><li><a href="#scenes">Scenes</a></li></ul></li>
 <li class="umix"><a href="#mixer">Mixer and master</a><ul><li><a href="#signal">Where the sound goes</a></li><li><a href="#parts">Four faders</a></li><li><a href="#channel">The channel</a></li><li><a href="#drum-mix">Levels of single drums</a></li><li><a href="#master">MASTER</a></li><li><a href="#comp">The rest of the master</a></li><li><a href="#bus-b">Bus B</a></li></ul></li>
@@ -83,6 +83,7 @@
 <tr><th scope="row">have a bass line written</th><td>Choose a 303, press <kbd class="b">ARP</kbd>, then <kbd class="wk"><span class="sr">white key </span>1</kbd>.</td></tr>
 <tr><th scope="row">write a bass note by hand</th><td>Choose a 303 and press <kbd class="b">SEQ</kbd>. Hold a step and turn <kbd class="k">KNOB 1</kbd>.</td></tr>
 <tr><th scope="row">play a bass line on the keys</th><td>Choose a 303, press <kbd class="b">SEQ</kbd>, then <kbd class="b">REC</kbd>, and play. To play without recording, see <a href="#free-play">free play</a>.</td></tr>
+<tr><th scope="row">play in a beat</th><td>Choose a drum machine, press <kbd class="b">SEQ</kbd>, hold <kbd class="b">REC</kbd> and press <kbd class="b">PLAY</kbd>, and play the black keys. <a href="#record-live">More</a></td></tr>
 <tr><th scope="row">make a bass note longer</th><td>On STEPS, hold its step and press a later step.</td></tr>
 <tr><th scope="row">make a part's pattern longer</th><td>Press <kbd class="b">EDIT</kbd> and turn <kbd class="k">KNOB 1</kbd>, up to 64 steps. On STEPS, <kbd class="b">OCT+</kbd> shows the next 16.</td></tr>
 <tr><th scope="row">give one drum its own length</th><td>Press <kbd class="b">EDIT</kbd>, press the drum's black key and turn <kbd class="k">KNOB 3</kbd>.</td></tr>
@@ -133,7 +134,7 @@
 <tr><th scope="row"><kbd class="b">GLO</kbd></th><td>SETUP. Hold it to choose the skin and its colour, or press another button with it for that button's card.</td></tr>
 <tr><th scope="row"><kbd class="b">SAVE</kbd></th><td>Saves everything. Hold it and press a white key to copy the pattern there.</td></tr>
 <tr><th scope="row"><kbd class="b">PLAY</kbd></th><td>Starts and stops.</td></tr>
-<tr><th scope="row"><kbd class="b">REC</kbd></th><td>Turns recording on and off.</td></tr>
+<tr><th scope="row"><kbd class="b">REC</kbd></th><td>Turns recording on and off. Hold it for <a href="#record-modes">how it records</a> and to erase.</td></tr>
 <tr><th scope="row"><kbd class="b">OCT-</kbd> <kbd class="b">OCT+</kbd></th><td>The four knobs' next set. On STEPS, the previous or next 16 steps. On LIVE, patterns 1 to 16 or 17 to 32. When the keys play a 303, the octave.</td></tr>
 </tbody></table></div>
 <div class="table"><table><thead><tr><th scope="col">Knob</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><kbd class="k">MASTER</kbd></th><td>The volume.</td></tr>
@@ -251,9 +252,8 @@
 </section>
 <section class="sec with"><div class="words"><h3 id="bass-keys">Play it on the keys</h3>
 <p>On STEPS or SOUND, press <kbd class="b">REC</kbd>, and all 27 keys play the 303 like a keyboard. <kbd class="b">OCT-</kbd> and <kbd class="b">OCT+</kbd> change the octave.</p>
-<ul><li>While the pattern plays, each note goes where you play it and lasts as long as you hold the key.</li><li>While it's stopped, each key fills the next step, starting from step 1.</li></ul>
-<p>To slide between two notes, press the second key while you still hold the first.</p>
-<p>When you fill the steps one by one, hold <kbd class="b">ENV</kbd> with a key for an accent, or <kbd class="b">LFO</kbd> for a slide. Hold <kbd class="b">ENV</kbd> and press <kbd class="b">OCT+</kbd> or <kbd class="b">OCT-</kbd> for a rest. Hold <kbd class="b">LFO</kbd> and press one of them for a tie.</p>
+<ul><li>While the pattern plays, each note goes to the nearest step and lasts as long as you hold the key. See <a href="#record-live">live recording</a>.</li><li>While it's stopped, each key fills the next step, starting from step 1. See <a href="#record-step">step recording</a>.</li></ul>
+<p>To slide between two notes, press the second key while you still hold the first. Hold <kbd class="b">ENV</kbd> with a key for an accent.</p>
 <p>Press <kbd class="b">REC</kbd> again when you're done.</p>
 </div><div class="figs"><figure class="shot"><div class="lcd"><div><img src="img/303-rec.png" width="240" height="240" loading="lazy" alt="The 303A while recording: the keyboard is lit"></div></div></figure></div></section>
 <section class="sec with"><div class="words"><h3 id="free-play">Play without recording</h3>
@@ -375,13 +375,52 @@
 <section class="sec first"><p>Press <kbd class="b">REC</kbd> to turn recording on, and again to turn it off. What it records depends on where you are.</p>
 </section>
 <section class="sec"><h3 id="record-what">What you can record</h3>
-<div class="table"><table><thead><tr><th scope="col">To record</th><th scope="col">Do this</th></tr></thead><tbody><tr><th scope="row">Drums</th><td>On STEPS or SOUND, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the black keys. Hold <kbd class="b">ENV</kbd> for accents.</td></tr>
-<tr><th scope="row">A 303, live</th><td>On STEPS or SOUND, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the keys.</td></tr>
-<tr><th scope="row">A 303, step by step</th><td>Stop, press <kbd class="b">REC</kbd>, and play. Each key fills the next step.</td></tr>
+<div class="table"><table><thead><tr><th scope="col">To record</th><th scope="col">Do this</th></tr></thead><tbody><tr><th scope="row">Drums, live</th><td>On STEPS or SOUND, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the black keys. Hold <kbd class="b">ENV</kbd> for accents. <a href="#record-live">More</a></td></tr>
+<tr><th scope="row">Drums, step by step</th><td>Stop, press <kbd class="b">REC</kbd>, and press the black keys. Drums you press together share a step. <a href="#record-step">More</a></td></tr>
+<tr><th scope="row">A 303, live</th><td>On STEPS or SOUND, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the keys. <a href="#record-live">More</a></td></tr>
+<tr><th scope="row">A 303, step by step</th><td>Stop, press <kbd class="b">REC</kbd>, and play. Each key fills the next step. <a href="#record-step">More</a></td></tr>
 <tr><th scope="row">Notes over MIDI</th><td>Press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and <a href="#midi-record">play from your controller</a>.</td></tr>
 <tr><th scope="row">A knob</th><td>Press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and turn it.</td></tr>
 <tr><th scope="row">A song</th><td>On SONG, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>.</td></tr>
 </tbody></table></div>
+</section>
+<section class="sec"><h3 id="record-step">Step recording: one step at a time</h3>
+<p>Stop, press <kbd class="b">SEQ</kbd> for STEPS, and press <kbd class="b">REC</kbd>. The screen says STEP RECORD and marks the step you're on. Each note you play goes there, and the mark moves to the next step. Press <kbd class="b">PLAY</kbd> to hear it.</p>
+<div class="table"><table><thead><tr><th scope="col">To</th><th scope="col">Do this</th></tr></thead><tbody><tr><th scope="row">play a note</th><td>Press a key. On a 303 all 27 keys are a piano, and <kbd class="b">OCT-</kbd> and <kbd class="b">OCT+</kbd> change the octave. On a drum machine the black keys are the drums.</td></tr>
+<tr><th scope="row">put several drums on one step</th><td>Press them together. The mark moves on when you let go of the last one.</td></tr>
+<tr><th scope="row">leave a rest</th><td>Press <kbd class="b">SEL</kbd>. It also takes away what was on that step: the note, or the hit of the chosen drum.</td></tr>
+<tr><th scope="row">go to another step</th><td>Turn <kbd class="k">KNOB 1</kbd>, STEP. On a drum machine you can also press the step's white key.</td></tr>
+<tr><th scope="row">write longer notes</th><td>Turn <kbd class="k">KNOB 2</kbd>, LENGTH. Each note takes that many steps, and the mark moves on by as many.</td></tr>
+<tr><th scope="row">set a note's length by ear</th><td>On a 303, hold <kbd class="b">SAVE</kbd> and hold the key for as long as the note should last.</td></tr>
+<tr><th scope="row">accent</th><td>Hold <kbd class="b">ENV</kbd> with the key.</td></tr>
+<tr><th scope="row">slide</th><td>Press the next key before you let go of the last one, or hold <kbd class="b">LFO</kbd> with a key.</td></tr>
+<tr><th scope="row">hold the last note one step longer</th><td>On a 303, hold <kbd class="b">LFO</kbd> and press <kbd class="b">OCT+</kbd>.</td></tr>
+</tbody></table></div>
+<p>On a drum machine LENGTH only sets how far the mark moves on: at 4, each kick lands on a beat.</p>
+<p>At the end of the pattern the mark goes back to step 1. A new note replaces the old one. Press <kbd class="b">REC</kbd> again to finish, and the white keys are steps again.</p>
+</section>
+<section class="sec"><h3 id="record-live">Live recording: play along</h3>
+<p>On STEPS or SOUND, press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, or hold <kbd class="b">REC</kbd> and press <kbd class="b">PLAY</kbd>. Play the black keys on the 909 or the 808, or all the keys on a 303. You can change to another part while it plays and record that one too.</p>
+<p>What you play goes to the nearest step, so a hit that comes a little early or late still lands on the beat. That's QUANTIZE. Turn it off and each hit and note stays exactly where you played it, as the step's own <a href="#micro">timing</a>.</p>
+</section>
+<section class="sec"><h3 id="record-modes">How it records: hold REC</h3>
+<p>Hold <kbd class="b">REC</kbd> for a moment and the screen shows the modes. Press a white key, or turn a knob. Let go of <kbd class="b">REC</kbd> and you're back, with recording on or off as it was.</p>
+<div class="table"><table><thead><tr><th scope="col">White keys</th><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row"><kbd class="wk"><span class="sr">white key </span>1</kbd> to <kbd class="wk"><span class="sr">white key </span>4</kbd></th><td>NORMAL</td><td>A new take. From your first hit or note on, what that drum or 303 had goes as the pattern comes round, once. Other drums stay.</td></tr>
+<tr><th scope="row"><kbd class="wk"><span class="sr">white key </span>5</kbd> to <kbd class="wk"><span class="sr">white key </span>8</kbd></th><td>OVERDUB</td><td>What was there stays, and you add to it. If you play on a step that has something, the new one replaces it. <span class="nb">ReBorn-1</span> starts with this one.</td></tr>
+<tr><th scope="row"><kbd class="wk"><span class="sr">white key </span>9</kbd> to <kbd class="wk"><span class="sr">white key </span>12</kbd></th><td>ADD</td><td>Nothing is ever replaced. You only fill empty steps.</td></tr>
+<tr><th scope="row"><kbd class="wk"><span class="sr">white key </span>13</kbd> to <kbd class="wk"><span class="sr">white key </span>16</kbd></th><td>QUANTIZE</td><td>On or off.</td></tr>
+</tbody></table></div>
+<p>The knobs have the rest, and <kbd class="b">OCT+</kbd> shows the last one:</p>
+<div class="table"><table><thead><tr><th scope="col">Knob</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row">MODE, QUANTIZE</th><td>The same as the white keys.</td></tr>
+<tr><th scope="row">KEYS</th><td>What the white keys do on a drum machine while you record live. STEPS: they're the steps, as always. VELOCITY: they play the chosen drum, from soft at <kbd class="wk"><span class="sr">white key </span>1</kbd> to loud at <kbd class="wk"><span class="sr">white key </span>16</kbd>. ROLLS: hold one and the drum repeats, 1, 2, 3, 4, 6 or 8 hits a step on <kbd class="wk"><span class="sr">white key </span>1</kbd> to <kbd class="wk"><span class="sr">white key </span>6</kbd>. <kbd class="wk"><span class="sr">white key </span>9</kbd> to <kbd class="wk"><span class="sr">white key </span>14</kbd> do the same, getting louder within each step.</td></tr>
+<tr><th scope="row">COUNT IN</th><td>ON: four clicks before it starts. The click is only on the main mix.</td></tr>
+<tr><th scope="row">KNOBS</th><td>ALL STEPS: a <a href="#motion">knob's moves</a> are written on every step. NOTES ONLY: only on steps that have a note.</td></tr>
+</tbody></table></div>
+<p>These settings are saved with your project.</p>
+</section>
+<section class="sec"><h3 id="record-erase">Erase while it plays</h3>
+<p>Hold <kbd class="b">REC</kbd>, wait for the modes to show, and hold a drum's black key. Its hits go as the pattern passes over them, for as long as you hold the key. Hold <kbd class="b">REC</kbd> and <kbd class="b">SEL</kbd> to erase the whole part, or a 303's notes. The pattern has to be playing.</p>
+<p>Undo works after every take and every erase: hold <kbd class="b">HOME</kbd> and press <kbd class="b">REC</kbd>.</p>
 </section>
 <section class="sec with"><div class="words"><h3 id="motion">Knob motion</h3>
 <p>Press <kbd class="b">REC</kbd>, press <kbd class="b">PLAY</kbd>, and turn any sound knob. Press <kbd class="b">REC</kbd> again when you're done. The movement plays back every time the pattern repeats, gliding from step to step.</p>
@@ -432,7 +471,7 @@
 <section class="sec with"><div class="words"><h3 id="velocity">Velocity</h3>
 <p>Every step has its own velocity, on the 909, the 808 and both 303s. On STEPS, hold a step and turn <kbd class="k">KNOB 1</kbd>. On a 303, press <kbd class="b">SEL</kbd> first. It goes from 1 to 127, and a step you haven't changed is 88.</p>
 <ul><li>On a drum machine, each drum on a step has its own velocity. An accent still makes it louder on top.</li><li>On a 303, velocity changes the level only. The accent does what it always did to the filter.</li><li>To put a step back to 88, hold it, hold <kbd class="b">SAVE</kbd> and turn the knob.</li></ul>
-<p>Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88: how hard you played isn't recorded.</p>
+<p>Velocity is saved with the pattern, and copy and undo take it along. A step you play in from the keys or over MIDI starts at 88, because how hard you played isn't recorded. To play drums in at different velocities, set <a href="#record-modes">KEYS to VELOCITY</a>.</p>
 </div><div class="figs"><figure class="shot"><div class="lcd"><div><img src="img/velocity.png" width="240" height="240" loading="lazy" alt="A held step of the closed hat, with its velocity turned down"></div></div></figure></div></section>
 <section class="sec with"><div class="words"><h3 id="ratchets">Ratchets and flams</h3>
 <p>Hold a step and turn RATCHET, <kbd class="k">KNOB 3</kbd>. On a 303, press <kbd class="b">SEL</kbd> first.</p>
@@ -726,7 +765,7 @@
 <p>To send, set CLOCK OUT or NOTES OUT to ON in the settings. To change a channel, turn to 909 MIDI CH and the ones after it.</p>
 </section>
 <section class="sec"><h3 id="midi-record">Record MIDI notes</h3>
-<p>Press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the 909, the 808 or a 303 from your controller. Each note is written on the step where you play it, whatever part is on the screen.</p>
+<p>Press <kbd class="b">REC</kbd> and <kbd class="b">PLAY</kbd>, and play the 909, the 808 or a 303 from your controller. Each note is written on the nearest step, whatever part is on the screen. The <a href="#record-modes">recording modes</a> and QUANTIZE count here too.</p>
 <p>On a drum machine, hold <kbd class="b">ENV</kbd> to write accents. With <span class="nb">ReBorn-1</span> stopped and REC on, each note fills the next step of the chosen 303.</p>
 <p>If NOTES OUT is on, make sure your DAW doesn't send the notes back while you record, or they're written twice.</p>
 </section>
