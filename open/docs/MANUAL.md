@@ -96,7 +96,9 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | mute or solo one drum | Press SEL for MUTES. A black key mutes its drum. Hold the key to solo it for as long. |
 | end every solo | Hold SEL and press HOME. |
 | change the tempo | On LIVE, turn KNOB 4. On any screen, hold HOME and turn SELECT, or tap SEQ in time. |
-| add swing | Turn SELECT. |
+| add swing | Press EDIT and turn KNOB 4. On a 303, press OCT+ first and turn KNOB 2. |
+| sweep the filter | Turn SELECT, on any screen. See [The filter](#filter). |
+| let go of every effect at once | On PUNCH-INS, press SEL. On any other screen, hold FX and press SEL. |
 | set a part's volume | Press LFO. Each knob is one part's fader. |
 | send a part to the reverb or the delay | Press FX until you see WIRES. KNOB 1 is the reverb and KNOB 2 the delay. |
 | record a knob | Press REC and PLAY, and turn it. To clear it, hold SAVE and turn the knob. |
@@ -141,7 +143,7 @@ Each button opens a screen as you press it. A tap stays there. Six of them have 
 | KNOB 1 to 4 | The four knobs on the screen, in the same order. Turn slowly for one step at a time, or spin for big moves. Values in dB move by 0.1 dB on a slow turn. |
 | ALGORITHM | The part, in the order of the rack: 303A, 303B, 808, 909. While you hold a step, it moves the step off the grid. |
 | PRESETS | The pattern. On LIVE, SPECTRUM or with HOME held, all four parts change. On a part's own screen only that part does, and the first click just says what the next one will do. On the other screens it does nothing, so a stray click can't take your pattern away. While you hold a step, it chooses a [condition](#cond). |
-| SELECT | The swing. With HOME held, the tempo. In SETUP, the line. While you hold a step, how often it plays. |
+| SELECT | The [filter](#filter) over everything. With HOME held, the tempo. In SETUP, the line. While you hold a step, how often it plays. |
 
 ### More knobs than four {#banks}
 
@@ -426,7 +428,7 @@ Press HOME. The whole rack is in front of you, and the white keys are the patter
 
 You have patterns 1 to 16 first. OCT+ is 17 to 32, and OCT- goes back.
 
-The knobs here are for playing: KNOB 1 is a FILTER over everything, KNOB 2 PUMP, KNOB 3 fades from scene A to [scene B](#scenes), and KNOB 4 is the tempo.
+The knobs here are for playing: KNOB 1 is the same [filter](#filter) as SELECT, KNOB 2 PUMP, KNOB 3 fades from scene A to [scene B](#scenes), and KNOB 4 is the tempo.
 
 ![The pattern card with HOME held: a large 3, the pattern of each part, and which patterns have notes](img/ww/patterns.png)
 
@@ -492,7 +494,7 @@ The drum starts again on step 1 when you press PLAY or when its pattern changes,
 
 ### Tempo and swing {#tempo}
 
-Turn SELECT for the swing. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
+The swing is on EDIT: press EDIT and turn KNOB 4 on a drum machine, or press OCT+ and turn KNOB 2 on a 303. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
 
 The tempo is KNOB 4 on LIVE. On any screen, hold HOME and turn SELECT. To tap it, press black key 10 on LIVE in time, or hold HOME and tap SEQ. The third tap sets it, and after that it follows your last four. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
 
@@ -711,7 +713,31 @@ Effects to play live. Press FX, or hold it on any other screen and use the keys 
 
 Hold a key and the effect plays until you let go. The screen shows the keys as they lie under your fingers.
 
-To leave an effect on, tap its key twice quickly, or press SEL, which is LATCH here: now a tap turns an effect on and another tap turns it off.
+To leave an effect on, tap its key twice quickly. You can leave as many on as you like.
+
+### Let go of everything {#let-go}
+
+Press SEL once, and every effect you left on stops at the same moment. The filter opens too. So you can pile up effects, and bring the whole beat back on the one.
+
+It works from any screen: hold FX and press SEL. The light of FX blinks for as long as an effect is left on or the filter is turned.
+
+DROP and BUILD normally come back at the next bar. SEL brings them back at once. An effect you're still holding goes on until you lift your finger.
+
+When nothing is left on, SEL is LATCH: now a tap turns an effect on and another tap turns it off. The button on the screen always says which of the two it is, LET GO or LATCH.
+
+### The filter {#filter}
+
+Turn SELECT on any screen. To the left it takes the highs away, to the right the lows. In the middle it's OFF, and the knob stops there for a moment so you can't miss it.
+
+To get back to OFF without turning:
+
+- Hold FX while you turn SELECT. When you let go of FX, the filter is OFF.
+- Hold FX and press SEL. On PUNCH-INS, SEL alone is enough.
+- Hold SAVE and turn SELECT one click.
+
+If you're recording, the filter's moves are recorded like any other [knob](#motion).
+
+### What each key does {#punch-list}
 
 The white keys change the tone:
 
@@ -740,7 +766,7 @@ The black keys change the time:
 
 | Key | What you hear |
 |---|---|
-| Black key 1 REPEAT | Loops what's playing. KNOB 1 sets the length, KNOB 2 makes each repeat fall in pitch. |
+| Black key 1 REPEAT | Loops what's playing. KNOB 1 sets the length, KNOB 3 makes each repeat fall in pitch. |
 | Black key 2 PAGE LOOP | The 8 steps that are playing, looped. |
 | Black key 3 JUMP BACK | The half bar before, again. |
 | Black key 4 REVERSE | The sound plays backwards. |
@@ -750,7 +776,7 @@ The black keys change the time:
 | Black key 8 GATE | Chops the parts in 16ths. |
 | Black key 9 HALF-TIME | The parts play at half speed. |
 | Black key 10 DOUBLE-TIME | The parts play twice as fast. |
-| Black key 11 SCRATCH | KNOB 1 drags the sound back. |
+| Black key 11 SCRATCH | KNOB 2 drags the sound back. |
 | OCT- SHUFFLE | Heavy swing. |
 | OCT+ SWING KILL | Dead straight. |
 
@@ -766,7 +792,7 @@ The song keeps counting underneath. When you let go, it carries on where it woul
 
 ALGORITHM chooses which parts the effects hit: ALL, DRUMS, BASSES, or a single part.
 
-KNOB 1 sets how long REPEAT's loop is, and KNOB 2 and KNOB 3 how strong the effect you're holding is. KNOB 4 is a filter over everything.
+KNOB 1 sets how long REPEAT's loop is, and KNOB 2 and KNOB 3 how strong the effect you're holding is. Not every effect has a strength. KNOB 4 is the [filter](#filter).
 
 TAPE STOP, REVERSE, FREEZE and SCRATCH work on the whole mix. While one of them plays, the delay pauses.
 

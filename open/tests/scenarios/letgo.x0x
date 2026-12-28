@@ -1,0 +1,147 @@
+# Letting go: PUNCH's SEL ends every latched effect at once, on the first press, and takes the filter back to OFF; so does
+# FX held + SEL from any screen. SELECT is the filter: a notch at OFF, SAVE + SELECT back to OFF, and turned with FX held it
+# springs back as FX comes up. Swing is EDIT's.
+wait 300
+driven
+listen
+page SOUND
+tapkey w0
+tapkey w4
+tapkey w8
+tapkey w12
+tap PLAY
+wait 500
+# ---- three effects double tapped: one press of SEL ends them, and LATCH stays off
+page PUNCH
+tapkey w0
+tapkey w0
+said LATCHED
+wait 400
+tapkey b0
+tapkey b0
+wait 400
+tapkey b8
+tapkey b8
+wait 400
+expect perfon 65553
+tap SEL
+said ALL LET GO
+expect perfon 0
+expect view PUNCH
+# the next key is held only: LATCH is off
+key w10 down
+wait 400
+key w10 up
+wait 50
+expect perfon 0
+wait 400
+# ---- nothing on: SEL is LATCH; let go, and LATCH is off too
+tap SEL
+said PUNCH-INS STAY ON
+wait 400
+tapkey w10
+wait 400
+tapkey w11
+expect perfon 100663296
+tap SEL
+expect perfon 0
+wait 800
+tap SEL
+said PUNCH-INS STAY ON
+tap SEL
+said PUNCH-INS: HOLD
+# ---- a finger on an effect with nothing latched: SEL latches it, the filter stays
+turn SELECT -20
+expect sound6.0.13 44
+key w10 down
+wait 400
+tap SEL
+key w10 up
+expect perfon 33554432
+expect sound6.0.13 44
+tap SEL
+expect perfon 0
+expect sound6.0.13 64
+# (a second press right after it is no LATCH)
+tap SEL
+wait 800
+tapkey w10
+wait 50
+expect perfon 0
+# ---- from another screen: FX held + SEL, the screen stays
+page LIVE
+turn SELECT 12
+expect sound6.0.13 76
+press FX
+tapkey w10
+tapkey w10
+wait 400
+expect perfon 33554432
+tap SEL
+release FX
+wait 50
+expect perfon 0
+expect sound6.0.13 64
+expect view LIVE
+expect swing 0
+# ---- FX held + SELECT: only for as long
+press FX
+wait 100
+turn SELECT 15 100
+expect sound6.0.13 79
+release FX
+wait 50
+expect sound6.0.13 64
+expect view LIVE
+# ---- on another of FX's screens FX held + SEL does it too
+page PUNCH
+tapkey w10
+tapkey w10
+page REVERB
+press FX
+wait 100
+tap SEL
+release FX
+wait 50
+expect perfon 0
+expect view REVERB
+page LIVE
+# ---- the notch: a turn across OFF stops there, and goes on after a rest
+wait 400
+turn SELECT 5 100
+expect sound6.0.13 69
+turn SELECT -9 100
+expect sound6.0.13 64
+wait 400
+turn SELECT -3 100
+expect sound6.0.13 61
+# ---- SAVE + SELECT: OFF
+press SAVE
+turn SELECT 1
+release SAVE
+wait 50
+expect sound6.0.13 64
+# ---- HOME let go after another button came: its card goes
+press HOME
+wait 300
+press FX
+release HOME
+wait 100
+release FX
+wait 100
+expect over 0
+# ---- the swing: EDIT, KNOB 4
+page EDIT
+turn K4 10 100
+expect swing 10
+expect sound6.0.13 64
+# ---- DROP latched and let go: everything is back at once, not at the next bar
+page PUNCH
+tapkey w15
+tapkey w15
+wait 200
+expect mute 12582912
+tap SEL
+wait 30
+expect mute 0
+expect vmute 0

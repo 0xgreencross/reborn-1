@@ -1850,6 +1850,7 @@ void engine_perf_clear(void)
         pf.build_rel = 1;
     pf.let_go = 1;
 }
+void engine_perf_now(void) { pf.let_go = 1; }  /* (what is let go already does not wait for the bar) */
 static void build_step(void)                 /* the 909's step: BUILD's snare roll and its rising filter */
 {
     int st = pf.build_steps++, base = mot_base_snd ? mot_base_snd->v[T_MST][0][MST_DJF] : 64, f;

@@ -1143,7 +1143,9 @@ static int expect(const char *what, const char *val)
         int c = 0, k = 0;
         sscanf(what + 9, "%d.%d", &c, &k);
         got = k < 34 ? rk_pl[c & 127][5 + k] : -1;
-    } else if (!strcmp(what, "perfon"))             /* PERFORM's effects on (bit PF_*); the latched ones */
+    } else if (!strcmp(what, "swing"))              /* the pattern's swing, 0..100 */
+        got = cur_pat()->swing;
+    else if (!strcmp(what, "perfon"))             /* PERFORM's effects on (bit PF_*); the latched ones */
         got = (int)live.on;
     else if (!strcmp(what, "perflatched"))
         got = (int)live.latched;

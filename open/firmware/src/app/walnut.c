@@ -1335,7 +1335,7 @@ static void pg_punch(void)
             g_sign(i ? PF_SWINGKILL : PF_SHUFFLE, 106 + i * 30, 9, K_INK);
         }
     }
-    g_cap(166, 4, 63, 32, "LATCH", 14, ui.latch);
+    g_cap(166, 4, 63, 32, live_loose() ? "LET GO" : "LATCH", 14, live_loose() ? CAP_LIT : ui.latch);
     g_rect(8, 40, 224, 200, K_INK);
     if (!up) {                                                        /* the black keys, in named families */
         for (i = 0; i < 5; i++)

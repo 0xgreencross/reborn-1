@@ -825,7 +825,7 @@ static void pp_punch(void)
         pchip(PF_SHUFFLE, 62, 4);
         pchip(PF_SWINGKILL, 76, 4);
     }
-    K->cap(86, 2, 32, 16, "LATCH", ui.latch != 0);
+    K->cap(86, 2, 32, 16, live_loose() ? "LET GO" : "LATCH", live_loose() ? CAP_LIT : ui.latch != 0);
     if (up)
         pfxpic(act, 22, 42);
     else {

@@ -5,6 +5,12 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **Let go of every effect with one press.** On PUNCH-INS, SEL ends all the effects you left on at the same moment and opens the
+  filter. From any other screen, hold FX and press SEL. The light of FX blinks while something is left on. DROP and BUILD come
+  back at once then, not at the next bar.
+- **SELECT is the filter, on every screen.** It stops at OFF for a moment as you pass it. Turn it with FX held and it springs back
+  to OFF when you let go of FX. The swing is on EDIT.
+- **Fixed:** HOME let go while another button was down could leave its pattern card on the screen.
 - **Fixed: a mute stays until you take it off, also while a song plays.** Each bar of the song used to undo the mutes you had
   made by hand, on the FM-1 and on the control page. The song's own silent bars are still silent.
 - **A new zero in WALNUT & WIRE.** On the LED displays it is now cut from bars like the other digits, and still has no bar
