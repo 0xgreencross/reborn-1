@@ -672,6 +672,9 @@ static void do_start(seq_t *s, int from_top, const seq_sink_t *o)
 {
     int t;
     ev_clear();
+    s->clk_wait = 0;                                  /* the first clock from here is the downbeat */
+    if (s->clk_n > 8)                                 /* (a sender may start its clock afresh: follow it quickly) */
+        s->clk_n = 8;
     if (from_top)
         bar_end(s, 1);                                /* cues, or the song's start bar */
     for (t = 0; t < NTRACKS; t++) {
@@ -811,24 +814,50 @@ static void ext_join(seq_t *s)
     }
 }
 
-/* external clock ticks: arm the steps they complete */
-static void ext_ticks(seq_t *s)
+/* The external clock, smoothed. Clocks are read once per audio block (512 frames, 11.6 ms) and USB and the sender add
+ * their own jitter, so a step played when its clock is read lands up to a block early or late. Instead, fit a straight
+ * line through the last clocks (least squares over the first CLK_MEM, then the same gains kept: about two beats) and
+ * play each tick when the line says it is due, clk_lag later: as much as the clocks come late, so that a tick has its
+ * clock by then. No tick ever plays before its clock has come (a sender that stops on the bar would leave a step too
+ * many), none is dropped, and a late one plays at once. The first CLK_LOCK clocks play as they come. */
+#define CLK_LOCK 8
+#define CLK_MEM 48
+#define CLK_OFF (0.006f * FS * 256.0f)                 /* 6 ms: more than a jittery sender's average strays */
+static void clk_in(seq_t *s)
 {
-    int t;
     uint32_t n = s->ext_pending;
-    s->ext_pending = 0;
-    if (s->fresh && s->playing)
-        ext_join(s);
-    s->fresh = 0;
+    s->ext_pending -= n;
     for (; n; n--) {
-        if (s->ext_since > 0 && s->ext_since < FS) {  /* tempo: smoothed tick period */
-            uint32_t q = s->ext_since << 8;
-            s->ext_period = s->ext_period ? s->ext_period - (s->ext_period >> 3) + (q >> 3) : q;
-            s->ext_bpm = (float)FS * 60.0f * 256.0f / (24.0f * (float)s->ext_period);
+        const float far = 0.025f * FS * 256.0f + 0.25f * (float)s->clk_per;
+        float e = -(float)s->clk_next, k, x = 0.0f;       /* e: how late this clock is; x: the line here, from now */
+        if (s->clk_n >= CLK_LOCK && (e > far || -e > far)) {
+            s->clk_n = CLK_LOCK;                          /* a jump: the grid starts again here, the tempo relearnt */
+            s->clk_avg = 0.0f;
+        } else if (s->clk_n) {
+            s->clk_avg += (e - s->clk_avg) * 0.125f;
+            k = 2.0f * (e < 0.0f ? -e : e);               /* (clocks spread evenly over a block: their latest) */
+            if (s->clk_n > 1)                             /* (the first spacing is a guess) */
+                s->clk_lag += (k - s->clk_lag) * (s->clk_n < CLK_LOCK ? 1.0f / (float)s->clk_n : 1.0f / 64.0f);
+            if (s->clk_n > CLK_LOCK && (s->clk_avg > CLK_OFF || -s->clk_avg > CLK_OFF)) {
+                s->clk_n = CLK_LOCK;                      /* a new tempo: the old clocks no longer count */
+                s->clk_avg = 0.0f;
+            }
+            if (s->clk_n < CLK_MEM)
+                s->clk_n++;
+            k = (float)s->clk_n;
+            x = -e + e * 2.0f * (2.0f * k - 1.0f) / (k * (k + 1.0f));
+            s->clk_per += (int32_t)(e * 6.0f / (k * (k + 1.0f)));
+            if (s->clk_per < 200 * 256)                   /* (550 BPM; two clocks in the first block read as 0) */
+                s->clk_per = 200 * 256;
+        } else {
+            s->clk_n = 1;
+            s->clk_avg = s->clk_lag = 0.0f;
+            s->clk_per = (int32_t)(seq_step_q8(s, RATE_16) / 6u);
         }
-        if (s->ext_since < FS) {                      /* the beat's tempo (seq_tempo_steady; two clocks in one block:
+        s->clk_next = (int32_t)x + s->clk_per;
+        if (s->clk_since < FS) {                      /* the beat's tempo (seq_tempo_steady; two clocks in one block:
                                                        * the second's 0 samples still count as a clock) */
-            s->ext_beat += s->ext_since;
+            s->ext_beat += s->clk_since;
             if (++s->ext_nbeat >= 24) {
                 float b = s->ext_beat ? (float)FS * 60.0f / (float)s->ext_beat : 0.0f, d = b - s->ext_bpm_steady;
                 float lim = s->ext_bpm_steady * 0.004f;
@@ -847,6 +876,37 @@ static void ext_ticks(seq_t *s)
         } else {                                      /* (a gap: the beat measured again from here) */
             s->ext_beat = 0;
             s->ext_nbeat = 0;
+        }
+        s->clk_since = 0;
+        if (s->clk_wait < 100)
+            s->clk_wait++;
+    }
+}
+
+/* samples (Q8) until the next tick plays; NEVER while it has to wait for a clock */
+static uint32_t clk_due(const seq_t *s)
+{
+    int32_t d;
+    if (!s->clk_wait)
+        return NEVER;
+    if (s->clk_n < CLK_LOCK)
+        return 0;
+    d = s->clk_next - s->clk_wait * s->clk_per + (int32_t)s->clk_lag;
+    return d > 0 ? (uint32_t)d : 0;
+}
+
+/* external clock ticks: arm the steps they complete */
+static void ext_ticks(seq_t *s, uint32_t n)
+{
+    int t;
+    if (s->fresh && s->playing)
+        ext_join(s);
+    s->fresh = 0;
+    for (; n; n--) {
+        if (s->ext_since > 0 && s->ext_since < FS) {  /* tempo: smoothed tick period */
+            uint32_t q = s->ext_since << 8;
+            s->ext_period = s->clk_n >= CLK_LOCK ? (uint32_t)s->clk_per : s->ext_period ? s->ext_period - (s->ext_period >> 3) + (q >> 3) : q;
+            s->ext_bpm = (float)FS * 60.0f * 256.0f / (24.0f * (float)s->ext_period);
         }
         s->ext_since = 0;
         if (!s->playing)
@@ -916,8 +976,10 @@ uint32_t seq_until_event(seq_t *s, uint32_t n)
 {
     uint32_t m = n, e;
     int t;
+    if (s->ext && (e = clk_due(s)) != NEVER && (e >>= 8) < m)
+        m = e;
     if (!s->playing)
-        return n;
+        return m ? m : 1;
     for (t = 0; t < SEQ_NEV; t++)
         if (evq[t].live && (e = evq[t].due >> 8) < m)
             m = e;
@@ -940,16 +1002,22 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
     int t, guard;
     uint32_t dq = k << 8;
     s->ext_since += k;
+    s->clk_since += k;
+    if (s->ext)
+        s->clk_next -= (int32_t)dq;
     if (s->fresh && (s->since_start += k) > FS / 2u)
         s->fresh = 0;                               /* on its own by now: a clock joins it where it is */
     if (s->ext_pending) {
         if (!s->ext) {                              /* the first clock: the time before it is no clock's length (it */
             s->ext_since = FS;                      /* made the swing of the first bars several steps long) */
             s->ext_period = 0;
+            s->clk_since = FS;
         }
         s->ext = 1;
     } else if (s->ext && s->ext_since > FS / 2u) {    /* clock gone for 0.5 s: back to internal */
         s->ext = 0;
+        s->clk_n = 0;
+        s->clk_wait = 0;
         s->ext_bpm_steady = 0.0f;                   /* (the next clock is measured afresh) */
         s->ext_beat = 0;
         s->ext_nbeat = 0;
@@ -959,7 +1027,7 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
                 s->t[t].swing_delay = 0;
             }
     }
-    if (s->req_stop) {
+    if (s->req_stop && (!s->ext || !s->clk_wait || s->req_start || s->req_cont)) {   /* (a tick that has come plays first) */
         s->req_stop = 0;
         if (s->playing)
             do_stop(s, o);
@@ -977,8 +1045,14 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
         if (s->playing && !s->ext)
             do_sync(s, o);
     }
-    if (s->ext_pending)
-        ext_ticks(s);
+    if (s->ext) {
+        uint32_t n = 0;
+        clk_in(s);
+        for (; clk_due(s) < 256u; n++)
+            s->clk_wait--;
+        if (n)
+            ext_ticks(s, n);
+    }
     if (!s->playing) {
         if (!s->ext)
             s->clk_to_next = 0;

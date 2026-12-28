@@ -1395,7 +1395,7 @@ Each part listens on its own channel. These are the defaults:
 | Channel 11 | The 808, with the same notes, plus 56 for the cowbell and 49 for the cymbal. |
 | Channel 2 | 303A. Overlapping notes slide, and a velocity of 100 or more plays an accent. |
 | Channel 3 | 303B, in the same way. |
-| Clock | ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too. If the clock begins a moment after Start, step 1 plays at Start and the rest follows the clock. |
+| Clock | ReBorn-1 follows a MIDI clock by itself, and goes back to its own tempo half a second after the clock stops. Start, Stop and Continue work too. If the clock begins a moment after Start, step 1 plays at Start and the rest follows the clock. Since BETA 15 the steps stay even when the clock comes in unevenly. They play a few milliseconds behind it, always by about the same amount. |
 
 To change a part's channel, press GLO and turn to 909 MIDI CH and the settings after it. Set a
 part to OFF if another device sends notes on its channel that you don't want ReBorn-1 to play.

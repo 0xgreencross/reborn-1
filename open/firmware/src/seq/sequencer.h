@@ -228,6 +228,13 @@ typedef struct {
     uint32_t ext_since;               /* samples since the last external clock (tempo estimate) */
     uint32_t ext_period;              /* smoothed samples per external clock, Q8 */
     volatile uint32_t ext_pending;    /* external clocks received, not yet consumed */
+    uint32_t clk_since;               /* samples since the last one came in (the steady tempo's measure) */
+    int32_t clk_next;                 /* external: samples until the next clock should come in, Q8 (below 0: late) */
+    int32_t clk_per;                  /* its clocks' spacing, Q8 (clk_in) */
+    float clk_avg;                    /* how late the last clocks came, on average, Q8: far off = a new tempo */
+    float clk_lag;                    /* how far behind the line the ticks play, Q8: past the clocks' own jitter */
+    uint8_t clk_wait;                 /* clocks received whose ticks are still to play */
+    uint8_t clk_n;                    /* clocks in the estimate, up to CLK_MEM (0 = none yet) */
     volatile uint8_t req_start, req_stop, req_cont; /* transport requests from the UI / MIDI */
     volatile uint8_t req_sync;        /* a tap: back to the quarter's start (seq_sync) */
     uint32_t mut_rng[NBASS];          /* auto-mutate random streams */
