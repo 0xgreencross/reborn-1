@@ -30,6 +30,8 @@ The newest version first. Install it with the [web installer](../install/); the
   back at once then, not at the next bar.
 - **SELECT is the filter, on every screen.** It stops at OFF for a moment as you pass it. Turn it with FX held and it springs back
   to OFF when you let go of FX. The swing is on EDIT.
+- **Fixed:** an effect started on the control page, and then on the FM-1 for other parts while it was still on, could leave the
+  first parts changed (KILL MID left the 303s without their middle).
 - **Fixed:** HOME let go while another button was down could leave its pattern card on the screen.
 - **Fixed: a mute stays until you take it off, also while a song plays.** Each bar of the song used to undo the mutes you had
   made by hand, on the FM-1 and on the control page. The song's own silent bars are still silent.

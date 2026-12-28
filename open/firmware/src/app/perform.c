@@ -298,6 +298,10 @@ static void live_scene_apply(void);
 static void live_start(int fx)                     /* an effect on, on the parts it is aimed at */
 {
     uint32_t now = plat_ms();
+    if ((live.on >> fx & 1u) && live.mask[fx] != live_parts(fx)) {   /* on already, on other parts (the control page's): */
+        live.on &= ~(1u << fx);                       /* those get theirs back first */
+        live_fx(fx, 0);
+    }
     live.mask[fx] = (uint8_t)live_parts(fx);
     live.tap_t[fx] = now ? now : 1u;
     live.last_fx = (uint8_t)fx;
