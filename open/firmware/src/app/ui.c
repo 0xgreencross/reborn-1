@@ -2963,9 +2963,9 @@ static void arp_hold_key(void)                        /* SEL */
     engine_arp(b, EA_HOLD, on, 0);
     say(on ? "HOLD ON" : "HOLD OFF", 0);
 }
-static int scale_key(int n)                           /* 1: the scale has changed */
+static int scale_key(int b, int n)                    /* 1: the scale has changed */
 {
-    const int b = bidx(), id = arp_get(arp_vals(b), A_SCALE), bit = (n + 12 - arp_get(arp_vals(b), A_ROOT)) % 12;
+    const int id = arp_get(arp_vals(b), A_SCALE), bit = (n + 12 - arp_get(arp_vals(b), A_ROOT)) % 12;
     int u = id - NSCALES_MADE, m = scale_mask(id);
     char t[20], *q;
     if (!bit) {
@@ -3327,7 +3327,7 @@ static int key_down(int k, int *arg)
             *arg = i << 5 | k;
             return KC_ARP;
         }
-        scale_key(arp_note(k));
+        scale_key(bidx(), arp_note(k));
         if (arp[i].n || !key_sounds())                /* (what plays has the new scale at once) */
             return KC_NONE;
         engine_bass_on(i, arp_note(k), 0, 0);

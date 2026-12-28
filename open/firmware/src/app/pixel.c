@@ -1043,7 +1043,7 @@ static void ppiano(int y, int h)                                      /* the key
                 pr(x - 1, y - 1, 8, H + 1, pc[PC_BG]);
             pslab(x, y - k, 6, H, pc[n == ws.anote ? PC_HOT : k ? PC_LINE : PC_KEY], 1);
             if (in)
-                pr(x + 1, y + H - 6 - k, 4, nt == ws.aroot ? 5 : 3, pc[n == ws.anote ? PC_HOTINK : nt == ws.aroot ? PC_HOT : PC_ON]);
+                pr(x + 1, y + H - 6 - k, 4, nt == ws.aroot ? 5 : 3, pc[n == ws.anote ? PC_HOTINK : nt == ws.aroot ? PC_HOT : k ? PC_ON : PC_BG]);
         }
 }
 static void pp_arp(void)

@@ -55,6 +55,17 @@ HOT = {"x0x.c": ["fm1_timer5_irq", "uac_rd", "uac_wr"],
        "dsp/fxbus.c": ["fx_room", "fx_rm_net_blk", "fx_rm_net_part", "fx_rm_commit_all", "fx_rm_fetch_all", "fx_delay"],
        "dsp/master.c": ["comp_filt"]}
 OS_UNITS = ["seq/sequencer.c", "seq/tb3po.c", "seq/arp.c", "seq/pattern.c"]
+# Units above that hold functions which run now and then (a knob turned, a note, an effect laid out), not for every
+# sample: those are made as small as they go. "*": all of the unit.
+SMALL = {"seq/arp.c": ["*"], "seq/tb3po.c": ["*"], "seq/pattern.c": ["*"],
+         "app/engine.c": ["arp_look", "arp_set_of", "arp_midi_off", "arp_note_on", "arp_note_off", "arp_key_in", "engine_arp", "key_mode", "engine_arp_keys",
+                          "engine_key_on", "engine_key_off", "engine_midi_held", "engine_init", "engine_cc_param", "engine_sound_rebirth_drums",
+                          "engine_db10", "slots_plan"],
+         "dsp/fxslot.c": ["update", "plate_update", "bbd_update", "echo_update", "spring_update", "fdn_update", "ep3_update", "bq_lowpass", "bq_retune",
+                          "plate_layout", "fdn_layout", "fxslot_attach", "fxslot_init", "fxslot_set"],
+         "dsp/fxins.c": ["update", "clip_update", "fat_update", "dyn_update", "flt_update", "fx2_update", "mod_update", "fxins_init"],
+         "dsp/master.c": ["master_format"], "dsp/fxbus.c": ["fxbus_init", "fx_room_set"], "dsp/rb303.c": ["fixed_init"],
+         "dsp/bass303.c": ["fixed_init", "bass303_init"]}
 C1_FRAMES = {"fm1_c1_main", "core2_job", "bass_render", "bass303_render", "bass303_post", "drive_block", "drive_soft", "drive_rat",
              "run_control", "rb303_render", "drum808_render_st", "rbd_render", "src_read", "rbs_read",
              "mono_chain", "kit8_chain", "mx_strip_process", "strip_run", "strip_inserts", "fxins_process", "run", "dyn_process",
@@ -273,8 +284,25 @@ def small_functions():
             head, mark, t = t.partition("- letters */")
             if not mark:
                 raise SystemExit("pixel.c: where does its canvas end? (small_functions)")
-        names |= set(re.findall(r"^(?:static |inline |const |struct |unsigned )*\w+ \**(\w+)\([^;{]*\)\s*(?:/\*.*?\*/\s*)?\{", t, re.M | re.S))
+        names |= set(FUNCTION.findall(t))
+    return minsize(names)
+
+
+FUNCTION = re.compile(r"^(?:static |inline |const |struct |unsigned )*\w+ \**(\w+)\([^;{]*\)\s*(?:/\*.*?\*/\s*)?\{", re.M | re.S)
+
+
+def minsize(names):
     return [a for n in sorted(names) for a in ("-mllvm", f"-force-attribute={n}:minsize")]
+
+
+def small_of(unit):
+    """SMALL's functions of a unit; one that isn't there any more is an error, so the list stays true"""
+    have, want = set(FUNCTION.findall((FW / "src" / unit).read_text())), set(SMALL.get(unit, []))
+    if want == {"*"}:
+        return minsize(have)
+    if want - have:
+        raise SystemExit(f"build.py: SMALL names what {unit} has not: {sorted(want - have)}")
+    return minsize(want)
 
 
 def build_app():
@@ -299,7 +327,7 @@ def build_app():
     (OUT / "o2").mkdir(parents=True, exist_ok=True)
     for u in O2_UNITS + OS_UNITS:
         o = OUT / "o2" / (u.replace("/", "_")[:-2] + ".o")
-        units.append(("cc", *(o2 if u in O2_UNITS else flags), "-c", FW / "src" / u, "-o", o))
+        units.append(("cc", *(o2 if u in O2_UNITS else flags), *small_of(u), "-c", FW / "src" / u, "-o", o))
         objs.append(o)
     tc_all(*units)
     for u, fns in HOT.items():

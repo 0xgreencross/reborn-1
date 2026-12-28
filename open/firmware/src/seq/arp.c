@@ -89,8 +89,11 @@ int arp_chord(const uint8_t *set, const uint8_t *key, int n, uint8_t *out)
             notes[j] = notes[j - 1];
         notes[j] = k;
     }
-    for (i = 0; i < m; i++)
-        out[i] = (uint8_t)(notes[i] < 0 ? 0 : notes[i] > 127 ? 127 : notes[i]);
+    for (i = 0; i < m; i++) {                        /* (past MIDI's last note: octaves back, still in the scale) */
+        while (notes[i] > 127)
+            notes[i] -= 12;
+        out[i] = (uint8_t)(notes[i] < 0 ? notes[i] + 12 : notes[i]);
+    }
     return m;
 }
 
@@ -123,6 +126,8 @@ int arp_walk(arp_walk_t *w, const uint8_t *set, const uint8_t *chord, int n, int
         return 0;
     if (N < 3 && o <= O_SKIPS)
         o = O_UP;
+    if (N == 3 && o == O_SKIPS)                      /* (two skips would leave the middle one out) */
+        o = O_IN;
     switch (o) {
     case O_THUMB:
     case O_PINKY: P = 2 * (N - 1); break;
