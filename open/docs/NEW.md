@@ -19,6 +19,12 @@ The newest version first. Install it with the [web installer](../install/); the
 - **The step keys work as on the classic drum machines.** Tap a step and it plays, its key lit dimly. Tap it again and it is
   accented, its key fully lit. Tap it once more and it's off. The accent is that drum's alone, on the 909 and the 808, and the
   303s work the same way. ENV held and a step still accents every drum on it. The control page's steps do the same.
+- **An arpeggiator for each 303.** Choose a 303, press ARP and hold a key. It plays the notes of a chord one by one, in 22 orders,
+  up to four octaves, from whole notes to 1/32 triplets, in time with the pattern. It can accent, slide, leave notes out and
+  play uneven rhythms. SEL keeps it going when you let go. It plays from the keys, from MIDI, or by itself from the notes of
+  the pattern (ARP at STEPS), and REC writes it into the pattern.
+- **47 scales, and 8 of your own.** Press ARP again for SCALE. Every key you press there goes into the scale or comes out of it.
+  LINE has the same scales now. LINE is the third press of ARP.
 - **Let go of every effect with one press.** On PUNCH-INS, SEL ends all the effects you left on at the same moment and opens the
   filter. From any other screen, hold FX and press SEL. The light of FX blinks while something is left on. DROP and BUILD come
   back at once then, not at the next bar.

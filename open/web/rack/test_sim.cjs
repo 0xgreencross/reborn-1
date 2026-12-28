@@ -25,6 +25,14 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   ok(n0 % 12 === 7 && f0 & 1 && await txt('#u-B .cell.note[data-s="2"]') === await pg.evaluate(n => noteName(n), n0), 'a 303 step gets the key\'s note');
   await pg.click('#u-B .pb [aria-label="UP"]'); await pg.click('#u-B .pb [aria-label="ACCENT"]'); await wait(300); p = await ask(47, 3, 0); ok(p[10] === n0 + 12 && (p[11] ^ f0) === 4, 'UP and ACCENT');
   await pg.click('#u-B .pb [aria-label="REST"]'); await wait(300); p = await ask(47, 3, 0); ok(!(p[11] & 3), 'REST');
+  // its arpeggiator: every value, every name, a scale of one's own
+  const arp = async () => (await ask(72, 3, 0)).slice(2), pickArp = async (i, v) => { await pg.selectOption(`[data-arps="B"] [data-arp="${i}"]`, { index: v }); await wait(700); };
+  ok(await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-arps="B"] select')]; return l.length === 16 && l.every((s, i) => !s.disabled && s.length === rackDev.arps[i].max + 1 && [...s.options].every(o => o.text && o.text !== 'undefined')); }), 'the arpeggiator: 16 values, each with all its names');
+  { let good = true; for (let i = 0; i < 16; i++) { const m = await pg.evaluate(i => rackDev.arps[i].max, i), v = i === 12 ? 3 : Math.max(1, m >> 1); await pickArp(i, v); if ((await arp())[i] !== v) { good = false; console.log('value', i, v, await arp()); } } ok(good, 'each one arrives'); }
+  const a0 = await arp(); await pg.click('[data-arps="B"] [data-sn]:not([disabled]) >> nth=0'); await wait(900); const a1 = await arp();
+  ok(a1[12] === 47 && ((a0[16] | a0[17] << 7) ^ (a1[16] | a1[17] << 7)).toString(2).replace(/0/g, '') === '1' && await pg.locator('[data-arps="B"] [data-arp="12"]').evaluate(s => s.selectedOptions[0].text) === 'USER 1', 'a note tapped: a scale of the user\'s, one note apart');
+  if (shots) await pg.locator('#u-B').screenshot({ path: shots + '/303B.png' });
+  pipe.write('rack 73 3 0 0\n'); await wait(900); ok(await pg.locator('[data-arps="B"] [data-arp="0"]').evaluate(s => s.selectedIndex) === 0, 'set on the FM-1, it shows here');
   // drums, lengths, pages
   const hit = async (s, t = 0) => { const q = await ask(47, 0, 0); return q[6 + t * 10 + Math.floor(s / 7)] >> s % 7 & 1; };
   for (let i = 0; i < 4; i++) await pg.click('#u-909 [aria-label="Longer"]'); await wait(400);

@@ -1143,6 +1143,8 @@ static int expect(const char *what, const char *val)
         got = proj.sound.v[t][v][i];
     } else if (!strncmp(what, "arpkeys", 7)) {     /* arpkeysB: the keys 303 B's arpeggiator plays */
         got = arp[atoi(what + 7) & 1].nk;
+    } else if (!strncmp(what, "arpcount", 8)) {    /* arpcountB: the notes it has played since it started again */
+        got = (long)arp[atoi(what + 8) & 1].w.i;
     } else if (!strncmp(what, "arpnote", 7)) {     /* arpnoteB: what it sounds now, -1 nothing */
         got = arp[atoi(what + 7) & 1].sounding - 1;
     } else if (!strncmp(what, "arp", 3)) {         /* arpB.I: its setting I (seq/arp.h A_*) in the pattern it plays */

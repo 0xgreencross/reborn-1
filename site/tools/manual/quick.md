@@ -16,11 +16,11 @@ Keep it playing. Press [B7] for the clap and place it on [W5] and [W13]. Then pr
 
 Every black key is another drum. The screen shows them all, with the chosen one lit.
 
-!step u303b | q-line | LINE: a bass line drawn as notes, over the buttons NEW LINE, BEND IT, UNDO and GO TO B | turn ALGO -3; tap ARP; keys w1
+!step u303b | q-line | LINE: a bass line drawn as notes, over the buttons NEW LINE, BEND IT, UNDO and GO TO B | turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1
 ## Get a bass line
 Turn [ALGORITHM] to the left until the screen says 303 A. It's the knob that chooses the part.
 
-Press [ARP] for LINE, which writes bass lines. The buttons at the bottom of the screen belong to the white keys under them. Press [W1] for a new line, as often as you like.
+Press [ARP] three times for LINE, which writes bass lines. (The first press is the arpeggiator: hold a key there and it plays a chord note by note.) The buttons at the bottom of the screen belong to the white keys under them. Press [W1] for a new line, as often as you like.
 
 !press w1
 

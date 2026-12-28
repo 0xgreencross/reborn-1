@@ -138,6 +138,20 @@ static void check_ranges(void)
         for (v = 0; v < NSTEPS; v++)
             if (l->val[v] != MOT_NONE && (v >= NDRUM || l->val[v] < 1 || l->val[v] > NSTEPS)) bad("drum %d length %d", v, l->val[v]);
     }
+    for (i = 0; i < NLANE; i++) {                         /* a 303's arpeggio: 16 values it knows, at least one of them set */
+        const lane_t *l = &proj.arr.lane[i];
+        int set = 0;
+        if (!l->used || l->t != T_ARP) continue;
+        if (l->part < NKIT || l->part >= NPARTS || l->v != l->part << 4 || l->i) bad("arpeggio's lane part %d v %d", l->part, l->v);
+        for (v = 0; v < NSTEPS; v++)
+            if (l->val[v] != MOT_NONE) {
+                set = 1;
+                if (v >= NARP || l->val[v] > ARP_P[v].max || l->val[v] == ARP_P[v].def) bad("arpeggio value %d: %d", v, l->val[v]);
+            }
+        if (!set) bad("an empty arpeggio lane");
+    }
+    for (p = 0; p < NBASS; p++)
+        if (arp[p].nk > ARP_NKEYS || arp[p].n > ARP_NCHORD || arp[p].sounding > 128) bad("arpeggio %d: %d keys, chord of %d, sounds %d", p, arp[p].nk, arp[p].n, arp[p].sounding);
     if (ui.part >= NPARTS) bad("ui.part %d", ui.part);
 }
 

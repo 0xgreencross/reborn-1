@@ -1815,7 +1815,7 @@ static void pg_scale(void)
     const int id = arp_get(arp_vals(bidx()), A_SCALE);
     header(K_INK, bidx() ? "SCALE B" : "SCALE A", K_WHITE, 0, 0, 0);
     knob_row(&LOOK[2]);
-    g_glass(8, FIELD, 224, 40);
+    g_glass(8, FIELD, 224, 42);
     g_fit(16, FIELD + 10, SCALE_NAMES[id], 150, 20, dig(), AL);
     put_s(put_i(t, scale_len(scale_mask(id))), " NOTES");
     g_fit(224, FIELD + 13, t, 54, 14, dig(), AR);
