@@ -93,9 +93,12 @@ static inline float soft_ad(float x)                   /* ln cosh x, without ove
 static inline float clip_ad(float x, float x1, float k)
 {
     float d = x - x1;
-    if (fm_fabsf(d) < 1e-4f) {                         /* (too close: the curve at the midpoint) */
-        float m = 0.5f * (x + x1);
-        return (1.0f - k) * hard(m) + k * fm_tanhf(m);
+    if (fm_fabsf(d) < 0.1f) {                          /* close: the difference of the integrals would be mostly rounding (a
+                                                        * hiss that swelled as a low note died away), so the curve at the
+                                                        * midpoint and its next term instead (within 3e-6) */
+        float m = 0.5f * (x + x1), t = fm_tanhf(m);
+        float h = fm_fabsf(d) < 1e-4f ? hard(m) : (hard_ad(x) - hard_ad(x1)) / d;
+        return (1.0f - k) * h + k * (t - d * d * (1.0f / 12.0f) * t * (1.0f - t * t));
     }
     return ((1.0f - k) * (hard_ad(x) - hard_ad(x1)) + k * (soft_ad(x) - soft_ad(x1))) / d;
 }

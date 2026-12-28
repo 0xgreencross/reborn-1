@@ -165,6 +165,21 @@ int main(void)
         ea = off_harm(L, f0); en = off_harm(L0, f0);
         CHECK(ea < en * 0.5, "CLIP: aliases %.1f dB under a naive clipper's", 10 * log10(ea / en));
     }
+    /* a quiet low tone keeps clean: what is left between 5 and 16 kHz (it was a hiss near -80 dBFS, swelling as a note
+     * died away: the averaged curve lost to single-precision rounding) */
+    for (int f = 0; f < 3; f++) {
+        static const float HZ[] = {55.0f, 110.0f, 440.0f}, AMP[] = {0.03f, 0.03f, 0.01f};
+        double e = 0;
+        for (i = 0; i < N; i++) L[i] = AMP[f] * sinf(2 * (float)M_PI * HZ[f] * i / FS);
+        setup(&s, FXI_CLIP);
+        run(&s, 0);
+        for (i = N / 2 + 3; i < N; i++) {                /* the 3rd difference: 5 kHz up comes through, the tone does not */
+            double d = (double)L[i] - 3.0 * L[i - 1] + 3.0 * L[i - 2] - L[i - 3];
+            e += d * d;
+        }
+        e = 10 * log10(e / (N / 2 - 3) / 20.0 + 1e-30);  /* (white noise comes out 20 times as strong) */
+        CHECK(e < -110.0, "CLIP: a quiet %.0f Hz tone: hiss %.0f dBFS", (double)HZ[f], e);
+    }
 
     /* FATTEN */
     for (i = 0; i < N; i++) L[i] = 0.02f * sinf(2 * (float)M_PI * 200.0f * i / FS), L0[i] = L[i];

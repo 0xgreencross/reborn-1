@@ -739,6 +739,75 @@ static void test_ext_late_first_clock(void)
     printf("  external clock, first tick 0-340 ms after Start: %d steps on the sender's grid: checked\n", n);
 }
 
+/* The FM-1 reads MIDI clock once per 512-frame block: a perfect sender's clocks come in up to a block late. The steps
+ * must keep the sender's time all the same (each used to move by up to 11.6 ms), after a change of tempo too, and a
+ * sender that stops right on the bar must not leave a step too many. */
+static void test_ext_block_clock(void)
+{
+    static const double BPM[] = {97.0, 120.0, 125.0, 133.7, 174.0};
+    double worst = 0.0;
+    int b, i, k;
+    for (b = 0; b < 5; b++) {
+        double per = 44100.0 * 60.0 / (24.0 * BPM[b]), due = 100.3, lo = 1e9, hi = -1e9, base = 0.0;
+        int sent = 0, stopped = 0;
+        reset();
+        P[0].drum[0].hit[0][0] = 0xFFFFu;
+        seq_start(&S);
+        for (i = 0; i < 24 * 200 && !stopped; i++) {        /* blocks; 16 bars of clocks, then Stop on the next one's time */
+            while (due <= (double)now && !stopped) {
+                if (sent == 96 * 16) {
+                    seq_stop(&S);
+                    stopped = 1;
+                } else {
+                    seq_ext_clock(&S);
+                    sent++;
+                    due += per;
+                }
+            }
+            run(512);
+        }
+        run(2048);
+        CHECK(stopped && !S.playing, "block clock, %.1f BPM: stopped", BPM[b]);
+        for (i = 0, k = 0; (i = find(E_DRUM, 0, i)) >= 0; i++, k++) {
+            double d = (double)evs[i].t - (100.3 + 6.0 * per * k);
+            if (k < 32)                                      /* (the first two bars: finding the clock) */
+                continue;
+            base += d / (256.0 - 32.0);
+            lo = d < lo ? d : lo;
+            hi = d > hi ? d : hi;
+        }
+        CHECK(k == 256, "block clock, %.1f BPM: %d steps, want 256", BPM[b], k);
+        CHECK(hi - lo < 0.003 * 44100.0, "block clock, %.1f BPM: the steps wander %.2f ms", BPM[b], (hi - lo) / 44.1);
+        CHECK(base > 0.0 && base < 0.014 * 44100.0, "block clock, %.1f BPM: %.2f ms late", BPM[b], base / 44.1);
+        worst = hi - lo > worst ? hi - lo : worst;
+    }
+    {                                                        /* 120 to 140 BPM at once: back on the sender's time in two beats */
+        double per = 918.75, due = 100.3, want[64 * 8];
+        int sent = 0, n = 0;
+        reset();
+        P[0].drum[0].hit[0][0] = 0xFFFFu;
+        seq_start(&S);
+        while (sent < 96 * 8) {
+            while (due <= (double)now && sent < 96 * 8) {
+                if (sent % 6 == 0)
+                    want[n++] = due;
+                seq_ext_clock(&S);
+                if (++sent == 96 * 4)
+                    per = 787.5;
+                due += per;
+            }
+            run(512);
+        }
+        for (i = 0, k = 0; (i = find(E_DRUM, 0, i)) >= 0 && k < n; i++, k++) {
+            double d = ((double)evs[i].t - want[k]) / 44.1;
+            if (k >= 32)
+                CHECK(d > (k < 72 ? -3.0 : 0.0) && d < (k < 72 ? 25.0 : 17.0), "a jump of tempo: step %d is %.1f ms off", k, d);
+        }
+        CHECK(k == n, "a jump of tempo: %d steps, want %d", k, n);
+    }
+    printf("  external clock read once a block: steps within %.2f ms of one another's time: checked\n", worst / 44.1);
+}
+
 /* fm1-x0x#26: on the external clock, the parts that switch pattern with the 909 play their step 1 on the 909's tick,
  * not a tick later (restart() had cancelled the step the tick had just armed) */
 static void test_ext_cue_together(void)
@@ -977,6 +1046,7 @@ int main(void)
     test_song();
     test_ext_clock_and_midi_out();
     test_ext_cue_together();
+    test_ext_block_clock();
     test_ext_late_first_clock();
     test_ext_tempo_steady();
     test_transport_batch();
