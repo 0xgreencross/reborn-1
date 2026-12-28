@@ -1,0 +1,189 @@
+# The arpeggiator of a 303: its keys, HOLD, octaves, the line's own notes (STEPS), what REC writes, scales of one's own,
+# and that all of it is saved, copied and undone with the pattern. (Which notes, and when: tests/host/arp_test.c.)
+wait 300
+part 303A
+tap ARP
+expect view ARP
+tap ARP
+expect view SCALE
+tap ARP
+expect view LINE
+tap ARP
+expect view ARP
+# stopped, three keys: it runs by itself, and ends with the last key
+key w2 down
+key w4 down
+key w6 down
+wait 300
+expect arpkeys0 3
+expect arpcount0 >0
+whole
+key w2 up
+key w4 up
+key w6 up
+wait 100
+expect arpkeys0 0
+expect arpnote0 -1
+# HOLD (SEL): it goes on; the next key takes its place; off, it ends
+tap SEL
+tapkey w2
+wait 200
+expect arpkeys0 1
+tapkey w4
+tapkey w6
+wait 200
+expect arpkeys0 1
+expect arpcount0 >0
+# FX held + SEL still lets go of the effects, and is no HOLD
+page PUNCH
+key w0 down
+wait 50
+tap SEL
+key w0 up
+page ARP
+expect arpkeys0 1
+press FX
+tap SEL
+release FX
+expect perfon 0
+page ARP
+expect arpkeys0 1
+# LFO held: the keys are the mixer's mutes, as from every screen, and the arpeggio stays as it is
+press LFO
+wait 50
+expect view MIXER
+tapkey w0
+release LFO
+expect arpkeys0 1
+press LFO
+wait 50
+tapkey w0
+release LFO
+page ARP
+tap SEL
+wait 100
+expect arpkeys0 0
+expect arpnote0 -1
+# off, the ARP screen writes nothing and the pattern has no lane
+expect lanes 0
+expect dirty 0
+# its settings: a lane once one is not its default, none again when all are back
+turn K1 1
+expect arp0.0 1
+expect lanes 1
+turn K1 -1
+expect arp0.0 0
+expect lanes 0
+# KEYS, playing, REC on: what it plays is written into the pattern; the keys on the steps' screen play it too
+turn K1 1
+page STEPS
+wait 700
+tap REC
+tap PLAY
+key w4 down
+wait 900
+key w4 up
+wait 60
+tap PLAY
+tap REC
+expect gate0.2 >0
+expect gate0.3 >0
+expect gate0.5 >0
+expect arpkeys0 0
+# undone in one go
+press HOME
+tap REC
+release HOME
+expect gate0.3 0
+expect gate0.5 0
+expect arp0.0 1
+# REC on and stopped, the keys write single notes, not an arpeggio
+wait 600
+tap REC
+tapkey w4
+expect gate0.0 1
+expect gate0.1 0
+expect arpkeys0 0
+tapkey w6
+expect gate0.1 1
+tap REC
+# STEPS: the line's notes are its chords; no key needed
+page ARP
+turn K1 1
+expect arp0.0 2
+tap PLAY
+wait 200
+expect arpcount0 >0
+wait 100
+tap PLAY
+wait 200
+expect arpnote0 -1
+# a scale of one's own: a note taken out of a made scale is USER 1; the root stays
+page SCALE
+expect arp0.12 0
+expect userscale0 0
+listen
+tapkey b0
+wait 200
+said USER 1
+expect arp0.12 47
+expect userscale0 >0
+tapkey w2
+wait 200
+said THE ROOT STAYS
+whole
+# the second 303 has its own; the scales are for both
+part 303B
+page ARP
+expect arp1.0 0
+turn K1 1
+turn K2 6
+expect arp1.1 6
+expect arp0.1 0
+# saved with the project
+wait 6000
+reboot
+wait 300
+expect arp0.0 2
+expect arp0.12 47
+expect userscale0 >0
+expect arp1.1 6
+# MIDI in on the 303B's channel: ARP at KEYS takes it
+midi 92 30 50
+midi 92 33 50
+wait 200
+expect arpkeys1 2
+expect arpcount1 >0
+midi 82 30 00
+midi 82 33 00
+wait 100
+expect arpkeys1 0
+expect arpnote1 -1
+# the user's eight are full: the next made scale says so and stays as it is
+part 303A
+page SCALE
+echo eight
+arp 0 12 1
+tapkey b1
+arp 0 12 2
+tapkey b1
+arp 0 12 3
+tapkey b1
+arp 0 12 4
+tapkey b1
+arp 0 12 5
+tapkey b1
+arp 0 12 7
+tapkey b1
+arp 0 12 8
+tapkey b1
+expect userscale7 >0
+arp 0 12 9
+wait 200
+listen
+tapkey b1
+wait 200
+said 8 FULL
+expect arp0.12 9
+whole
+shot full.png

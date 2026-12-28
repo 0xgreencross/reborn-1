@@ -111,7 +111,7 @@ void motion_step(motion_t *m, int part, int pat, int pstep, int pnext, int ppass
             if (r->rec_last != MOT_NONE) {             /* a short pause in the gesture: a straight line */
                 int from = l->val[r->rec_last];
                 d = (step - r->rec_last + pass) % pass;
-                if (d >= 2 && d <= MOT_GAP && from != MOT_NONE)
+                if (d >= 2 && d <= MOT_GAP && !m->notes && from != MOT_NONE)
                     for (j = 1; j < d; j++)
                         l->val[(r->rec_last + j) % pass] = (uint8_t)(from + (now - from) * j / d);
             }

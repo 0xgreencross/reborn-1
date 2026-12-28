@@ -17,6 +17,8 @@ said PITCH 64
 tapkey w0
 said STEP 1 ON
 tapkey w0
+said STEP 1 ACCENT
+tapkey w0
 said STEP 1 OFF
 tap PLAY
 said PLAY

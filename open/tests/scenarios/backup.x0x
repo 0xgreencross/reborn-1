@@ -23,6 +23,7 @@ press HOME
 turn SELECT 5
 release HOME
 tapkey w4
+tapkey w4
 tapkey w2
 # (a save waits for the sound to end, 6 s at most: savetail.x0x)
 tap SAVE

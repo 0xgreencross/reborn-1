@@ -76,7 +76,10 @@ function setVel(p, v, k, to) {
 const bits = (b, at) => { const r = []; for (let i = 0; i < 64; i++) r.push(b[at + Math.floor(i / 7)] >> i % 7 & 1); return r; };
 function read(p) {
   const r = ask(47, p, state.pat[p]).slice(3), o = { len: r[0], steps: null, cond: readConds(p), locks: readLocks(p), vel: readVel(p), own: drum(p) ? ownLengths(r) : [] };
-  if (drum(p)) o.steps = Array.from({ length: 12 }, (_, t) => bits(r, 4 + 10 * t));
+  if (drum(p)) {                                         // a drum's step: 0 off, 1 on, 2 with an accent of its own (none from a firmware without them)
+    const a = ask(71, p, state.pat[p])?.slice(3);
+    o.steps = Array.from({ length: 12 }, (_, t) => { const own = a && t < ACC ? bits(a, 10 * t) : []; return bits(r, 4 + 10 * t).map((v, k) => v && own[k] ? 2 : v); });
+  }
   else o.steps = Array.from({ length: 64 }, (_, i) => [r[4 + 2 * i], r[5 + 2 * i]]);
   return o;
 }
@@ -287,7 +290,7 @@ function paint() {
 function cell(p, key, i, now = head(p, key)) {           // how a step looks: its classes, and its condition's short name
   const pt = pats[p], k = at(p, i), on = !!lit(p, key, i), f = bass(p) ? pt.steps[k][1] : 0;
   const cls = "s" + (past(p, key, i) ? " past" : "") + (on ? " on" : "") + (!bass(p) && key !== ACC && locked(p, key, k) ? " lock" : "") + (on && typeof key === "number" && (f & 3) === TIE ? " tie" : "")
-    + (on && (bass(p) ? typeof key === "number" && f & ACCENT : drum(p) && key < ACC && !pt.own[key] && pt.steps[ACC][k]) ? " acc" : "")
+    + (on && (bass(p) ? typeof key === "number" && f & ACCENT : drum(p) && key < ACC && (pt.steps[key][k] === 2 || !pt.own[key] && pt.steps[ACC][k])) ? " acc" : "")
     + (now === k ? " now" : "") + (picked?.p === p && picked.key === key && picked.steps.includes(k) ? " pick" : "");
   const c = on && (key === "cond" || !bass(p) && key !== ACC) ? pt.cond[drum(p) ? key : 0][k] : 0;
   // how hard it plays: a softer step is filled part of the way up, and a louder one has a white top, as on the FM-1

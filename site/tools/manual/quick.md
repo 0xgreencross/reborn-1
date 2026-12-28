@@ -4,7 +4,7 @@ Press [SEQ] for the steps of the 909, a drum machine. Press black key [B1] to ch
 
 !press b1,w1,w5,w9,w13
 
-Press [PLAY]. The sixteen white keys are the sixteen steps of one bar. Tap a lit key to take its hit off.
+Press [PLAY]. The sixteen white keys are the sixteen steps of one bar. A tap turns a step on and its key lights dimly. Tap it again for an accent, and the light is full. A third tap takes it off.
 
 On a phone or tablet, tap Play this FM-1 to open it at finger size. Drag a knob sideways to turn it.
 
@@ -16,11 +16,11 @@ Keep it playing. Press [B7] for the clap and place it on [W5] and [W13]. Then pr
 
 Every black key is another drum. The screen shows them all, with the chosen one lit.
 
-!step u303b | q-line | LINE: a bass line drawn as notes, over the buttons NEW LINE, BEND IT, UNDO and GO TO B | turn ALGO -3; tap ARP; keys w1
+!step u303b | q-line | LINE: a bass line drawn as notes, over the buttons NEW LINE, BEND IT, UNDO and GO TO B | turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1
 ## Get a bass line
 Turn [ALGORITHM] to the left until the screen says 303 A. It's the knob that chooses the part.
 
-Press [ARP] for LINE, which writes bass lines. The buttons at the bottom of the screen belong to the white keys under them. Press [W1] for a new line, as often as you like.
+Press [ARP] three times for LINE, which writes bass lines. (The first press is the arpeggiator: hold a key there and it plays a chord note by note.) The buttons at the bottom of the screen belong to the white keys under them. Press [W1] for a new line, as often as you like.
 
 !press w1
 
@@ -58,6 +58,8 @@ Press [FX] for PUNCH-INS. Every key is an effect, and the screen shows a picture
 
 Hold [B6] for a tape stop. Then try the white keys: they're filters, echoes and distortion.
 
+Tap a key twice and its effect stays on. Press [SEL] to let go of all of them at once.
+
 !press b1,b6
 
 !step usong | q-song | SONG: three bars of pattern 1 and one of pattern 2 | tap PLAY; tap HOME; tap HOME; tap HOME; press HOME; keys w1; release HOME; keys w1,w1,w1; press HOME; keys w2; release HOME; turn K1 -3; tap PLAY
@@ -72,7 +74,7 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Thirteen moves to remember | moves | plain
+# Eighteen moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
@@ -82,10 +84,15 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Switch pattern from any screen | [HOME] | press a white key |
 | Copy the pattern | [SAVE] | press a white key |
 | Clear this part | [SAVE] | press [REC] |
+| Record live, as you play | [REC] | press [PLAY], on STEPS. [More](full.html#record-live) |
+| Choose how it records | [REC] | press a white key. [More](full.html#record-modes) |
+| Erase a drum while it plays | [REC], for a moment | hold its black key |
 | Put a knob back to its default | [SAVE] | turn the knob |
-| Accent a step | [ENV] | press its white key, on STEPS |
+| Accent every drum on a step | [ENV] | press its white key, on STEPS |
 | Change one step | its white key, on STEPS | turn the knobs. [More](full.html#conditions) |
 | Play an effect from any screen | [FX] | press any key |
+| Let go of every effect at once | [FX] | press [SEL]. [More](full.html#let-go) |
+| Sweep the filter, and have it spring back | [FX] | turn [SELECT] |
 | Look at a screen and come back | its button | let go when you've seen it |
 | Choose one of four skins | [GLO] | press one of the first four black keys. [More](full.html#skins) |
 | Ask what a button does | the button, for a moment | read the card. [More](full.html#help) |

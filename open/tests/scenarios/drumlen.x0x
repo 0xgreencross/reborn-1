@@ -72,7 +72,7 @@ wait 200
 # REC: a drum played lands on its own step: the 909's 4, CH's 5
 tap REC
 tap PLAY
-wait 2270
+wait 2230
 expect playhead0 4
 expect drumstep0.7 5
 tapkey b7

@@ -1010,6 +1010,11 @@ static int expect(const char *what, const char *val)
         got = ui.help;
     else if (!strcmp(what, "rec"))
         got = ui.rec;
+    else if (!strcmp(what, "wpos"))                 /* step recording: the step to write next (1-based), of the part shown */
+        got = ui.wpos[ui.part] + 1;
+    else if (!strncmp(what, "recset", 6))           /* recsetK: how it records: 0 mode (0 NORMAL 1 OVERDUB 2 ADD), 1 quantize, 2 the
+                                                     * white keys, 3 count-in, 4 knobs */
+        got = rs_get(atoi(what + 6));
     else if (!strcmp(what, "skin"))                 /* 0 WALNUT & WIRE .. 3 SIXTEEN TEETH; its colour; dark on light */
         got = skin_now();
     else if (!strcmp(what, "hue"))
@@ -1105,6 +1110,13 @@ static int expect(const char *what, const char *val)
         int k, v, s;
         sscanf(what, "hit%d.%d.%d", &k, &v, &s);
         got = sm_get(proj.pat[seq.ppat[k]].drum[k].hit[v], s);
+    } else if (!strncmp(what, "dacc", 4)) {        /* daccK.V.S: kit K voice V's own accent on step S */
+        int k, v, s;
+        sscanf(what, "dacc%d.%d.%d", &k, &v, &s);
+        got = drum_acc(k, v, s);
+    } else if (!strncmp(what, "light", 5)) {       /* lightN: white key N's light: 0 off, 1 dim, 2 bright */
+        const int k = WHITE_K[atoi(what + 5) & 15];
+        got = lit_keys >> k & 1u ? 2 : (int)(dim_keys >> k & 1u);
     } else if (!strncmp(what, "accent", 6)) {      /* accentK.S: kit K's accent row, step S */
         int k, s;
         sscanf(what, "accent%d.%d", &k, &s);
@@ -1129,6 +1141,20 @@ static int expect(const char *what, const char *val)
         int t, v, i;
         sscanf(what, "sound%d.%d.%d", &t, &v, &i);
         got = proj.sound.v[t][v][i];
+    } else if (!strncmp(what, "arpkeys", 7)) {     /* arpkeysB: the keys 303 B's arpeggiator plays */
+        got = arp[atoi(what + 7) & 1].nk;
+    } else if (!strncmp(what, "arpcount", 8)) {    /* arpcountB: the notes it has played since it started again */
+        got = (long)arp[atoi(what + 8) & 1].w.i;
+    } else if (!strncmp(what, "arpnote", 7)) {     /* arpnoteB: what it sounds now, -1 nothing */
+        got = arp[atoi(what + 7) & 1].sounding - 1;
+    } else if (!strncmp(what, "arp", 3)) {         /* arpB.I: its setting I (seq/arp.h A_*) in the pattern it plays */
+        int b, i;
+        sscanf(what, "arp%d.%d", &b, &i);
+        got = arp_get(arp_vals(b & 1), i);
+    } else if (!strncmp(what, "userscale", 9)) {   /* userscaleK: the user's scale K (0-7), 0 empty */
+        got = scale_user(atoi(what + 9));
+    } else if (!strcmp(what, "lanes")) {           /* the pool's lanes in use */
+        got = motion_count(proj.arr.lane);
     } else if (!strcmp(what, "mute"))
         got = (int)seq.mute;
     else if (!strcmp(what, "solo"))                 /* seq.solo */
@@ -1143,7 +1169,9 @@ static int expect(const char *what, const char *val)
         int c = 0, k = 0;
         sscanf(what + 9, "%d.%d", &c, &k);
         got = k < 34 ? rk_pl[c & 127][5 + k] : -1;
-    } else if (!strcmp(what, "perfon"))             /* PERFORM's effects on (bit PF_*); the latched ones */
+    } else if (!strcmp(what, "swing"))              /* the pattern's swing, 0..100 */
+        got = cur_pat()->swing;
+    else if (!strcmp(what, "perfon"))             /* PERFORM's effects on (bit PF_*); the latched ones */
         got = (int)live.on;
     else if (!strcmp(what, "perflatched"))
         got = (int)live.latched;
@@ -1370,6 +1398,9 @@ int main(int argc, char **argv)
             }
             proj.sound.v[t][v][i] = (uint8_t)val;
             engine_set(t, v, i, val);
+            run_ms(1);
+        } else if (!strcmp(cmd, "arp")) {               /* arp B I VALUE: 303 B's arpeggiator, as its knob would */
+            pref_set(PR(R_ARP, atoi(a) & 1, 0, atoi(b)), atoi(c));
             run_ms(1);
         } else if (!strcmp(cmd, "driven")) {            /* the factory mix with its effects on (they start off) */
             engine_sound_driven(&proj.sound);

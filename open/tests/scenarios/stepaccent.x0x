@@ -1,0 +1,181 @@
+# The step keys as on a 909: a tap turns a step on (its light dim), a second accents it, that drum alone (bright), a third
+# takes it off. Held, a step stays as it is. Lane 12 (T_DACC). ENV + a step is still every drum's accent.
+wait 300
+page STEPS
+tapkey b0
+expect light0 0
+tapkey w0
+expect hit0.0.0 1
+expect dacc0.0.0 0
+expect light0 1
+tapkey w0
+expect hit0.0.0 1
+expect dacc0.0.0 1
+expect light0 2
+shot stepaccent.png
+expect lanes 1
+tapkey w0
+expect hit0.0.0 0
+expect dacc0.0.0 0
+expect light0 0
+expect lanes 0
+# on again: plain
+tapkey w0
+expect light0 1
+# held, nothing changes; its ACCENT knob (the second four) is the same accent
+key w0 down
+wait 500
+key w0 up
+expect hit0.0.0 1
+expect dacc0.0.0 0
+key w0 down
+tap SEL
+turn K3 1
+key w0 up
+expect dacc0.0.0 1
+expect accent0.0 0
+expect light0 2
+# another drum on the same step is not accented; ENV + the step accents them all, and shows on its own
+tapkey b1
+tapkey w0
+expect light0 1
+expect dacc0.1.0 0
+press ENV
+wait 50
+expect light0 0
+tapkey w0
+wait 50
+expect light0 2
+release ENV
+expect accent0.0 1
+wait 50
+expect light0 1
+press ENV
+tapkey w0
+release ENV
+expect accent0.0 0
+# all eleven drums, all on one step: two lanes
+tapkey b2
+tapkey w0
+tapkey w0
+tapkey b6
+tapkey w0
+tapkey w0
+tapkey b7
+tapkey w0
+tapkey w0
+tapkey b10
+tapkey w0
+tapkey w0
+expect dacc0.6.0 1
+expect dacc0.7.0 1
+expect dacc0.10.0 1
+expect dacc0.8.0 0
+expect lanes 2
+# heard: a plain kick 88, an accented one 127
+page SETUP
+setup NOTESOUT
+turn ALGO 1
+page STEPS
+part 808
+tapkey b0
+tapkey w0
+tap PLAY
+wait 300
+tap PLAY
+expect notevel11 88
+tapkey w0
+expect dacc1.0.0 1
+tap PLAY
+wait 300
+tap PLAY
+expect notevel11 127
+# a velocity of its own, 30: the accent adds what it adds to a plain hit, 39
+key w0 down
+bank 0
+spin K1 -58
+key w0 up
+tap PLAY
+wait 300
+tap PLAY
+expect notevel11 69
+key w0 down
+press SAVE
+spin K1 1
+release SAVE
+key w0 up
+# played early (micro-timing), it is as accented
+tapkey w2
+tapkey w2
+key w2 down
+turn K4 -8
+key w2 up
+expect dacc1.0.2 1
+tap PLAY
+wait 400
+tap PLAY
+expect notevel11 127
+part 909
+press SAVE
+wait 300
+tapkey w1
+release SAVE
+expect lanes 8
+# a 303: the same, its accent is the note's
+part 303A
+page STEPS
+tapkey w2
+expect light2 1
+expect accb0.2 0
+tapkey w2
+expect accb0.2 1
+expect light2 2
+tapkey w2
+expect gate0.2 0
+expect light2 0
+# a long note's ties stay dim, and a tap takes a tie off
+tapkey w4
+key w4 down
+tapkey w6
+key w4 up
+expect gate0.5 2
+wait 50
+expect light4 1
+expect light5 1
+expect accb0.4 0
+tapkey w6
+expect gate0.6 0
+# saved and loaded
+tap SAVE
+wait 1500
+reboot
+wait 500
+expect lanes 8
+expect dacc1.0.0 1
+# the rack protocol: 48 with 2 accents, with 1 it's plain, 71 reads
+rack 48 1 3 0 2
+wait 50
+expect hit1.0.3 1
+expect dacc1.0.3 1
+rack 71 1 0
+expect rackbyte2 13
+rack 48 1 3 0 1
+wait 50
+expect hit1.0.3 1
+expect dacc1.0.3 0
+rack 48 1 0 0 0
+wait 50
+expect dacc1.0.0 0
+rack 71 2 0
+rack 71 1 40
+# the 909's pattern pasted on the 808: its accents go along
+part 909
+page EDIT
+tapkey w8
+part 808
+tapkey w8
+wait 50
+expect hit1.10.0 1
+expect dacc1.10.0 1
+expect dacc1.7.0 1
+expect dacc1.8.0 0

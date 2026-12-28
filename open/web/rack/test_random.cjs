@@ -22,7 +22,7 @@ let r = seed * 7919 % 2147483647; const rnd = n => { r = r * 16807 % 2147483647;
     async pad() { const l = await seen('[data-fx]'); if (!l) return; const b = await box(l); log.push('hold ' + await name(l)); await pg.mouse.move(b.x + 20, b.y + 20); await pg.mouse.down(); await wait(rnd(6) ? rnd(250) : 3500); await pg.mouse.up(); if (rnd(2)) { await wait(rnd(200)); await pg.mouse.down(); await pg.mouse.up(); } },
     async view() { const v = pick(['front', 'front', 'back', 'perform']); log.push('view ' + v); await pg.click(`[data-view="${v}"]`); },
     async bar() { const n = await pg.locator('.bar').count(); if (n < 2) return; const a = await box(pg.locator('.bar').nth(rnd(n))), z = await box(pg.locator('.bar').nth(rnd(n))); if (!a || !z) return; log.push('drag a bar'); await pg.mouse.move(a.x + 20, a.y + 20); await pg.mouse.down(); await pg.mouse.move(z.x + 20, z.y + 20, { steps: 5 }); await pg.mouse.up(); },
-    async song() { await act.click('#u-song button'); }, async jack() { await act.click('.jack button'); await act.click('.jack button.can'); }, async steps() { await act.click('.cell, .dcell, .sk, .keys button, .pb button, .patsel button'); },
+    async song() { await act.click('#u-song button'); }, async jack() { await act.click('.jack button'); await act.click('.jack button.can'); }, async steps() { await act.click('.cell, .dcell, .sk, .keys button, .pb button, .patsel button, .arpn button:not([disabled])'); },
     async panel() {                    // a hand on the FM-1
       const c = pick([() => 'turn ' + pick(['SELECT', 'ALGO', 'PRESET', 'K1', 'K2', 'K3', 'K4']) + ' ' + (rnd(9) - 4), () => 'tapkey ' + rnd(27), () => 'tap ' + pick(['SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'ARP', 'SEQ', 'PLAY', 'REC', 'OCT-', 'OCT+']), () => 'midi ' + pick(['FA', 'FC', 'B1 4A 40'])])();
       log.push('panel ' + c); pipe.write(c + '\n'); },
@@ -38,19 +38,20 @@ let r = seed * 7919 % 2147483647; const rnd = n => { r = r * 16807 % 2147483647;
     for (const k of keys) { const [t, v] = k.split('.').map(Number); dev.rows[k] = await ask(42, t, v); }
     pipe.write('rack 51 7\n'); await wait(500);          // (the state afresh, for both)
     const st = last[57], pf = last[67];
-    for (let p = 0; p < 4; p++) dev.pats.push(await ask(47, p, st[4 + p]));
+    for (let p = 0; p < 4; p++) dev.pats.push(await ask(47, p, st[4 + p])); dev.acc = [await ask(71, 0, st[4]), await ask(71, 1, st[5])]; dev.arp = [await ask(72, 2, st[6]), await ask(72, 3, st[7])];
     const song = []; for (let at = 0, len = 1; at < len; at += 16) { const q = await ask(68, at & 127, at >> 7); len = q[2] | q[3] << 7; for (let i = 4; i + 6 < q.length; i += 7) song.push(q.slice(i, i + 7).join()); }
     await wait(300);
     const page = await pg.evaluate(() => ({ vals: Object.fromEntries(Object.entries(rackDev.rows).map(([k, r]) => [k, Object.values(r).map(p => [p.i, p.val, p.name])])),
       shown: KNOBS.filter(k => k.p && k.el.getAttribute && (k.el.querySelector('svg') || k.el).getAttribute('aria-valuenow') != null).map(k => [k.label, +(k.el.querySelector('svg') || k.el).getAttribute('aria-valuenow'), Math.round(k.p.val / k.p.max * 127)]),
-      lens: { 909: S.len['909'], 808: S.len['808'], A: S.len.A, B: S.len.B }, pat: S.pat, line: S.line, dlen: S.dlen, song: S.song.map(b => [...b.pat, b.mute, b.rep].join()), play: S.play, songOn: S.songOn, bpm: S.bpm, ppat: rackDev.ppat, P: { ...P, held: P.held.size },
+      lens: { 909: S.len['909'], 808: S.len['808'], A: S.len.A, B: S.len.B }, pat: S.pat, acc: S.acc, line: S.line, arp: [S.arp.A, S.arp.B], dlen: S.dlen, song: S.song.map(b => [...b.pat, b.mute, b.rep].join()), play: S.play, songOn: S.songOn, bpm: S.bpm, ppat: rackDev.ppat, P: { ...P, held: P.held.size },
       mutes: [...document.querySelectorAll('.strip .m')].slice(0, 4).map(b => b.getAttribute('aria-pressed') === 'true'), wide: document.documentElement.scrollWidth - innerWidth, bad: window.__bad }));
     // (6.0's FILTER 8 and CUTOFF 9 follow the one FILTER knob, 13, on the FM-1; the page shows neither)
     for (const [k, r2] of Object.entries(page.vals)) for (const [i, v, nm] of r2) if (k !== '6.0' || (i !== 8 && i !== 9)) ok(dev.rows[k][5 + i] === v, `round ${n}: ${k}.${i} ${nm}: the FM-1 has ${dev.rows[k][5 + i]}, the page ${v}`);
     for (const [l, a, b] of page.shown) ok(a === b, `round ${n}: ${l} shows ${a} for ${b}`);
     ['909', '808', 'A', 'B'].forEach((k, p) => { const q = dev.pats[p]; if (st[0] && page.ppat[p] !== st[4 + p]) return;          // (the bar turned while we looked)
       ok(q[2] === page.lens[k], `round ${n}: ${k}'s length ${q[2]}, the page ${page.lens[k]}`);
-      if (p < 2) { for (let t = 0; t < 11; t++) { for (let s = 0; s < 64; s++) ok(!!(q[6 + t * 10 + Math.floor(s / 7)] >> s % 7 & 1) === page.pat[k][t][s], `round ${n}: ${k} track ${t} step ${s + 1}`); ok((q[126 + t] || 0) === page.dlen[k][t], `round ${n}: ${k} drum ${t} length`); } }
+      if (p > 1) ok(dev.arp[p - 2].slice(2, 20).join() === [...page.arp[p - 2].val, page.arp[p - 2].mask & 127, page.arp[p - 2].mask >> 7].join(), `round ${n}: ${k}'s arpeggio ${dev.arp[p - 2].slice(2)}, the page ${JSON.stringify(page.arp[p - 2])}`);
+      if (p < 2) { for (let t = 0; t < 11; t++) { for (let s = 0; s < 64; s++) ok(!!(q[6 + t * 10 + Math.floor(s / 7)] >> s % 7 & 1) === page.pat[k][t][s], `round ${n}: ${k} track ${t} step ${s + 1}`); for (let s = 0; s < 64; s++) if (page.pat[k][t][s]) ok(!!(dev.acc[p][2 + t * 10 + Math.floor(s / 7)] >> s % 7 & 1) === page.acc[k][t][s], `round ${n}: ${k} track ${t} step ${s + 1}'s accent`); ok((q[126 + t] || 0) === page.dlen[k][t], `round ${n}: ${k} drum ${t} length`); } }
       else for (let s = 0; s < 64; s++) { const f = q[7 + s * 2], l = page.line[k][s]; ok((f & 3 ? q[6 + s * 2] : 0) === l.note && !!(f & 4) === l.acc && !!(f & 8) === l.sl, `round ${n}: 303 ${k} step ${s + 1}: ${q[6 + s * 2]}/${f}, the page ${JSON.stringify(l)}`); } });
     ok(st[10] || song.join('|') === page.song.join('|') || st[0], `round ${n}: the song\n   FM-1 ${song.join('|')}\n   page ${page.song.join('|')}`);
     ok(!!st[0] === page.play && !!st[10] === page.songOn && (st[2] | st[3] << 7) === Math.round(page.bpm * 10), `round ${n}: the transport ${st.slice(0, 11)} ${page.play} ${page.songOn} ${page.bpm}`);

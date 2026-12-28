@@ -1,0 +1,247 @@
+# Live recording: REC while it plays, or REC + PLAY. 125 BPM: a step is 120 ms; step k (0 the first) starts 40 + 120 (k - 1) ms
+# after PLAY's tap; a tapkey takes 90 ms.
+wait 300
+page STEPS
+part 909
+expect recset0 1
+expect recset1 1
+# REC + PLAY starts it with REC on; let go, REC stays on
+press REC
+tap PLAY
+release REC
+expect playing 1
+expect rec 1
+tap PLAY
+wait 300
+tap REC
+expect rec 0
+# quantized: early in a step is that step's, late the next one's; no timing of its own
+tap REC
+tap PLAY
+wait 64
+tapkey b0
+wait 210
+tapkey b0
+wait 126
+expect hit0.0.1 1
+expect hit0.0.2 0
+expect hit0.0.3 0
+expect hit0.0.4 1
+expect lanes 0
+# QUANTIZE off (REC held + a white key 13-16): where it was played, as micro-timing (a 48th of a step each, 128 = on it)
+press REC
+wait 400
+expect over 3
+tapkey w12
+expect recset1 0
+release REC
+expect over 0
+expect rec 1
+tap PLAY
+wait 600
+tap PLAY
+wait 670
+tapkey b1
+wait 210
+tapkey b1
+wait 180
+expect hit0.1.6 1
+expect laneval8.1.0.6 >134
+expect laneval8.1.0.6 <146
+expect hit0.1.9 1
+expect laneval8.1.0.9 >110
+expect laneval8.1.0.9 <122
+tap PLAY
+wait 600
+press REC
+wait 400
+tapkey w12
+release REC
+expect recset1 1
+# the three modes, on a drum with hits on 2 and 10. ADD: nothing is replaced
+part 808
+tap REC
+tapkey w2
+tapkey w10
+tap REC
+lane 11 16 0 2 100
+press REC
+wait 400
+tapkey w8
+release REC
+expect recset0 2
+tap PLAY
+wait 184
+tapkey b0
+wait 150
+tapkey b0
+wait 126
+expect hit1.0.2 1
+expect laneval11.16.0.2 100
+expect hit1.0.4 1
+expect hit1.0.10 1
+tap PLAY
+wait 600
+# OVERDUB: the step played on takes the new hit, the rest stays
+press REC
+wait 400
+tapkey w4
+release REC
+expect recset0 1
+tap PLAY
+wait 184
+tapkey b0
+wait 366
+expect hit1.0.2 1
+expect laneval11.16.0.2 -1
+expect hit1.0.4 1
+expect hit1.0.10 1
+tap PLAY
+wait 600
+# NORMAL: a new take, from its first hit on, once round; another drum's stay
+tapkey b1
+wait 100
+press REC
+wait 400
+tapkey w0
+release REC
+expect recset0 0
+tap PLAY
+wait 664
+tapkey b0
+wait 246
+expect hit1.0.6 1
+expect hit1.0.10 1
+expect hit1.0.2 1
+wait 360
+expect hit1.0.10 0
+expect hit1.0.2 1
+wait 1104
+expect hit1.0.2 0
+expect hit1.0.4 0
+wait 360
+tapkey b0
+wait 1806
+expect hit1.0.6 1
+expect hit1.0.8 1
+tap PLAY
+wait 600
+# erase: REC held + a drum's key, as long as it is held (nothing of the other drums); REC stays as it was
+part 909
+expect hit0.0.4 1
+expect hit0.1.6 1
+tap PLAY
+wait 160
+press REC
+wait 380
+key b0 down
+wait 1960
+key b0 up
+release REC
+expect hit0.0.4 0
+expect hit0.0.1 0
+expect hit0.1.6 1
+expect hit0.1.9 1
+expect rec 1
+# REC + SEL: the whole part
+press REC
+wait 400
+press SEL
+wait 2000
+release SEL
+release REC
+expect hit0.1.6 0
+expect hit0.1.9 0
+expect mute 0
+tap PLAY
+wait 600
+# the white keys as velocity (KEYS, REC held: KNOB 3), for the drum chosen
+press REC
+wait 400
+turn K3 1
+shot liverec-modes.png
+whole
+release REC
+expect recset2 1
+tapkey b2
+wait 100
+tap PLAY
+wait 64
+tapkey w3
+wait 150
+tapkey w15
+wait 126
+expect hit0.2.1 1
+expect laneval11.2.0.1 32
+expect hit0.2.3 1
+expect laneval11.2.0.3 127
+leds
+tap PLAY
+wait 600
+# as rolls: white key 4 = four hits a step, for as long as it is held
+press REC
+wait 400
+turn K3 1
+release REC
+expect recset2 2
+tapkey b3
+wait 100
+tap PLAY
+wait 424
+key w3 down
+wait 360
+key w3 up
+wait 216
+expect hit0.3.3 0
+expect hit0.3.4 1
+expect hit0.3.5 1
+expect hit0.3.6 1
+expect hit0.3.7 1
+expect hit0.3.8 0
+expect laneval9.3.0.5 3
+tap PLAY
+wait 600
+press REC
+wait 400
+turn K3 -2
+release REC
+expect recset2 0
+# a count-in: four clicks (a beat is 480 ms), then it plays; a hit just before the end is the first step's
+press REC
+wait 400
+turn K4 1
+release REC
+expect recset3 1
+tap PLAY
+expect playing 0
+wait 300
+peakreset
+wait 200
+expect peak_db_min -40
+master 0
+wait 300
+peakreset
+wait 300
+expect peak_db_max -60
+master 4096
+wait 710
+expect playing 0
+tapkey b4
+wait 100
+expect playing 1
+expect hit0.4.0 1
+tap PLAY
+wait 600
+tap PLAY
+wait 300
+tap PLAY
+wait 2000
+expect playing 0
+press REC
+wait 400
+turn K4 -1
+# knob moves on steps with a note only (KNOBS, the second four)
+tap OCT+
+turn K1 1
+release REC
+expect recset4 1

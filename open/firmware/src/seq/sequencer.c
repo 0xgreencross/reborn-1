@@ -123,14 +123,39 @@ static int part_rate(const seq_t *s, int t)
     return (is_drum(t) ? dpart(s, t)->rate : bpart(s, t - TRK_BASS0)->rate) & 3;
 }
 
+int seq_swing(const seq_t *s)
+{
+    int sw = swing_ovr >= 0 ? swing_ovr : s->pat[s->ppat[TRK_DRUM]].swing;   /* the 909 is the bar */
+    return sw > 100 ? 100 : sw;
+}
+int seq_bar_ticks(const seq_t *s) { return seq_part_len(s, TRK_DRUM) * TICKS_PER_STEP[part_rate(s, TRK_DRUM)]; }
+uint32_t seq_ticks(const seq_t *s, uint32_t *tick_q8)
+{
+    const seq_track_t *tr = &s->t[TRK_DRUM];
+    const uint32_t tps = TICKS_PER_STEP[part_rate(s, TRK_DRUM)];
+    uint32_t L = s->ext && s->ext_period ? s->ext_period * tps : seq_step_q8(s, part_rate(s, TRK_DRUM)), q;
+    int32_t into;                                     /* Q8 samples from the last step's slot */
+    *tick_q8 = L / tps;
+    if (!s->playing || !tr->started)
+        return 0;
+    if (tr->to_next != NEVER)
+        into = (int32_t)(L + tr->swing_delay - tr->to_next);
+    else {                                            /* the clock arms the step: so many of its ticks, and since the last */
+        q = s->ext_since << 8;
+        q = q < *tick_q8 ? q : *tick_q8 - 1u;
+        into = tr->ext_ticks < 0 ? 0 : (int32_t)((uint32_t)tr->ext_ticks * *tick_q8 + q);
+    }
+    into = into < 0 ? 0 : into;
+    q = (uint32_t)into / *tick_q8;                    /* whole ticks, then the rest of one */
+    return (((uint32_t)(tr->n < 0 ? 0 : tr->n) * tps + q) << 8) + (((uint32_t)into - q * *tick_q8) << 7) / (*tick_q8 >> 1);
+}
+
 /* swing offset of a step, Q8: odd 16ths / 32nds come late; triplets are never swung */
 static uint32_t swing_q8(const seq_t *s, int rate, uint32_t step_q8)
 {
-    uint32_t sw = swing_ovr >= 0 ? (uint32_t)swing_ovr : s->pat[s->ppat[TRK_DRUM]].swing;   /* the 909 is the bar */
+    uint32_t sw = (uint32_t)seq_swing(s);
     if (rate == RATE_16T || rate == RATE_8T || !sw)
         return 0;
-    if (sw > 100u)
-        sw = 100u;
     return step_q8 / 200u * sw;                     /* 100 -> half a step late = 75 % (32-bit: no __udivdi3) */
 }
 
@@ -261,7 +286,7 @@ static float hit_vel(const seq_t *s, int v, int acc)
 static void drum_hit(seq_t *s, int k, int v, int p, int acc, uint32_t L, const seq_sink_t *o)
 {
     int tm = o->steptime ? o->steptime(o->ctx, k, v, p) : 0, mic = STEPTIME_MICRO(tm), r = STEPTIME_RT(tm);
-    float vel = hit_vel(s, STEPTIME_VEL(tm), acc);
+    float vel = hit_vel(s, STEPTIME_VEL(tm), acc | STEPTIME_ACC(tm));
     uint32_t at = 0;
     if (mic < 0 && (early_pend[k] >> v & 1u)) {   /* it played early, from the step before */
         early_pend[k] &= ~(1u << v);
@@ -314,7 +339,7 @@ static void fire_drum(seq_t *s, int k, int p, const uint8_t *lens, uint32_t L, c
 }
 
 /* a 303 note's velocity on MIDI: a plain one 90, an accented one 127; its own moves with it */
-static uint8_t bass_midi_vel(int on)
+uint8_t seq_bass_midi_vel(int on)
 {
     int v = STEP_VEL(on);
     v = !v ? 90 : v + 90 - VEL_PLAIN;
@@ -342,9 +367,9 @@ static void fire_bass(seq_t *s, int b, int p, uint32_t step_q8, uint32_t carry, 
     if (gate == G_NOTE || !tr->sounding) {
         int slide = tr->sounding && prev_slide;
         o->bass_on(o->ctx, b, note, on, slide);
-        if (s->send_notes && s->ch[TRK_BASS0 + b] != SEQ_CH_OFF) {
+        if (s->send_notes && s->ch[TRK_BASS0 + b] != SEQ_CH_OFF && !(o->arped && o->arped(o->ctx, b))) {
             uint8_t old = s->bass_notes_out[b];
-            midi(o, (uint8_t)(0x90 | s->ch[TRK_BASS0 + b]), (uint8_t)note, bass_midi_vel(on));
+            midi(o, (uint8_t)(0x90 | s->ch[TRK_BASS0 + b]), (uint8_t)note, seq_bass_midi_vel(on));
             if (old && old != note)
                 midi(o, (uint8_t)(0x80 | s->ch[TRK_BASS0 + b]), old, 0);   /* legato: the new note first */
             s->bass_notes_out[b] = (uint8_t)note;
@@ -532,7 +557,7 @@ static void look_early(seq_t *s, int t, int p, const uint8_t *lens, uint32_t L, 
             const dpart_t *d = dpart(s, t);
             e->kind = EV_DRUM_EARLY;
             {
-                int acc = (d->accent[np >> 5] & bit) != 0, vel = STEPTIME_VEL(tm);
+                int acc = (d->accent[np >> 5] & bit) != 0 || STEPTIME_ACC(tm), vel = STEPTIME_VEL(tm);
                 e->vel = (uint8_t)(vel ? (int)(hit_vel(s, vel, acc) * 255.0f + 0.5f) : acc ? 255 : s->accent_q7 * 2);
             }
         } else
@@ -875,9 +900,9 @@ static int fire_events(seq_t *s, const seq_sink_t *o)
             if (s->t[TRK_BASS0 + e->t].sounding && !(seq_silent(s) & (1u << (MUTE_BASS0 + e->t)))) {
                 uint8_t ch = s->ch[TRK_BASS0 + e->t];
                 o->bass_on(o->ctx, e->t, e->v, e->vel, 0);
-                if (s->send_notes && ch != SEQ_CH_OFF) {
+                if (s->send_notes && ch != SEQ_CH_OFF && !(o->arped && o->arped(o->ctx, e->t))) {
                     midi(o, (uint8_t)(0x80 | ch), e->v, 0);
-                    midi(o, (uint8_t)(0x90 | ch), e->v, bass_midi_vel(e->vel));
+                    midi(o, (uint8_t)(0x90 | ch), e->v, seq_bass_midi_vel(e->vel));
                     s->bass_notes_out[e->t] = e->v;
                 }
             }
@@ -1027,6 +1052,20 @@ void seq_cue_part(seq_t *s, int t, int p)
 }
 int seq_cue_of(const seq_t *s, int t) { return s->pcue[t] < NPAT ? s->pcue[t] : -1; }
 int seq_next_step(seq_t *s, int t, int p) { return next_pos(s, t, p, 0); }
+int seq_phase(const seq_t *s, int t)
+{
+    const seq_track_t *tr = &s->t[t];
+    const uint32_t L = tr->step_len, to = tr->to_next;
+    float q;
+    if (to != NEVER) {
+        q = L ? 1.0f - (float)to / (float)L : 0.0f;
+    } else {                                         /* on a clock: its ticks into the step, and the time since the last */
+        const int tk = TICKS_PER_STEP[part_rate(s, t)];
+        const float in = s->ext_period ? (float)s->ext_since * 256.0f / (float)s->ext_period : 0.0f;
+        q = ((float)(tr->ext_ticks > 0 ? tr->ext_ticks : 0) + (in < 1.0f ? in : 1.0f)) / (float)tk;
+    }
+    return q <= 0.0f ? 0 : q >= 0.99f ? 47 : (int)(q * 48.0f);
+}
 void seq_chain(seq_t *s, int a, int b)
 {
     s->chain_a = (uint8_t)a;
@@ -1233,13 +1272,18 @@ static void w_early(void *x, int t, int v, int p)
     if (!rep_muted(t) && rep_real->early)
         rep_real->early(rep_real->ctx, t, v, p);
 }
+static int w_arped(void *x, int b)
+{
+    (void)x;
+    return rep_real->arped && rep_real->arped(rep_real->ctx, b);
+}
 static const uint8_t *w_dlens(void *x, int k)
 {
     (void)x;
     return rep_real->dlens ? rep_real->dlens(rep_real->ctx, k) : 0;
 }
 static const seq_sink_t WRAP = {w_drum, w_bon, w_boff, w_midi, w_step, 0, w_steptime, w_early, w_drum_x,
-                                0, 0, 0, 0, w_dlens};
+                                0, 0, 0, 0, w_arped, w_dlens};
 
 /* the window's length in samples */
 static uint32_t rep_len_of(seq_t *s, int len)

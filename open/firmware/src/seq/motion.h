@@ -61,6 +61,7 @@ typedef struct {
      * then *next and *pass (its length) are its own too; -1 = the part's */
     int (*own)(void *ctx, int part, int t, int v, int *next, int *pass);
     void *ctx;
+    uint8_t notes;                    /* recording only the steps that have a note: no lines between them */
     volatile uint8_t wrote;           /* a step was recorded (the main loop clears it: the project is not saved) */
 } motion_t;
 

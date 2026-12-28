@@ -5,6 +5,34 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **Step recording.** Stop, press REC on STEPS, and enter a melody one note at a time on the keys, laid out as a piano. Then
+  press PLAY. SEL leaves a rest, KNOB 1 goes to another step, KNOB 2 sets how long the notes are, and with SAVE held a note
+  lasts as long as you hold its key. On the 909 and the 808 the black keys enter the drums, several at once if you like.
+- **Live recording on every machine, in three modes.** Hold REC and press PLAY, and play drums or a 303 along with the pattern.
+  Hold REC to choose the mode: NORMAL is a new take, OVERDUB keeps what was there, ADD only fills empty steps. What you play
+  goes to the nearest step. Turn QUANTIZE off and it stays exactly where you played it. Before, a note played a little early
+  landed one step too soon.
+- **Erase while it plays.** Hold REC and a drum's black key, and its hits go as the pattern passes. REC and SEL erase the
+  whole part.
+- **More ways to record,** under REC's knobs: white keys that play a drum at sixteen velocities, or as rolls of up to eight
+  hits a step, a count-in, and knob moves on steps with a note only.
+- **The step keys work as on the classic drum machines.** Tap a step and it plays, its key lit dimly. Tap it again and it is
+  accented, its key fully lit. Tap it once more and it's off. The accent is that drum's alone, on the 909 and the 808, and the
+  303s work the same way. ENV held and a step still accents every drum on it. The control page's steps do the same.
+- **An arpeggiator for each 303.** Choose a 303, press ARP and hold a key. It plays the notes of a chord one by one, in 22 orders,
+  up to four octaves, from whole notes to 1/32 triplets, in time with the pattern. It can accent, slide, leave notes out and
+  play uneven rhythms. SEL keeps it going when you let go. It plays from the keys, from MIDI, or by itself from the notes of
+  the pattern (ARP at STEPS), and REC writes it into the pattern.
+- **47 scales, and 8 of your own.** Press ARP again for SCALE. Every key you press there goes into the scale or comes out of it.
+  LINE has the same scales now. LINE is the third press of ARP.
+- **Let go of every effect with one press.** On PUNCH-INS, SEL ends all the effects you left on at the same moment and opens the
+  filter. From any other screen, hold FX and press SEL. The light of FX blinks while something is left on. DROP and BUILD come
+  back at once then, not at the next bar.
+- **SELECT is the filter, on every screen.** It stops at OFF for a moment as you pass it. Turn it with FX held and it springs back
+  to OFF when you let go of FX. The swing is on EDIT.
+- **Fixed:** an effect started on the control page, and then on the FM-1 for other parts while it was still on, could leave the
+  first parts changed (KILL MID left the 303s without their middle).
+- **Fixed:** HOME let go while another button was down could leave its pattern card on the screen.
 - **Fixed: a mute stays until you take it off, also while a song plays.** Each bar of the song used to undo the mutes you had
   made by hand, on the FM-1 and on the control page. The song's own silent bars are still silent.
 - **A new zero in WALNUT & WIRE.** On the LED displays it is now cut from bars like the other digits, and still has no bar

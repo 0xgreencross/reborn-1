@@ -1,5 +1,6 @@
 # MIDI notes in are recorded with REC on, as the keys are: each part on its own channel,
-# whatever part is on screen. 125 BPM: a step every 120 ms; step 2 starts 40 ms after PLAY's tap (as recheld.x0x).
+# whatever part is on screen. 125 BPM: a step every 120 ms; step 2 starts 40 ms after PLAY's tap (as recheld.x0x);
+# a note is played 20 ms into its step (from the middle on it would be the next one's).
 wait 300
 expect tempo 125
 # REC off: heard, not written
@@ -21,7 +22,7 @@ expect dirty 0
 # ENV held does
 tap REC
 tap PLAY
-wait 10
+wait 60
 midi 99 24 50
 wait 120
 midi 9A 2A 64
@@ -31,16 +32,16 @@ midi 99 26 63
 midi 99 00 7F
 wait 30
 release ENV
-expect hit0.0.0 1
-expect hit1.10.1 1
-expect hit0.1.2 1
-expect accent1.1 0
-expect accent0.0 0
-expect accent0.2 1
-expect hit0.0.1 0
+expect hit0.0.1 1
+expect hit1.10.2 1
+expect hit0.1.3 1
+expect accent1.2 0
+expect accent0.1 0
+expect accent0.3 1
+expect hit0.0.2 0
 # 303 B (channel 3) with the 909 on screen: held over two steps more, then a short one
-# (now 280 ms after PLAY's tap; step 5 is 400 to 520)
-wait 180
+# (now 330 ms after PLAY's tap; step 5 is 400 to 520)
+wait 90
 midi 92 30 40
 wait 240
 midi 82 30 00
@@ -64,7 +65,7 @@ tap PLAY
 expect playing 0
 # overlapping notes slide, on and off between two looks of the main loop too
 tap PLAY
-wait 10
+wait 60
 midi 91 30 40
 wait 120
 midi 91 34 40
@@ -72,19 +73,19 @@ midi 81 30 00
 wait 120
 midi 81 34 00
 wait 20
-expect gate0.0 1
-expect slide0.0 1
 expect gate0.1 1
-expect note0.1 52
-expect slide0.1 0
-expect gate0.2 2
-expect gate0.3 0
+expect slide0.1 1
+expect gate0.2 1
+expect note0.2 52
+expect slide0.2 0
+expect gate0.3 2
+expect gate0.4 0
 # a note too low for a step moves up by octaves
 midi 91 05 40
 midi 81 05 00
 wait 20
-expect note0.2 17
-expect gate0.2 1
+expect note0.3 17
+expect gate0.3 1
 tap PLAY
 wait 600
 # stopped, a drum is only heard; the 303 on screen takes notes step by step, the other one does not
@@ -117,8 +118,8 @@ press HOME
 tap REC
 release HOME
 wait 100
-expect note0.0 48
-expect note0.1 52
+expect note0.1 48
+expect note0.2 52
 # on SONG, REC writes the song and no notes
 page SONG
 expect view SONG

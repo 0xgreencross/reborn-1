@@ -1,0 +1,239 @@
+# Live recording on the 303s: the three modes, a held note, legato, erase, notes only. 125 BPM: a step is 120 ms; step k (0 the
+# first) starts 40 + 120 (k - 1) ms after PLAY's tap; a tapkey takes 90 ms.
+wait 300
+part 303B
+page STEPS
+# played late in a step: it starts on the next, and the one before it stays empty
+tap REC
+tap PLAY
+wait 124
+key w0 down
+wait 312
+key w0 up
+wait 228
+tapkey w4
+wait 246
+expect gate1.1 0
+expect gate1.2 1
+expect note1.2 41
+expect gate1.3 2
+expect gate1.4 2
+expect gate1.5 0
+expect gate1.6 1
+expect gate1.7 0
+tap PLAY
+wait 600
+# legato over a boundary: the old note glides into the new one
+tap PLAY
+wait 904
+key w1 down
+wait 180
+key w2 down
+key w1 up
+wait 84
+key w2 up
+wait 192
+expect gate1.8 1
+expect gate1.9 2
+expect slide1.9 1
+expect gate1.10 1
+expect note1.10 45
+expect gate1.11 0
+tap PLAY
+wait 600
+# ADD: a held note stops at the next one, a step with a note keeps it
+press REC
+wait 400
+tapkey w8
+release REC
+expect recset0 2
+tap PLAY
+wait 532
+key w7 down
+wait 408
+key w7 up
+wait 204
+tapkey w7
+wait 126
+expect gate1.5 1
+expect note1.5 53
+expect gate1.6 1
+expect note1.6 48
+expect gate1.7 0
+expect note1.10 45
+tap PLAY
+wait 600
+# OVERDUB: a held note goes over what it meets
+press REC
+wait 400
+tapkey w4
+release REC
+expect recset0 1
+tap PLAY
+wait 544
+key w3 down
+wait 360
+key w3 up
+wait 96
+expect gate1.5 1
+expect note1.5 47
+expect gate1.6 2
+expect gate1.7 2
+expect gate1.8 2
+expect gate1.2 1
+tap PLAY
+wait 600
+# NORMAL: the first note starts a new take, the old line goes as the pattern comes round
+press REC
+wait 400
+tapkey w0
+release REC
+expect recset0 0
+tap PLAY
+wait 904
+tapkey w5
+wait 366
+expect gate1.8 1
+expect gate1.10 0
+expect gate1.2 1
+wait 1320
+expect gate1.2 0
+expect gate1.3 0
+expect gate1.5 0
+wait 840
+expect gate1.8 1
+expect note1.8 50
+tap PLAY
+wait 600
+# played over the pattern's end: the first step's
+press REC
+wait 400
+tapkey w4
+release REC
+expect recset0 1
+tap PLAY
+wait 1804
+tapkey w6
+wait 186
+expect gate1.0 1
+expect note1.0 52
+expect gate1.15 0
+tap PLAY
+wait 600
+# REC + SEL erases the line, REC stays on
+tap PLAY
+wait 40
+press REC
+wait 400
+press SEL
+wait 2000
+release SEL
+release REC
+expect gate1.0 0
+expect gate1.8 0
+expect rec 1
+tap PLAY
+wait 600
+# KNOBS at NOTES ONLY: a knob's moves go to the steps that have a note, and to no other
+tap REC
+tap REC
+tapkey w0
+tap SEL
+tap SEL
+tap SEL
+tapkey w0
+press REC
+wait 400
+tap OCT+
+turn K1 1
+release REC
+expect recset4 1
+page SOUND
+tap PLAY
+wait 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+turn K1 -1 40
+expect laneval2.1.0.0 <128
+expect laneval2.1.0.4 <128
+expect laneval2.1.0.2 255
+expect laneval2.1.0.7 255
+tap PLAY
+wait 600

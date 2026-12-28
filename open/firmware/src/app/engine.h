@@ -88,6 +88,12 @@ extern volatile uint32_t eng_guard_count;                   /* times it engaged 
                                         * MOT_NONE = its part's. One lane holds them, so they are saved, copied,
                                         * undone and cleared with the pattern's locks */
 #define T_VEL (NTARGETS + 4)           /* a step's velocity (1-127; none: the plain one), same voice as T_PROB */
+#define T_DACC (NTARGETS + 5)          /* a drum machine's steps: which drums are accented on their own (the pattern's
+                                        * accent row is every drum's). Voice = kit << 4 | d / DACC_N; bit d % DACC_N of a
+                                        * step's value is drum d (7 to a lane: a value is never MOT_NONE) */
+#define DACC_N 7
+#define T_ARP (NTARGETS + 6)           /* a 303's arpeggiator: voice = part << 4; val[0..15] = its settings (seq/arp.h A_*),
+                                        * MOT_NONE = the default */
 extern volatile uint8_t eng_step[NTRACKS];   /* playheads for the UI */
 int engine_drum_len(int kit, int v);         /* the drum's own length in the pattern its machine plays, 0 = the part's */
 int engine_drum_step(int kit, int v);        /* the step it is on */
@@ -140,10 +146,20 @@ void engine_sound_reverb_cut(sound_t *s);                   /* and before 13 */
 void engine_drum(int kit, int voice, float vel);            /* play now (keys) */
 void engine_bass_on(int part, int note, int accent, int slide);   /* accent: STEP_ON (sequencer.h) */
 void engine_bass_off(int part);
+/* keys played on a 303: its arpeggiator's when ARP is KEYS or STEPS (engine_arp_keys), else the voice's */
+void engine_key_on(int b, int note, int acc, int legato);
+void engine_key_off(int b, int note);
+int engine_arp_keys(int b);
+enum { EA_UP, EA_DOWN, EA_HOLD, EA_OCT, EA_CLEAR };         /* to the arpeggiator itself, whatever ARP says: a key; HOLD (note: */
+void engine_arp(int b, int op, int note, int acc);          /* on); the notes held moved by note - 64; all let go */
+void engine_arp_bypass(int on);                             /* 1: MIDI's notes and engine_key_on's go past it (step recording) */
 void engine_midi_let_go(int part);                          /* the notes MIDI holds on it end */
 /* motion (seq/motion.h): lanes play into the engine, never into the sound_t mirror */
 int engine_motion_part(int target, int voice);              /* the part a parameter's lane follows */
 int engine_motion_value(int lane);                          /* what the lane plays now, -1 none */
+void engine_motion_notes(int on);                          /* only the steps asked for, no line between them */
+void engine_click(int hi);                                 /* a count-in's click, on the main output */
+int engine_note_phase(void);                               /* how far into its step (0-47) the note taken last came */
 void engine_motion_rec(int lane);                           /* record a pass from the next step */
 int engine_motion_wrote(void);                              /* 1: steps were recorded since the last call (main loop) */
 void engine_motion_hold(int lane);                          /* the knob wins for a pass */
@@ -170,8 +186,9 @@ int engine_note_take(uint32_t *n);                          /* main loop: a note
 #define NI_PAT(n) ((int)((n) >> 23 & 31u))
 #define NI_PLAYING(n) ((int)((n) >> 28 & 1u))
 #define NI_LEGATO(n) ((int)((n) >> 29 & 1u))                /* a 303: played over a note MIDI still held */
+#define NI_ARP (1u << 30)                                   /* a 303: a note its arpeggiator made of the keys held */
 #define MIDI_ACCENT 100                                     /* a note in this hard or harder: an accent */
-int engine_midi_held(int b);                                /* the note MIDI holds on 303 b, 0 none */
+int engine_midi_held(int b);                                /* the note MIDI (or the arpeggio) holds on 303 b, + 1; 0 none */
 int engine_cc_echo(uint32_t pkt);                           /* 1: a CC the lanes just sent (ALL), come back */
 /* trig conditions and performance (ReBorn-1) */
 extern volatile uint8_t eng_fill;                           /* FILL on: the FILL / NOT FILL conditions */
@@ -187,6 +204,7 @@ void engine_perf_gate(uint32_t parts, int amt);             /* GATE: 16th chop o
 void engine_perf_crush(uint32_t parts, int amt);            /* CRUSH: bits and rate down on these parts */
 void engine_perf_octave(uint32_t parts);                    /* OCTAVE UP on these parts */
 void engine_perf_build(int on);                             /* BUILD: snare roll and rising filter */
+void engine_perf_now(void);                                 /* DROP and BUILD, let go: not at the bar, now */
 void engine_perf_clear(void);                               /* DROP and BUILD over at once (RELOAD) */
 enum { PA_OFF, PA_TAPESTOP, PA_REVERSE, PA_FREEZE, PA_SCRATCH };
 void engine_perf_audio(int mode, int amt);                  /* main mix audio FX (borrows the delay line) */
