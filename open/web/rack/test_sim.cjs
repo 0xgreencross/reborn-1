@@ -61,6 +61,10 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   ok(last[57][0] === 1 && last[57][10] === 1 && last[57][24] === 1 && await pg.evaluate(() => S.barPlay === 1 && document.querySelector('[data-mode="song"]').classList.contains('on')), 'the song plays from the picked bar: ' + last[57].slice(0, 28) + ' page ' + await pg.evaluate(() => [S.play, S.songOn, S.barPlay, S.bar]));
   await click('.bar >> nth=0'); await click('[aria-label="Play from this bar"]'); await wait(700); ok(last[57][0] === 1 && last[57][10] === 1 && last[57][24] === 0, 'and, playing, again from another');
   if (shots) await pg.locator('#u-song').screenshot({ path: shots + '/song.png' });
+  {                                                          // muted on the mixer here, it stays so over the song's bars
+    const m = pg.locator('[aria-label="909 mute"]').first(), on = async () => await m.getAttribute('aria-pressed') === 'true'; let kept = true; const bars = new Set();
+    await m.click(); await wait(300); for (let i = 0; i < 24; i++) { kept = kept && await on(); bars.add(last[57][24]); await wait(250); }
+    ok(kept && bars.size > 1, `a part muted on the mixer stays muted while the song plays (${bars.size} bars)`); await m.click(); await wait(300); ok(!await on(), 'and is heard once it is taken off'); }
   // the levels
   pipe.write('rack 69 0 1 0 0\n');
   await pg.click('[data-mode="pattern"]'); for (let i = 0; i < 16; i += 4) pipe.write(`rack 48 0 ${i} 0 1\n`);
