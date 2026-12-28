@@ -96,6 +96,9 @@ typedef struct {
     uint32_t act_t;                    /* the last time anything was touched (autosave waits for quiet) */
     uint32_t saved_t;                  /* the last autosave */
     uint8_t last_autosave;             /* AUTOSAVE was just switched off: one more, which keeps that */
+    uint8_t spring;                    /* the filter was turned with FX held: OFF as FX comes up */
+    uint32_t go_t;                     /* SEL let go of everything then */
+    uint32_t notch_t;                  /* SELECT came to rest at OFF then */
     uint8_t help;                      /* the help card on screen: its button + 1, 0 none */
     uint32_t down_t[NB];               /* when each button went down */
     uint32_t turn_t;                   /* the last encoder turn */
@@ -2845,6 +2848,8 @@ static void solo_clear(void)
     say("ALL SOLOS OFF", 0);
 }
 
+#define FILTER PR(R_ENG, T_MST, 0, MST_DJF)
+#define FILTER_OFF 64
 #include "perform.c"
 
 /* the punch-ins as they lie on the keys (OCT- and OCT+ have the other two) */
@@ -3347,13 +3352,19 @@ static void btn_down(int b)
         solo_clear();
         return;
     }
-    if (b == B_SEL && ui.view == V_PUNCH) {           /* LATCH: what is on stays; off: all of it stops */
-        ui.btn_used |= ui.btn | m;
+    if (b == B_SEL && (ui.view == V_PUNCH || (ui.btn & (1u << B_FX)))) {   /* let go of all that stays on; nothing does: */
+        ui.btn_used |= ui.btn | m;                                    /* LATCH, what is on stays (on PUNCH, where it shows) */
+        if (live_loose()) {
+            live_let_go();
+            ui.latch = 0;                             /* (as it was before any of it) */
+            ui.go_t = plat_ms() | 1u;
+            return;
+        }
+        if (ui.view != V_PUNCH || (ui.go_t && plat_ms() - ui.go_t < 700u))
+            return;                                   /* (a second press in the heat of it is no LATCH) */
         ui.latch ^= 1;
         if (ui.latch)
             live.latched |= live.on;
-        else
-            live_stop(live.latched);
         say(ui.latch ? "PUNCH-INS STAY ON" : "PUNCH-INS: HOLD", 0);
         return;
     }
@@ -3377,11 +3388,17 @@ static void btn_up(int b)
         live_up(b == B_OCTUP ? PF_SWINGKILL : PF_SHUFFLE);
         return;
     }
+    if (b == B_FX && ui.spring) {                     /* the filter turned with FX held */
+        ui.spring = 0;
+        filter_home();
+    }
+    if (ui.over == (b == B_HOME ? OV_PAT : b == B_SAVE ? OV_COPY : 255)) {   /* (also when another button came after it) */
+        ui.over = OV_NONE;
+        build_pages();
+    }
     if (ui.hb != b)
         return;
     ui.hb = -1;
-    if (b == B_HOME || b == B_SAVE)
-        ui.over = OV_NONE;
     if (b == B_SAVE) {
         if (tap)
             save_project();
@@ -3540,6 +3557,29 @@ static void knob_reset(pref_t r)
     motion_touch(r);
     show(r, 5);
 }
+/* SELECT: the filter. OFF is a notch: a turn stops there, and goes on after a rest */
+#define NOTCH_MS 250u
+static void filter_turn(int e)
+{
+    const int was = pref_get(FILTER) - FILTER_OFF;
+    int now;
+    if (!was && ui.notch_t && plat_ms() - ui.notch_t < NOTCH_MS) {
+        ui.notch_t = plat_ms();                       /* (still the same turn) */
+        return;
+    }
+    ui.notch_t = 0;
+    turn_ref(FILTER, e, EN_SELECT);
+    now = pref_get(FILTER) - FILTER_OFF;
+    if (was && (!now || (was < 0) != (now < 0))) {
+        if (now) {
+            cc_hand = 1;
+            pref_set(FILTER, FILTER_OFF);
+            cc_hand = 0;
+        }
+        ui.notch_t = plat_ms() | 1u;
+    }
+    show(FILTER, 5);
+}
 static void bpm_turn(int e, int coarse)
 {
     float bpm = seq.bpm + (coarse ? (float)accel(EN_SELECT, e, 200) : (float)e * 0.5f);
@@ -3640,7 +3680,7 @@ static void input(void)
             ui.btn_used |= ui.btn;                    /* a button held with a turn: its own tap is off */
         if (i >= EN_K1 && i < EN_K1 + 4u) {
             knob_turn((int)i - EN_K1, e);
-        } else if (i == EN_SELECT) {                  /* SELECT: the swing; SETUP: the line; a held step: its chance */
+        } else if (i == EN_SELECT) {                  /* SELECT: the filter; SETUP: the line; a held step: its chance */
             if (ui.btn & (1u << B_HOME))
                 bpm_turn(e, 1);
             else if (held_any_step() >= 0) {
@@ -3648,9 +3688,12 @@ static void input(void)
                 show(PR(R_STEP, ST_COND, 0, 0), 4);
             } else if (setup_on())
                 setup_move(e > 0 ? 1 : -1);
-            else {
-                turn_ref(PR(R_SWING, 0, 0, 0), e, EN_SELECT);
-                show(PR(R_SWING, 0, 0, 0), 5);
+            else if (ui.btn & (1u << B_SAVE)) {
+                ui.btn_used |= 1u << B_SAVE;
+                knob_reset(FILTER);
+            } else {
+                filter_turn(e);
+                ui.spring |= (uint8_t)(ui.btn >> B_FX & 1u);
             }
         } else if (i == EN_ALGO) {                    /* ALGORITHM: the part; a held step: its micro-timing */
             if (held_any_step() >= 0) {
@@ -3694,6 +3737,8 @@ static void leds(void)
             b |= 1u << i;
     if (seq.solo && blink)                            /* blinking: a solo is on */
         b |= 1u << B_SEL;
+    if (live.latched || filter_on())                  /* blinking: something stays on, FX + SEL lets go of it */
+        b = blink ? b | 1u << B_FX : b & ~(1u << B_FX);
     if (ui.view == V_STEPS ? ui.spage : ui.over || ui.view <= V_SPEC ? ui.pbank : ui.view == V_MUTES && ui.dsol)
         b |= 1u << B_OCTUP;
     if (ui.dirty && blink && ui.view == V_GLO)

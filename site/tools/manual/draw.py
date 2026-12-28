@@ -74,7 +74,7 @@ def panel(screen):
         s.append(rect(x - 1.5, y - 1.5, w + 3, 51, "#0e0f11", 10) + rect(x, y, w, 46, "#373b41", 9))
         s.append(lines(x + w / 2, y + 23, name, 13 if "|" in name else 16, "#e9e9ea") + lines(x + w / 2, y + 66, use, 15, AMB))
 
-    knob(105, 92, "MASTER", "volume"); knob(215, 92, "SELECT", "swing")
+    knob(105, 92, "MASTER", "volume"); knob(215, 92, "SELECT", "filter")
     knob(105, 212, "PRESETS", "pattern"); knob(215, 212, "ALGORITHM", "part")
     button(70, 292, "OCT-", "knobs, steps", 82); button(168, 292, "OCT+", "knobs, steps", 82)
     s.append(rect(300, 44, 250, 250, "#08090a", 26) + f'<image x="305" y="49" width="240" height="240" href="{screen}" />')

@@ -3,7 +3,8 @@
  * SCENES (SEL twice), LIVE's black keys.
  *
  *   PUNCH        every black and white key and OCT- / OCT+ is a punch-in effect (keys.c's PUNCH_B, PUNCH_W): held = on, a
- *                double tap or LATCH (SEL) keeps it on. KNOB 1 REPEAT's length, KNOB 2 and 3 the last effect's two values,
+ *                double tap or LATCH (SEL) keeps it on. SEL lets go of all of it at once, the filter too (live_let_go);
+ *                with nothing on it is LATCH. FX held + SELECT: the filter springs back to OFF as FX comes up. KNOB 1 REPEAT's length, KNOB 2 and 3 the last effect's two values,
  *                KNOB 4 the master filter; ALGORITHM which parts they hit: ALL, DRUMS, BASSES, or one
  *   LIVE         black 1-4 mute (a tap toggles, a hold is momentary), 5 FILL (held while held, a tap for the next bar, a
  *                double tap latches), 6-9 solo, 10 tap tempo, 11 QUANTISE: mutes wait for the bar's end
@@ -308,13 +309,33 @@ static void live_stop(uint32_t m)                  /* these effects off, latched
 {
     int fx;
     m &= live.on;
+    live.on &= ~m;                                    /* (all first: none hands its turn to another that goes too) */
     live.latched &= ~m;
     live.pend_latch &= ~m;
     for (fx = 0; fx < NPF; fx++)
-        if (m >> fx & 1u) {
-            live.on &= ~(1u << fx);
+        if (m >> fx & 1u)
             live_fx(fx, 0);
-        }
+}
+/* the master filter as an instrument: SELECT turns it, and one move takes it back to OFF */
+static int filter_on(void) { return pref_get(FILTER) != FILTER_OFF; }
+static void filter_home(void)
+{
+    if (!filter_on())
+        return;
+    cc_hand = 1;
+    pref_set(FILTER, FILTER_OFF);
+    cc_hand = 0;
+    motion_touch(FILTER);
+    show(FILTER, 5);
+}
+/* what SEL would let go of on PUNCH: what is latched; the filter, unless a finger holds an effect (SEL latches that) */
+static int live_loose(void) { return live.latched || (!live.on && filter_on()); }
+static void live_let_go(void)
+{
+    live_stop(live.latched | live.pend_latch);
+    engine_perf_now();                                /* (DROP and BUILD too: the hand says when) */
+    filter_home();
+    say("ALL LET GO", 0);
 }
 /* a key of the PUNCH screen. Held: on until let go; a double tap (the second press within 300 ms of the first), or any
  * press with LATCH on, keeps it on, and a press stops it. Returns the effect pressed, which its key's release lets go

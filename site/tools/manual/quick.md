@@ -58,6 +58,8 @@ Press [FX] for PUNCH-INS. Every key is an effect, and the screen shows a picture
 
 Hold [B6] for a tape stop. Then try the white keys: they're filters, echoes and distortion.
 
+Tap a key twice and its effect stays on. Press [SEL] to let go of all of them at once.
+
 !press b1,b6
 
 !step usong | q-song | SONG: three bars of pattern 1 and one of pattern 2 | tap PLAY; tap HOME; tap HOME; tap HOME; press HOME; keys w1; release HOME; keys w1,w1,w1; press HOME; keys w2; release HOME; turn K1 -3; tap PLAY
@@ -72,7 +74,7 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Thirteen moves to remember | moves | plain
+# Fifteen moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
@@ -86,6 +88,8 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Accent a step | [ENV] | press its white key, on STEPS |
 | Change one step | its white key, on STEPS | turn the knobs. [More](full.html#conditions) |
 | Play an effect from any screen | [FX] | press any key |
+| Let go of every effect at once | [FX] | press [SEL]. [More](full.html#let-go) |
+| Sweep the filter, and have it spring back | [FX] | turn [SELECT] |
 | Look at a screen and come back | its button | let go when you've seen it |
 | Choose one of four skins | [GLO] | press one of the first four black keys. [More](full.html#skins) |
 | Ask what a button does | the button, for a moment | read the card. [More](full.html#help) |
