@@ -18,6 +18,8 @@
 #include "../dsp/fxslot.h"                    /* FXS_* (the send slots) */
 #include "../dsp/fxins.h"                     /* FXI_* (the insert slots) */
 #include "../dsp/bass303.h"                    /* BASS303_* (the 303's pages) */
+#include "../seq/arp.h"
+#include "../seq/tb3po.h"
 #include "undo.c"
 
 /* ================================================================ model === */
@@ -27,12 +29,13 @@ static uint8_t WHITE_KEY[16], BLACK_KEY[11];
 
 /* The screens, in groups: each page button has its own (GROUP), and pressing it again goes to the next */
 enum { V_LIVE, V_SPEC, V_SONG, V_PUNCH, V_WIRES, V_REV, V_DLY, V_SLOTC, V_SLOTD, V_MUTES, V_SCENES, V_SOUND, V_MIX, V_STRIP,
-       V_MASTER, V_EDIT, V_GLO, V_LINE, V_STEPS, V_PERF, NVIEWS };
+       V_MASTER, V_EDIT, V_GLO, V_ARP, V_SCALE, V_LINE, V_STEPS, V_PERF, NVIEWS };
 static const char *const VIEW_N[NVIEWS] = {"LIVE", "SPECTRUM", "SONG", "PUNCH", "WIRES", "REVERB", "DELAY", "SLOT C", "SLOT D", "MUTES",
-                                           "SCENES", "SOUND", "MIXER", "CHANNEL", "MASTER", "EDIT", "SETUP", "LINE", "STEPS", "PERFORMANCE"};
+                                           "SCENES", "SOUND", "MIXER", "CHANNEL", "MASTER", "EDIT", "SETUP", "ARP", "SCALE", "LINE", "STEPS",
+                                           "PERFORMANCE"};
 static const struct { uint8_t v, n; } GROUP[NB] = {
     [B_FX] = {V_PUNCH, 6}, [B_SEL] = {V_MUTES, 2}, [B_ENV] = {V_SOUND, 1}, [B_LFO] = {V_MIX, 3}, [B_EDIT] = {V_EDIT, 1},
-    [B_GLO] = {V_GLO, 1}, [B_HOME] = {V_LIVE, 3}, [B_ARP] = {V_LINE, 1}, [B_SEQ] = {V_STEPS, 1}};
+    [B_GLO] = {V_GLO, 1}, [B_HOME] = {V_LIVE, 3}, [B_ARP] = {V_ARP, 3}, [B_SEQ] = {V_STEPS, 1}};
 static const uint8_t ORDER[NPARTS] = {PART_303A, PART_303B, PART_808, PART_909};   /* the rack, top to bottom; the keys, left to right */
 static const char *const PART_N[NPARTS] = {"909", "808", "303A", "303B"};
 static const char *const PART_T[NPARTS] = {"909", "808", "303 A", "303 B"};
@@ -63,7 +66,7 @@ typedef struct {
     uint8_t clip_pat;
     uint8_t spage;                     /* the 16 steps the white keys show: 0 = 1-16 .. 3 = 49-64 */
     uint8_t pbank;                     /* the 16 patterns the white keys choose: 0 = 1-16, 1 = 17-32 */
-    int8_t oct;
+    int8_t oct, aoct;                  /* the 303's keyboard; ARP's and SCALE's */
     uint8_t rec;
     uint8_t freeplay[NBASS];           /* FREE PLAY: the keys play the 303, nothing written (not saved) */
     uint8_t wpos[NPARTS];              /* step recording: the step each part writes next */
@@ -177,7 +180,8 @@ static struct {
 static pattern_t *pat_of(int part) { return &proj.pat[seq.ppat[part]]; }
 static pattern_t *cur_pat(void) { return pat_of(ui.part); }    /* the pattern the part on screen plays */
 static int steps_view(void) { return ui.view == V_STEPS || ui.view == V_SOUND; }   /* the keys are the part's steps */
-static int part_view(void) { return steps_view() || ui.view == V_EDIT || ui.view == V_LINE; }
+static int part_view(void) { return steps_view() || ui.view == V_EDIT || (ui.view >= V_ARP && ui.view <= V_LINE); }
+static int arp_view(void) { return ui.view == V_ARP || ui.view == V_SCALE; }   /* the keys are a keyboard, the arpeggiator's */
 static song_t *song(void) { return &proj.arr.song; }
 static int is_303(void) { return ui.part == PART_303A || ui.part == PART_303B; }
 static int is_drum(void) { return ui.part == PART_909 || ui.part == PART_808; }
@@ -185,6 +189,11 @@ static int is_drum(void) { return ui.part == PART_909 || ui.part == PART_808; }
 static int bidx(void) { return ui.part == PART_303B ? 1 : 0; }
 static int kbd_on(void) { return is_303() && (ui.rec || ui.freeplay[bidx()]); }   /* the keys a keyboard */
 static uint8_t kbd_held_note[NBASS];
+static const uint8_t *arp_vals(int b)         /* 303 b's arpeggiator in the pattern it plays (arp_get), 0: all defaults */
+{
+    const int k = motion_find(proj.arr.lane, seq.ppat[PART_303A + b], PART_303A + b, T_ARP, (PART_303A + b) << 4, 0);
+    return k < 0 ? 0 : proj.arr.lane[k].val;
+}
 static int held_note_of(const bpart_t *bp, int s);
 static void sp_step(int s, int accent);       /* a step put on / off, to a screen reader */
 
@@ -249,8 +258,9 @@ enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRAN
        R_TEMPO, R_ACCENT, R_CLKOUT, R_NOTEOUT, R_PALETTE, R_SKIN, R_KEYLED, R_KEYSOUND, R_AUTOSAVE, R_ACT, R_SBAR, R_SPAT,
        R_SLEN, R_STALLS, R_HDR, R_TAPE, R_MIDICH, R_OUTLOUD, R_OUTPH, R_STOPECHO, R_SREP, R_BATT, R_USBFULL, R_FREEPLAY, R_CORES, R_CCOUT,
        R_MIXCH, R_BT, R_VLEN, R_REC,   /* R_REC: how it records (a: RC_*) */
-       R_STEP, R_XF, R_LIVE, R_PART };   /* R_TAPE: the delay's one-knob TAPE (DIGI .. worn tape); R_STEP: the held step's own (a:
-                                              * ST_*); R_XF: the crossfader; R_LIVE: the punch-ins' (a: LV_*); R_PART: SONG's part */
+       R_STEP, R_XF, R_LIVE, R_PART, R_ARP };   /* R_TAPE: the delay's one-knob TAPE (DIGI .. worn tape); R_STEP: the held step's own (a:
+                                              * ST_*); R_XF: the crossfader; R_LIVE: the punch-ins' (a: LV_*); R_PART: SONG's part;
+                                              * R_ARP: 303 a's arpeggiator (c: A_*) */
 enum { ST_NOTE, ST_LEN, ST_SLIDE, ST_ACC, ST_VEL, ST_COND, ST_HITS, ST_MICRO, ST_RAMP, ST_RPITCH, NST };
 enum { LV_REPLEN, LV_AMT, LV_AMT2 };
 enum { RC_MODE, RC_QUANT, RC_KEYS, RC_COUNT, RC_KNOBS, RC_STEP, RC_LEN };   /* (the first five: kept, proj.set.rec) */
@@ -291,7 +301,7 @@ static const char *const THEME_N[] = {"GREEN", "RED", "BLUE", "AMBER", "WHITE"};
 enum { G_DENS, G_ACC, G_SLIDE, G_OCTS, G_ROOT, G_SCALE, G_BASE, G_MUT, NGEN };
 static const x0x_param_t GEN_P[NGEN] = {
     {"DENS", 100, 70, 0}, {"ACCENT", 100, 40, 0}, {"SLIDE", 100, 25, 0}, {"OCTS", 2, 1, 0},
-    {"ROOT", 11, 9, ROOT_N}, {"SCALE", TB3PO_NSCALES - 1, 0, TB3PO_SCALE_NAMES}, {"OCTAVE", 4, 1, 0},
+    {"ROOT", 11, 9, ROOT_N}, {"SCALE", NSCALES - 1, 0, SCALE_NAMES}, {"OCTAVE", 4, 1, 0},
     {"MUTATE", 16, 0, 0},
 };
 enum { SQ_SWING, SQ_DLEN, SQ_DRATE, SQ_BLEN, SQ_BRATE, SQ_BDIR, SQ_BTRANS, SQ_TEMPO, SQ_ACCENT, SQ_CLK, SQ_NOTES,
@@ -434,6 +444,7 @@ static const x0x_param_t *pref_desc(pref_t r)
     switch (r.kind) {
     case R_ENG: return engine_param(r.a, r.b, r.c);
     case R_GEN: return &GEN_P[r.c % NGEN];
+    case R_ARP: return &ARP_P[r.c % NARP];
     case R_SWING: return &SEQ_P[SQ_SWING];
     case R_DLEN: return &SEQ_P[SQ_DLEN];
     case R_DRATE: return &SEQ_P[SQ_DRATE];
@@ -514,6 +525,27 @@ static void drum_len_set(int kit, int v, int len)
         motion_clear(L, k);
 }
 
+/* a 303's arpeggiator: value i set (its default: MOT_NONE; all of them: no lane at all) */
+static void arp_set(int b, int i, int v)
+{
+    lane_t *L = proj.arr.lane;
+    const int p = PART_303A + b;
+    int k = motion_find(L, seq.ppat[p], p, T_ARP, p << 4, 0), j;
+    if (k < 0 && v == ARP_P[i].def)
+        return;
+    if (k < 0 && (k = motion_alloc(L, seq.ppat[p], p, T_ARP, p << 4, 0)) < 0) {
+        warn("MOTION FULL", 0);
+        return;
+    }
+    L[k].val[i] = (uint8_t)(v == ARP_P[i].def ? (int)MOT_NONE : v);
+    for (j = 0; j < NARP && L[k].val[j] == MOT_NONE; j++)
+        ;
+    if (j == NARP)
+        motion_clear(L, k);
+    if (i == A_ON && v == ARP_OFF)                    /* what plays, ends */
+        engine_arp(b, EA_CLEAR, 0, 0);
+}
+
 static int pref_get(pref_t r)
 {
     switch (r.kind) {
@@ -526,6 +558,7 @@ static int pref_get(pref_t r)
     case R_BRATE: return pat_of(NKIT + r.a)->bass[r.a].rate;
     case R_BDIR: return pat_of(NKIT + r.a)->bass[r.a].dir;
     case R_BTRANS: return pat_of(NKIT + r.a)->bass[r.a].transpose;
+    case R_ARP: return arp_get(arp_vals(r.a), r.c);
     case R_GEN: {
         const tb3po_cfg_t *g = &pat_of(NKIT + r.a)->bass[r.a].gen;
         switch (r.c) {
@@ -649,6 +682,7 @@ static void pref_set(pref_t r, int v)
     case R_BRATE: pat_of(NKIT + r.a)->bass[r.a].rate = (uint8_t)v; break;
     case R_BDIR: pat_of(NKIT + r.a)->bass[r.a].dir = (uint8_t)v; break;
     case R_BTRANS: pat_of(NKIT + r.a)->bass[r.a].transpose = (uint8_t)v; break;
+    case R_ARP: arp_set(r.a, r.c, v); break;
     case R_GEN: {
         tb3po_cfg_t *g = &pat_of(NKIT + r.a)->bass[r.a].gen;
         switch (r.c) {
@@ -704,7 +738,7 @@ static void pref_set(pref_t r, int v)
     case R_FREEPLAY:
         ui.freeplay[r.a] = (uint8_t)v;
         if (!v && kbd_held_note[r.a]) {                /* a key still down: let it go */
-            engine_bass_off(r.a);
+            engine_key_off(r.a, kbd_held_note[r.a]);
             kbd_held_note[r.a] = 0;
         }
         break;
@@ -967,6 +1001,15 @@ static void pref_value_of(pref_t r, int v, char *num, char *unit)
             put_s(unit, "%");
         }
         return;
+    case R_ARP:
+        if (r.c == A_GATE || r.c == A_CHANCE)
+            put_s(unit, "%");
+        else if (r.c == A_HITS && !v) {
+            put_s(num, "ALL");
+            return;
+        }
+        put_i(num, r.c == A_GATE || r.c == A_CHANCE ? (v + 1) * 5 : v + (r.c == A_OCTS || r.c == A_STEPS));
+        return;
     case R_TEMPO: put_i(num, v + 20); put_s(unit, "bpm"); return;
     case R_REC:
     case R_SBAR: put_i(num, v + 1); return;
@@ -1104,7 +1147,7 @@ static uint8_t *page_of(int view)
 {
     if (view == ui.view && held_on())
         return &ui.hpage[is_303()][view == V_SOUND];
-    return &ui.page[view][view == V_SOUND || view == V_STRIP || view == V_LINE || view == V_EDIT ? ui.part : 0];
+    return &ui.page[view][view == V_SOUND || view == V_STRIP || (view >= V_ARP && view <= V_LINE) || view == V_EDIT ? ui.part : 0];
 }
 
 static void build_held(void)
@@ -1182,6 +1225,13 @@ static void build_pages(void)
             add_page("", PR(R_BLEN, b, 0, 0), PR(R_BRATE, b, 0, 0), PR(R_BDIR, b, 0, 0), PR(R_BTRANS, b, 0, 0));
             add_page("", PR(R_FREEPLAY, b, 0, 0), PR(R_SWING, 0, 0, 0), NONE, NONE);
         }
+        break;
+    case V_ARP:
+        for (k = 0; k < A_SCALE; k += 4)
+            add_page("", PR(R_ARP, b, 0, k), PR(R_ARP, b, 0, k + 1), PR(R_ARP, b, 0, k + 2), PR(R_ARP, b, 0, k + 3));
+        /* fall through */
+    case V_SCALE:
+        add_page("", PR(R_ARP, b, 0, A_SCALE), PR(R_ARP, b, 0, A_ROOT), PR(R_ARP, b, 0, A_CHORD), PR(R_ARP, b, 0, A_TURN));
         break;
     case V_LINE:
         add_page("", PR(R_GEN, b, 0, G_DENS), PR(R_GEN, b, 0, G_ACC), PR(R_GEN, b, 0, G_SLIDE), PR(R_GEN, b, 0, G_OCTS));
@@ -1351,7 +1401,7 @@ static void clear_lanes(int pat, int part)
 }
 
 /* part `part` of pattern src onto pattern dst as part `to` (the same kind of machine), its lanes too when it is the
- * same part (else only its drums' accents); 0 = done, -1 = lanes did not fit */
+ * same part (else only its drums' accents, its arpeggiator); 0 = done, -1 = lanes did not fit */
 static int copy_part(int dst, int src, int part, int to)
 {
     pattern_t *d = &proj.pat[dst];
@@ -1367,7 +1417,7 @@ static int copy_part(int dst, int src, int part, int to)
     for (k = 0; k < NLANE; k++) {                     /* a copy lands on pattern dst: never copied again */
         const lane_t *l = &proj.arr.lane[k];
         int n, i;
-        if (!l->used || l->pat != src || l->part != part || (part != to && l->t != T_DACC))
+        if (!l->used || l->pat != src || l->part != part || (part != to && l->t != T_DACC && l->t != T_ARP))
             continue;
         if ((n = motion_alloc(proj.arr.lane, dst, to, l->t, part == to ? l->v : to << 4 | (l->v & 15), l->i)) < 0) {
             rc = -1;
@@ -2662,8 +2712,9 @@ static void note_in_drain(void)
             while (n > 108)
                 n -= 12;
             if (NI_PLAYING(e) && seq.playing)
-                bass_live(b, NI_PAT(e), s, engine_note_phase(), n, acc, NI_LEGATO(e), held + 1);
-            else if (!seq.playing && !count_in.on && ui.part == part)
+                bass_live(b, NI_PAT(e), s, e & NI_ARP ? 0 : engine_note_phase(), n, acc, NI_LEGATO(e), held + 1);   /* (an arpeggio's are on
+                                                                                                                 * the step) */
+            else if (!(e & NI_ARP) && !seq.playing && !count_in.on && ui.part == part)
                 bass_rec_step(b, n, acc, NI_LEGATO(e));
         }
     }
@@ -2694,7 +2745,7 @@ static void hold_len_end(int b)
 static int bass_kbd_down(int key)                     /* the note: its key's release ends it */
 {
     int b = bidx(), n = kbd_note(key), legato = kbd_held_note[b] != 0, acc = (ui.btn & (1u << B_ENV)) != 0;
-    engine_bass_on(b, n, acc, legato);
+    engine_key_on(b, n, acc, legato);
     kbd_held_note[b] = (uint8_t)n;
     if (step_rec()) {
         const int w = cursor();
@@ -2709,15 +2760,17 @@ static int bass_kbd_down(int key)                     /* the note: its key's rel
             hold_len.t = plat_ms();
         } else
             bass_rec_step(b, n, acc, legato);
-    } else if (live_rec())
+    } else if (live_rec() && !engine_arp_keys(b))   /* (else what the arpeggiator plays is written: note_in_drain) */
         bass_now(b, n, acc, legato);
     return n;
 }
 static void bass_kbd_up(int b, int n)
 {
-    if (kbd_held_note[b] != n)
+    if (kbd_held_note[b] != n) {
+        engine_arp(b, EA_UP, n, 0);                   /* (its arpeggiator has every key that is down) */
         return;
-    engine_bass_off(b);
+    }
+    engine_key_off(b, n);
     kbd_held_note[b] = 0;
     hold_len_end(b);
     if (!kbd_rec[b].midi)
@@ -2997,7 +3050,7 @@ static const uint8_t PUNCH_W[16] = {PF_LPF, PF_HPF, PF_BAND, PF_ACID, PF_KILLLO,
 
 /* What each key's press did, for its release: that ends it whatever screen, part, bank or question shows by
  * then (a note, an effect or a mute whose release went to another screen stayed on for good) */
-enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE, KC_SDRUM, KC_ERASE, KC_ROLL };
+enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE, KC_SDRUM, KC_ERASE, KC_ROLL, KC_ARP, KC_SCALE };
 static uint8_t key_ctx[NKEYS] X0X_POOL, key_arg[NKEYS] X0X_POOL, key_pat[NKEYS] X0X_POOL;   /* key_pat: part, pattern */
 
 static int black_held(int n)                          /* the lowest of black keys 1..n that is down, -1 none */
@@ -3030,6 +3083,53 @@ static void dmute_tick(void)                          /* its key down for a whil
     say("SOLO ", engine_voice_name(ui.dm_kit ? T_808 : T_909, v));
 }
 
+/* ARP and SCALE: all the keys are one keyboard. On ARP it plays the arpeggiator, whatever ARP says; on SCALE a key
+ * puts its note into the scale, or takes it out (the root stays). A scale that is ours is copied to the first of the
+ * user's own that is empty: the copy is changed */
+static int arp_note(int k) { return 41 + k + 12 * ui.aoct; }
+static int arp_held(void)                             /* a key is down on ARP */
+{
+    int k;
+    for (k = 0; k < NKEYS; k++)
+        if (key_ctx[k] == KC_ARP)
+            return 1;
+    return 0;
+}
+static void arp_hold_key(void)                        /* SEL */
+{
+    const int b = bidx(), on = !arp[b].hold;
+    engine_arp(b, EA_HOLD, on, 0);
+    say(on ? "HOLD ON" : "HOLD OFF", 0);
+}
+static int scale_key(int b, int n)                    /* 1: the scale has changed */
+{
+    const int id = arp_get(arp_vals(b), A_SCALE), bit = (n + 12 - arp_get(arp_vals(b), A_ROOT)) % 12;
+    int u = id - NSCALES_MADE, m = scale_mask(id);
+    char t[20], *q;
+    if (!bit) {
+        say("THE ROOT STAYS", 0);
+        return 0;
+    }
+    if (u < 0) {
+        for (u = 0; u < NUSER && scale_user(u); u++)
+            ;
+        if (u == NUSER) {
+            warn("YOUR 8 ARE FULL: ", "PICK A USER SCALE");
+            return 0;
+        }
+        arp_set(b, A_SCALE, NSCALES_MADE + u);
+        if (arp_get(arp_vals(b), A_SCALE) != NSCALES_MADE + u)
+            return 0;                                 /* (no lane left: said) */
+    }
+    m ^= 1 << bit;
+    scale_user_set(u, m);
+    mark_dirty();
+    q = put_s(put_s(t, SCALE_NAMES[NSCALES_MADE + u]), m >> bit & 1 ? " + " : " - ");
+    put_s(q, NOTE_N[n % 12]);
+    say(t, 0);
+    return 1;
+}
+
 static void key_up(int k)
 {
     int c = key_ctx[k], a = key_arg[k], part = key_pat[k] >> 5, same;
@@ -3055,6 +3155,8 @@ static void key_up(int k)
             cursor_to(cursor() + ui.rlen + 1);
         break;
     }
+    case KC_ARP: engine_arp(a >> 5, EA_UP, arp_note(a & 31), 0); break;
+    case KC_SCALE: engine_bass_off(a); break;
     case KC_DMUTE:
         if (ui.dm_key == a)
             dmute_end();
@@ -3375,6 +3477,20 @@ static int key_down(int k, int *arg)
         *arg = bl;
         return KC_DMUTE;
     }
+    if (arp_view()) {
+        i = bidx();
+        if (ui.view == V_ARP) {
+            engine_arp(i, EA_DOWN, arp_note(k), (ui.btn >> B_ENV & 1u) != 0);
+            *arg = i << 5 | k;
+            return KC_ARP;
+        }
+        scale_key(bidx(), arp_note(k));
+        if (arp[i].n || !key_sounds())                /* (what plays has the new scale at once) */
+            return KC_NONE;
+        engine_bass_on(i, arp_note(k), 0, 0);
+        *arg = i;
+        return KC_SCALE;
+    }
     if (kbd_on() && (steps_view() || ((ui.btn & (1u << B_LFO)) && (ui.prev_view == V_STEPS || ui.prev_view == V_SOUND)))) {
         *arg = bass_kbd_down(k);                      /* REC: the keys play and write notes; FREE PLAY: play. (ENV held: */
         return KC_KBD;                                /* accented; LFO: sliding) */
@@ -3465,6 +3581,14 @@ static void oct_down(int up)
         ui.oct = (int8_t)(ui.oct + d);
         ui.oct = ui.oct < -2 ? -2 : ui.oct > 3 ? 3 : ui.oct;
         put_i(put_s(t, "OCTAVE "), ui.oct);
+        say(t, 0);
+    } else if (arp_view() && (arp_held() || (ui.btn & (1u << B_ENV)))) {   /* a key down: all that plays an octave on */
+        const int o = ui.aoct + d;
+        if (o >= -2 && o <= 3) {
+            ui.aoct = (int8_t)o;
+            engine_arp(bidx(), EA_OCT, 64 + 12 * d, 0);
+        }
+        put_i(put_s(t, "OCTAVE "), ui.aoct);
         say(t, 0);
     } else if (held_any_step() >= 0 && !is_drum()) {  /* a held 303 step: its note an octave up or down (SEL: its next knobs) */
         held_note_by(12 * d);
@@ -3567,6 +3691,11 @@ static void btn_down(int b)
         if (ui.latch)
             live.latched |= live.on;
         say(ui.latch ? "PUNCH-INS STAY ON" : "PUNCH-INS: HOLD", 0);
+        return;
+    }
+    if (b == B_SEL && arp_view()) {                   /* HOLD: the notes stay as the keys come up; off lets go */
+        ui.btn_used |= m;
+        arp_hold_key();
         return;
     }
     if (b == B_SEL && held_any_step() >= 0) {         /* a step held: its next four knobs */
@@ -3842,6 +3971,7 @@ static void input(void)
     int e;
     rp_held(&btn, &keys);
     cc_in_drain();                                     /* MIDI in's CCs: as their knobs (midicc.c) */
+    engine_arp_bypass(ui.rec && !seq.playing);
     note_in_drain();                                   /* MIDI in's notes: recorded (REC) */
     rec_tick();                                        /* the count-in; what waits for its step; erasing */
     kbd_rec_tick();                                    /* live recording: a held 303 note's ties */
@@ -4002,6 +4132,16 @@ static void leds(void)
                 B(i, !track_silent(ui.lastdrum, (int)i));
             for (i = 0; i < 16; i++)
                 W(i, i & 2 ? part_soloed(ORDER[i >> 2]) : !part_muted(ORDER[i >> 2]));
+        } else if (arp_view()) {                      /* the scale: its notes dim, its root (SCALE: all of them) bright; */
+            const uint8_t *s = arp_vals(bidx());      /* ARP: what it plays now */
+            const int m = scale_mask(arp_get(s, A_SCALE)), on = arp[bidx()].sounding - 1;
+            for (i = 0; i < NKEYS; i++) {
+                const int n = arp_note((int)i), g = (n + 12 - arp_get(s, A_ROOT)) % 12;
+                if (n == on || (m >> g & 1 && (ui.view == V_SCALE ? g || blink : !g && on < 0)))
+                    k |= 1u << i;
+                else if (m >> g & 1)
+                    d |= 1u << i;
+            }
         } else if (kbd_on() && steps_view()) {        /* the keyboard: its Cs dim, to find your place */
             for (i = 0; i < NKEYS; i++)
                 if (i % 12u == 7u)                    /* F3 = 0: C4 = 7, C5 = 19 */
@@ -4137,7 +4277,7 @@ static void sp_screen(void)
         sp_int(held_any_step() + 1);
     } else {
         if (part_view() || ui.view == V_STRIP || ui.view == V_WIRES) {
-            sp_cat(PART_N[ui.view == V_LINE ? PART_303A + bidx() : ui.part]);
+            sp_cat(PART_N[ui.view >= V_ARP && ui.view <= V_LINE ? PART_303A + bidx() : ui.part]);
             sp_cat(" ");
         }
         sp_cat(VIEW_N[ui.view]);
@@ -4388,7 +4528,7 @@ static void speak(void)
 static void sp_print(const char *kind, const char *t) { printf("%s\t%s\n", kind, t); }
 static void speak_dump(void)
 {
-    static const uint8_t views[] = {V_STEPS, V_SOUND, V_EDIT, V_STRIP, V_WIRES, V_LINE, V_LIVE, V_SPEC, V_SONG, V_PUNCH, V_REV, V_DLY,
+    static const uint8_t views[] = {V_STEPS, V_SOUND, V_EDIT, V_STRIP, V_WIRES, V_LINE, V_ARP, V_SCALE, V_LIVE, V_SPEC, V_SONG, V_PUNCH, V_REV, V_DLY,
                                     V_SLOTC, V_SLOTD, V_MUTES, V_SCENES, V_MIX, V_MASTER, V_PERF};
     ui_t keep = ui;
     int v, p, q, i, b, x, held;
@@ -4399,7 +4539,7 @@ static void speak_dump(void)
                 ui.part = (uint8_t)p;
                 ui.overlay = O_NONE;
                 ui.over = ui.help = 0;
-                if ((ui.view == V_LINE && !is_303()) || (v > 5 && p))
+                if ((ui.view >= V_ARP && ui.view <= V_LINE && !is_303()) || (v > 7 && p))
                     continue;
                 ui.hold_step = ui.held_step = (int8_t)(held ? 4 : -1);
                 ui.stepshow = (uint8_t)held;
@@ -4479,6 +4619,7 @@ void ui_init(void)
     skin_load();
     if (project_skin_apart())
         mark_dirty();
+    ui.aoct = -1;                                     /* (its keys: F2 on) */
     live_init();
     ui.view = ui.prev_view = V_LIVE;
     ui.part = PART_909;

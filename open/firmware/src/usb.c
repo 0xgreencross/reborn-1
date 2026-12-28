@@ -174,7 +174,7 @@ static volatile uint32_t so_w, so_r;
 /* ReBorn-1: the rack protocol's requests (F0 7D 46 4C cmd args F7, cmd 40-RKQ_LAST) are short and may come back to
  * back, several in one USB packet: they queue here (cmd and args), so none is lost while the main loop is busy */
 #define RKQ 16u
-#define RKQ_LAST 71u                              /* the last command there is (rackproto.c RK_ACC_GET) */
+#define RKQ_LAST 75u                              /* the last command there is (rackproto.c RK_SCALE_SET) */
 #define RKQ_LEN 11u                               /* usb.sysex less F0, 7D 46 4C and F7 */
 static uint8_t rk_q[RKQ][RKQ_LEN + 1u] __attribute__((section(".noinit")));   /* [0]: how many bytes follow */
 static volatile uint32_t rkq_w, rkq_r;

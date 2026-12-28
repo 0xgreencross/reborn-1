@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* ReBorn-1's rack protocol (web/rack/PROTOCOL.md): what the external display asks and what the
- * device tells it, over the editor protocol's framing F0 7D 46 4C cmd args.. F7, commands 40..70.
+ * device tells it, over the editor protocol's framing F0 7D 46 4C cmd args.. F7, commands 40..75.
  * Included after ui.c (it sets parameters as a knob does: pref_set). The build defines
  *   rk_wire_reply(p, n)  a reply: sent whole (the device: ota_wire_send)
  *   rk_wire_push(p, n)   a push: < 0 when there is no room or nobody reads (kept for later) */
 enum { RK_HELLO = 40, RK_PARAM_DESC, RK_PARAM_GET, RK_PARAM_SET, RK_PATTERN_GET = 47, RK_STEP_SET, RK_TRANSPORT = 49, RK_SUBSCRIBE = 51, RK_PATTERN_SEL,
        RK_MUTE, RK_SOLO = 55, RK_CHANGE = 56, RK_STATE, RK_METERS, RK_PLAYHEAD, RK_PATTERN_CHANGED, RK_STATS,
-       RK_PANEL, RK_CRASH, RK_LEN_SET, RK_VEL_GET, RK_VEL_SET, RK_PERFORM = 54, RK_PERF = 67, RK_SONG_GET, RK_SONG_SET, RK_SONG_CHANGED, RK_ACC_GET };
+       RK_PANEL, RK_CRASH, RK_LEN_SET, RK_VEL_GET, RK_VEL_SET, RK_PERFORM = 54, RK_PERF = 67, RK_SONG_GET, RK_SONG_SET, RK_SONG_CHANGED, RK_ACC_GET,
+       RK_ARP_GET, RK_ARP_SET, RK_ARP_DESC, RK_SCALE_SET };
 #ifdef RKQ_LAST
-_Static_assert(RK_ACC_GET == RKQ_LAST, "usb.c and ble_fm1.c let through what there is");
+_Static_assert(RK_SCALE_SET == RKQ_LAST, "usb.c and ble_fm1.c let through what there is");
 #endif
 #define RK_PROTO 1
 #define RK_PARTS SONG_PARTS                        /* the parts' places in STATE, METERS, PLAYHEAD and the song's bars, as protocol 1
@@ -142,13 +143,15 @@ static uint32_t rk_part_hash(int p)
         h = (h ^ b[i]) * 16777619u;
     for (i = 0; p < NKIT && i < NDRUM; i++)        /* the drums' own lengths */
         h = (h ^ (uint32_t)engine_drum_len(p, (int)i)) * 16777619u;
-    for (i = 0; i < NLANE; i++) {                  /* the steps' velocities, the drums' own accents */
+    for (i = 0; i < NLANE; i++) {                  /* the steps' velocities, the drums' own accents, the arpeggio */
         const lane_t *l = &proj.arr.lane[i];
         uint32_t s;
-        if (l->used && (l->t == T_VEL || l->t == T_DACC) && l->part == p && l->pat == seq.ppat[p])
+        if (l->used && (l->t == T_VEL || l->t == T_DACC || l->t == T_ARP) && l->part == p && l->pat == seq.ppat[p])
             for (h = (h ^ l->t ^ l->v) * 16777619u, s = 0; s < NSTEPS; s++)
                 h = (h ^ l->val[s]) * 16777619u;
     }
+    for (i = 0; p >= NKIT && i < NUSER; i++)       /* the scales the user made: any 303 may play one */
+        h = (h ^ (uint32_t)scale_user((int)i)) * 16777619u;
     return h;
 }
 static int rk_step_of(int p)                       /* a part's step now, 127 when stopped */
@@ -337,7 +340,7 @@ static void rk_handle(const uint8_t *a, uint32_t na)
     if (na && a[na - 1u] == 0xF7)                  /* (whether or not the framing left the end byte on) */
         na--;
     if (cmd != RK_SUBSCRIBE && cmd != RK_PARAM_DESC && cmd != RK_PARAM_GET && cmd != RK_PATTERN_GET && cmd != RK_VEL_GET &&
-        cmd != RK_SONG_GET && cmd != RK_STATS && cmd != RK_CRASH && cmd != RK_HELLO)
+        cmd != RK_SONG_GET && cmd != RK_STATS && cmd != RK_CRASH && cmd != RK_HELLO && cmd != RK_ACC_GET && cmd != RK_ARP_GET && cmd != RK_ARP_DESC)
         ui.act_t = plat_ms();                      /* being played: UNDO takes the whole gesture as one step */
     rk_begin(cmd);
     switch (cmd) {
@@ -505,6 +508,43 @@ static void rk_handle(const uint8_t *a, uint32_t na)
             rk_bits7(m);
         }
         break;
+    case RK_ARP_GET: {                             /* 303 (part 2, 3), pattern: its arpeggiator's 16 values, its scale's notes
+                                                    * from the root up (2 x 7 bits) */
+        const uint8_t *set;
+        int k;
+        if (na < 2u || a[0] < NKIT || a[0] >= NPARTS || a[1] >= NPAT)
+            return;
+        k = motion_find(proj.arr.lane, a[1], a[0], T_ARP, a[0] << 4, 0);
+        set = k < 0 ? 0 : proj.arr.lane[k].val;
+        rk_b(a[0]);
+        rk_b(a[1]);
+        for (i = 0; i < NARP; i++)
+            rk_b((uint32_t)arp_get(set, (int)i));
+        k = scale_mask(arp_get(set, A_SCALE));
+        rk_b((uint32_t)k);
+        rk_b((uint32_t)k >> 7);
+        break;
+    }
+    case RK_ARP_SET:                               /* 303, which value, value. In the pattern it plays */
+        if (na >= 3u && a[0] >= NKIT && a[0] < NPARTS && a[1] < NARP && a[2] <= ARP_P[a[1]].max)
+            pref_set(PR(R_ARP, a[0] - NKIT, 0, a[1]), a[2]);
+        return;
+    case RK_ARP_DESC:                              /* which value, from: max, default, name, then the names of its values from
+                                                    * `from` on, as many as fit (none: numbers, or no more) */
+        if (na < 2u || a[0] >= NARP)
+            return;
+        rk_b(a[0]);
+        rk_b(a[1]);
+        rk_b(ARP_P[a[0]].max);
+        rk_b(ARP_P[a[0]].def);
+        rk_str(ARP_P[a[0]].name, 12);
+        for (i = a[1]; ARP_P[a[0]].names && i <= ARP_P[a[0]].max && rk_n + 14u < sizeof rk_out; i++)
+            rk_str(ARP_P[a[0]].names[i], 12);
+        break;
+    case RK_SCALE_SET:                             /* 303, note 0-11 (C-B): in or out of its scale, as a key on SCALE */
+        if (na >= 2u && a[0] >= NKIT && a[0] < NPARTS && a[1] < 12u)
+            scale_key(a[0] - NKIT, a[1]);
+        return;
     case RK_VEL_SET:                               /* part, voice, step, velocity 1-127 (0: the plain one). In the pattern
                                                     * the part plays */
         if (na < 4u || a[0] >= NPARTS || a[1] >= (a[0] < NKIT ? NDRUM : 1) || a[2] >= NSTEPS)

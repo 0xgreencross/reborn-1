@@ -56,7 +56,7 @@ int main(void)
                             continue;
                         ui.view = (uint8_t)v;
                         ui.part = (uint8_t)p;
-                        if (v == V_LINE && !is_303())
+                        if (v >= V_ARP && v <= V_LINE && !is_303())
                             continue;
                         if (p < NKIT)
                             ui.sel[p] = (uint8_t)d;

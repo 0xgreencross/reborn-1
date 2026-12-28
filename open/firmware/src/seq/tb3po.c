@@ -2,17 +2,55 @@
 /* TB-3PO generator; see tb3po.h. Integer and float maths only, no libm. */
 #include "tb3po.h"
 
-typedef struct { int8_t deg[7]; uint8_t len; } scale_t;
-
-static const scale_t SCALES[TB3PO_NSCALES] = {     /* schwung-tb3po's SCALES, same order */
-    {{0, 2, 3, 5, 7, 8, 10}, 7},                     /* Minor */
-    {{0, 1, 3, 5, 7, 8, 10}, 7},                     /* Phrygian */
-    {{0, 2, 3, 5, 7, 8, 11}, 7},                     /* HarmMinor */
-    {{0, 3, 5, 7, 10, 0, 0}, 5},                     /* MinPent */
-    {{0, 2, 3, 5, 7, 9, 10}, 7},                     /* Dorian */
-    {{0, 2, 4, 5, 7, 9, 11}, 7},                     /* Major */
+static const uint16_t SCALES[NSCALES_MADE] = {
+    0x5AD, 0x5AB, 0x9AD, 0x4A9, 0x6AD, 0xAB5, 0xFFF, 0xAD5, 0x6B5, 0x56B, 0xAAD, 0x9B5,
+    0x295, 0x4E9, 0x29D, 0x555, 0xB6D, 0x6DB, 0x999, 0x55B, 0x6D5, 0xB55, 0x5B3, 0x57B,
+    0x9B3, 0x9CD, 0x6D9, 0x6CD, 0x973, 0x575, 0x673, 0x9AB, 0xAAB, 0xD53, 0xEB5, 0xBB5,
+    0x18D, 0x28D, 0x4A3, 0x463, 0x8B1, 0x8D1, 0x4A5, 0x18B, 0x655, 0x4D3, 0x9CB,
 };
-const char *const TB3PO_SCALE_NAMES[TB3PO_NSCALES] = {"MIN", "PHRY", "HARM", "MPEN", "DOR", "MAJ"};
+const char *const SCALE_NAMES[NSCALES] = {
+    "MINOR", "PHRYGIAN", "HARM MINOR", "MINOR PENTA", "DORIAN", "MAJOR", "CHROMATIC", "LYDIAN", "MIXOLYDIAN",
+    "LOCRIAN", "MELOD MINOR", "HARM MAJOR", "MAJOR PENTA", "BLUES", "MAJOR BLUES", "WHOLE TONE", "DIM WHOLE",
+    "DIM HALF", "AUGMENTED", "ALTERED", "LYDIAN DOM", "LYDIAN AUG", "SPANISH", "SPANISH 8", "BYZANTINE",
+    "HUNG MINOR", "HUNG MAJOR", "UKRAINIAN", "PERSIAN", "ARABIAN", "ORIENTAL", "NEAPOL MIN", "NEAPOL MAJ",
+    "ENIGMATIC", "BEBOP DOM", "BEBOP MAJOR", "HIRAJOSHI", "KUMOI", "IN SEN", "IWATO", "RYUKYU", "CHINESE",
+    "EGYPTIAN", "PELOG", "PROMETHEUS", "TRITONE", "TODI", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5",
+    "USER 6", "USER 7", "USER 8",
+};
+static pattern_t *user_in;
+void scale_bind(pattern_t *patterns) { user_in = patterns; }
+int scale_user(int k)
+{
+    return user_in && (unsigned)k < NUSER ? (user_in[k].rsv[0] | user_in[k].rsv[1] << 8) & 0xFFF : 0;
+}
+void scale_user_set(int k, int mask)
+{
+    if (user_in && (unsigned)k < NUSER) {
+        user_in[k].rsv[0] = (uint8_t)mask;
+        user_in[k].rsv[1] = (uint8_t)(mask >> 8 & 15);
+    }
+}
+int scale_mask(int id)
+{
+    int m = (unsigned)id < NSCALES_MADE ? SCALES[id] : scale_user(id - NSCALES_MADE);
+    return m ? m | 1 : SCALES[0];
+}
+int scale_len(int m)
+{
+    int n = 0;
+    for (; m; m &= m - 1)
+        n++;
+    return n;
+}
+int scale_deg(int m, int d)
+{
+    const int n = scale_len(m);
+    int oct = n ? d / n * 12 : 0, i = 0;
+    for (d -= oct / 12 * n; i < 12; i++)
+        if ((m >> i & 1) && !d--)
+            break;
+    return oct + i;
+}
 
 static uint32_t rng_u32(uint32_t *r)                 /* xorshift32, as schwung-tb3po */
 {
@@ -48,14 +86,13 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 
 static uint8_t note_of(const tb3po_cfg_t *g, int degree, int oct)
 {
-    const scale_t *sc = &SCALES[g->scale < TB3PO_NSCALES ? g->scale : 0];
-    return (uint8_t)clampi(12 * (g->base_oct + 1) + g->root + sc->deg[degree] + 12 * oct, 0, 127);
+    return (uint8_t)clampi(12 * (g->base_oct + 1) + g->root + scale_deg(scale_mask(g->scale), degree) + 12 * oct, 0, 127);
 }
 
-static int roll_degree(uint32_t *r, const scale_t *sc)
+static int roll_degree(uint32_t *r, int n)          /* one of the scale's n notes */
 {
-    int d = (int)(rng_f(r) * (float)sc->len);
-    return d >= sc->len ? sc->len - 1 : d;
+    int d = (int)(rng_f(r) * (float)n);
+    return d >= n ? n - 1 : d;
 }
 
 static int roll_oct(uint32_t *r, int range)
@@ -78,7 +115,7 @@ static uint8_t roll_kind(uint32_t *r, const tb3po_cfg_t *g)
 void tb3po_generate(bpart_t *b)
 {
     tb3po_cfg_t *g = &b->gen;
-    const scale_t *sc = &SCALES[g->scale < TB3PO_NSCALES ? g->scale : 0];
+    const int sc = scale_len(scale_mask(g->scale));
     int range = clampi(g->oct_range, 1, 3), len = clampi(b->len, 1, NSTEPS), i, any = 0;
     uint32_t r = g->seed ? g->seed : 1;
     for (i = 0; i < NSTEPS; i++) {
@@ -113,7 +150,7 @@ void tb3po_generate(bpart_t *b)
 void tb3po_mutate(bpart_t *b, uint32_t *rng)
 {
     tb3po_cfg_t *g = &b->gen;
-    const scale_t *sc = &SCALES[g->scale < TB3PO_NSCALES ? g->scale : 0];
+    const int sc = scale_len(scale_mask(g->scale));
     int range = clampi(g->oct_range, 1, 3), len = clampi(b->len, 1, NSTEPS), i;
     uint32_t r = *rng ? *rng : (g->seed ? g->seed : 1);
     for (i = 0; i < len; i++) {

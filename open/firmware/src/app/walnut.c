@@ -58,7 +58,44 @@ static struct {
     uint8_t dstep[NKIT], beat, blink, show, msg;
     int8_t note[NBASS];                                               /* the 303s: the note sounding, -1 none */
     int8_t held;                                                      /* the held step on the screen, -1 none */
+    int8_t anote;                                                     /* ARP, SCALE: the arpeggio's note, -1 none; where it */
+    uint8_t anow;                                                     /* is in the sixteen shown */
+    uint16_t amask;                                                   /* the scale, by note names (bit 0: C) */
+    uint8_t aroot;
 } ws X0X_POOL;
+static bpart_t w_arp X0X_POOL;                                        /* ARP: sixteen of its slots, as a 303's line */
+/* what the arpeggio plays: from the first slot on, or the sixteen it is in. The notes are its own but where chance
+ * chooses them: then they are an example */
+static void w_arpsnap(void)
+{
+    const int b = bidx(), on = arp[b].n != 0;
+    const uint8_t *set = arp_vals(b), root = (uint8_t)arp_get(set, A_ROOT), key = (uint8_t)(36 + root);
+    const int m = scale_mask(arp_get(set, A_SCALE)), at = on && arp[b].w.slot ? (int)(arp[b].w.slot - 1u) : 0;
+    uint8_t ch[ARP_NCHORD];
+    arp_walk_t w = {0, (uint32_t)at & ~15u, 0x51F15EEDu, {0, 0}, 0};
+    int i, n = 0, note, fl;
+    ws.amask = (uint16_t)((m << root | m >> (12 - root)) & 0xFFF);
+    ws.aroot = root;
+    ws.anote = (int8_t)(arp[b].sounding - 1);
+    ws.anow = (uint8_t)(on ? at & 15 : 255);
+    if (on)
+        for (; n < arp[b].n && n < ARP_NCHORD; n++)
+            ch[n] = arp[b].chord[n];
+    if (!n)
+        n = arp_chord(set, &key, 1, ch);
+    if (at > 15) {                                                    /* how many notes it had played by the first one shown */
+        for (i = at & ~15; i <= at; i++)
+            arp_walk(&w, set, ch, n, &note, &fl);
+        w.i = arp[b].w.i - w.i;
+        w.slot = (uint32_t)at & ~15u;
+    }
+    w_arp.len = 16;
+    for (i = 0; i < 16; i++) {
+        const int hit = arp_walk(&w, set, ch, n, &note, &fl);
+        w_arp.step[i].note = (uint8_t)(hit ? note : i ? w_arp.step[i - 1].note : ch[0]);
+        w_arp.step[i].flags = (uint8_t)(!hit ? G_REST : G_NOTE | (fl & ARP_ACC ? BS_ACCENT : 0) | (fl & ARP_SLIDE ? BS_SLIDE : 0));
+    }
+}
 static uint8_t w_lvl(float p) { return (uint8_t)fm_clampf(32.0f + fm_log2f(p + 1e-6f) * 4.6f, 0.0f, 32.0f); }   /* -42 .. 0 dB */
 static void w_snap(void)
 {
@@ -92,6 +129,8 @@ static void w_snap(void)
     ws.show = showing();
     ws.msg = ui.msg_until && (int32_t)(ui.msg_until - plat_ms()) > 0;
     ws.held = (int8_t)(held_on() ? held_any_step() : -1);
+    if (arp_view())
+        w_arpsnap();
 }
 
 static int step_of(int col) { return ui.spage * 16 + col; }
@@ -422,6 +461,12 @@ static void r_insert(int32_t x, int32_t y, int32_t w, int32_t h)
     r_rect(x + w - 1, y + 1, 1, h - 1, W565(0x77797A));
     r_rect(x, y + h - 1, w, 1, W565(0x77797A));
 }
+static uint32_t pn_mask;                                              /* its notes with a red dot, by name (bit 0: C); bit 16 and up: the root */
+static void pn_dot(float x, float y, int nt)
+{
+    if (pn_mask >> nt % 12 & 1u)
+        r_led(x, y, (int)(pn_mask >> 16) == nt % 12 ? 4.2f : 2.6f, 1, 0);
+}
 static void g_piano(int32_t x, int32_t y, int32_t w, int32_t h, int n, int base, int hit, int ins)
 {
     static const uint8_t WK[7] = {0, 2, 4, 5, 7, 9, 11};
@@ -436,7 +481,7 @@ static void g_piano(int32_t x, int32_t y, int32_t w, int32_t h, int n, int base,
         while (hit > top)
             hit -= 12;
     }
-    if (!w_see(x, y - 1, w, h + 1, WH4(n, base, hit, ins)))
+    if (!w_see(x, y - 1, w, h + 1, WH4(n, base, hit, wh(pn_mask, (uint32_t)ins))))
         return;
     w_quiet++;
     r_rect(x, y, w, h, K_INK);
@@ -456,6 +501,8 @@ static void g_piano(int32_t x, int32_t y, int32_t w, int32_t h, int n, int base,
             r_led((float)X + (float)wd * 0.5f, (float)iy - (float)p * 0.2f - 1.0f, fm_maxf(2.0f, (float)p * 0.13f), dn, K_REDLO);
         } else if (dn)
             r_led((float)X + (float)wd * 0.5f, (float)(y + h - 9), 3.4f, 1, 0);
+        else
+            pn_dot((float)X + (float)wd * 0.5f, (float)(y + h - 11), nt);
     }
     for (i = 0; i < n - 1; i++) {
         const int32_t X = x + (i + 1) * w / n - bw / 2 - 1;
@@ -475,6 +522,8 @@ static void g_piano(int32_t x, int32_t y, int32_t w, int32_t h, int n, int base,
             r_led((float)X + (float)bw * 0.5f, (float)(y + bh - ih - 6) - (float)p * 0.18f, fm_maxf(2.0f, (float)p * 0.12f), dn, K_REDLO);
         } else if (dn)
             r_led((float)X + (float)bw * 0.5f, (float)(y + bh - 8), 3.0f, 1, 0);
+        else
+            pn_dot((float)X + (float)bw * 0.5f, (float)(y + bh - 9), nt + 1);
     }
     w_quiet--;
 }
@@ -586,7 +635,7 @@ static void readout(void)
 {
     const pref_t r = ui.show;
     const int small = small_readout();
-    const look_t *L = part_view() ? &LOOK[ui.view == V_LINE ? PART_303A : ui.part] : RACK;
+    const look_t *L = part_view() ? &LOOK[ui.view >= V_ARP && ui.view <= V_LINE ? PART_303A : ui.part] : RACK;
     const int f = r.kind == R_ENG && r.a == T_MST && r.b == 0 && r.c == MST_DJF;
     char v[40], u[10], *q;
     pref_value(r, v, u);
@@ -687,10 +736,9 @@ static void steps_row(int32_t y, int32_t h)
         g_step(8 + i * 14, y, 14, h, ui.part, i, step_at(&w, ui.part, ui.sel[ui.part], step_of(i), ws.dstep[ui.part]));
 }
 /* a 303's line as a bank of sliders: how high = the pitch, red cap = accent, red rail = slide */
-static void slots(int b, int32_t y, int32_t h, int page)
+static void slots(const bpart_t *bp, int now, int32_t y, int32_t h, int page)
 {
-    const bpart_t *bp = &pat_of(PART_303A + b)->bass[b];
-    const int len = bp->len, now = ws.step[TRK_BASS0 + b];
+    const int len = bp->len;
     int lo = 48, hi = 12, i, n, g[16], nt[16], ln[16];
     int32_t Y[16], r;
 #define SLOT_Y(n) (y + 9 + (h - 18) * (hi - (n)) / (hi - lo))
@@ -912,7 +960,7 @@ static void pg_steps(void)
             g_fit(175, 12, t, 29, 16, dig(), AC);
         }
         knob_row(&LOOK[p]);
-        slots(b, FIELD, 80, ui.spage);
+        slots(&cur_pat()->bass[b], ws.step[TRK_BASS0 + b], FIELD, 80, ui.spage);
         g_rect(8, 198, 224, 42, K_INK);
         g_piano(8, 200, 224, 40, 16, base < 12 ? 17 : base, nt, 0);
         if (kbd_on())
@@ -1739,8 +1787,39 @@ static void pg_line(void)
     const int b = bidx();
     header(K_INK, b ? "LINE B" : "LINE A", K_WHITE, pg.n, cur_page(), -1);
     knob_row(&LOOK[2]);
-    slots(b, FIELD, 74, 0);
+    slots(&pat_of(PART_303A + b)->bass[b], ws.step[TRK_BASS0 + b], FIELD, 74, 0);
     quads("NEW|LINE", "BEND|IT", "UNDO", b ? "GO|TO A" : "GO|TO B", ui.gen_stale[b]);   /* NEW LINE lit: the recipe has changed */
+}
+static const char *arp_title(void)                                    /* ARP's: HOLD instead, while it is on */
+{
+    static const char *const T[2][2] = {{"ARP A", "ARP B"}, {"HOLD A", "HOLD B"}};
+    return T[arp[bidx()].hold != 0][bidx()];
+}
+static void arp_piano(int32_t y, int32_t h)                           /* the keys, the scale's notes marked */
+{
+    pn_mask = ws.amask | (uint32_t)ws.aroot << 16;
+    g_rect(8, y - 2, 224, 242 - y, K_INK);
+    g_piano(8, y, 224, h, 16, arp_note(0), ws.anote, 0);
+    pn_mask = 0;
+}
+static void pg_arp(void)
+{
+    header(K_INK, arp_title(), K_WHITE, pg.n, cur_page(), -1);
+    knob_row(&LOOK[2]);
+    slots(&w_arp, ws.anow, FIELD, 80, 0);
+    arp_piano(200, 40);
+}
+static void pg_scale(void)
+{
+    char t[16];
+    const int id = arp_get(arp_vals(bidx()), A_SCALE);
+    header(K_INK, bidx() ? "SCALE B" : "SCALE A", K_WHITE, 0, 0, 0);
+    knob_row(&LOOK[2]);
+    g_glass(8, FIELD, 224, 40);
+    g_fit(16, FIELD + 10, SCALE_NAMES[id], 150, 20, dig(), AL);
+    put_s(put_i(t, scale_len(scale_mask(id))), " NOTES");
+    g_fit(224, FIELD + 13, t, 54, 14, dig(), AR);
+    arp_piano(FIELD + 44, 78);
 }
 static void pg_song(void)
 {
@@ -1899,7 +1978,7 @@ static const char *const HELP[NB][5] = {                              /* the pag
     [B_ENV] = {"SOUND", "PICK DRUM", "ACCENTS", "SOUND", 0}, [B_LFO] = {"MIXER", "MUTES", "PICK PART", "FADERS", "CHANNEL"},
     [B_EDIT] = {"EDIT", "PICK DRUM", "UNDO COPY", "LENGTH", 0}, [B_GLO] = {"SETUP", "MUTES", "DO IT", "CHANGE", 0},
     [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "FILTER", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
-    [B_ARP] = {"LINES", "MUTES", "NEW LINE", "RECIPE", 0}, [B_SEQ] = {"STEPS", "PICK DRUM", "STEPS", "SOUND", 0},
+    [B_ARP] = {"ARPEGGIO", "PLAY", "PLAY", "PATTERN", "SCALE, LINES"}, [B_SEQ] = {"STEPS", "PICK DRUM", "STEPS", "SOUND", 0},
     [B_PLAY] = {"PLAY, STOP", 0, 0, 0, 0}, [B_REC] = {"RECORD", "ERASE", "MODES", "RECORDED", 0},
     [B_OCTDN] = {"PAGE BACK", 0, "303: LOWER", 0, 0}, [B_OCTUP] = {"PAGE ON", 0, "303: HIGHER", 0, 0}};
 static void help_card(void)
@@ -1992,6 +2071,8 @@ static void ww_page(void)
         case V_MASTER: pg_master(); break;
         case V_EDIT: pg_edit(); break;
         case V_GLO: pg_setup(); break;
+        case V_ARP: pg_arp(); break;
+        case V_SCALE: pg_scale(); break;
         case V_LINE: pg_line(); break;
         case V_STEPS: pg_steps(); break;
         default: pg_perf(); break;

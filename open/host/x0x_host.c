@@ -1141,6 +1141,18 @@ static int expect(const char *what, const char *val)
         int t, v, i;
         sscanf(what, "sound%d.%d.%d", &t, &v, &i);
         got = proj.sound.v[t][v][i];
+    } else if (!strncmp(what, "arpkeys", 7)) {     /* arpkeysB: the keys 303 B's arpeggiator plays */
+        got = arp[atoi(what + 7) & 1].nk;
+    } else if (!strncmp(what, "arpnote", 7)) {     /* arpnoteB: what it sounds now, -1 nothing */
+        got = arp[atoi(what + 7) & 1].sounding - 1;
+    } else if (!strncmp(what, "arp", 3)) {         /* arpB.I: its setting I (seq/arp.h A_*) in the pattern it plays */
+        int b, i;
+        sscanf(what, "arp%d.%d", &b, &i);
+        got = arp_get(arp_vals(b & 1), i);
+    } else if (!strncmp(what, "userscale", 9)) {   /* userscaleK: the user's scale K (0-7), 0 empty */
+        got = scale_user(atoi(what + 9));
+    } else if (!strcmp(what, "lanes")) {           /* the pool's lanes in use */
+        got = motion_count(proj.arr.lane);
     } else if (!strcmp(what, "mute"))
         got = (int)seq.mute;
     else if (!strcmp(what, "solo"))                 /* seq.solo */
@@ -1384,6 +1396,9 @@ int main(int argc, char **argv)
             }
             proj.sound.v[t][v][i] = (uint8_t)val;
             engine_set(t, v, i, val);
+            run_ms(1);
+        } else if (!strcmp(cmd, "arp")) {               /* arp B I VALUE: 303 B's arpeggiator, as its knob would */
+            pref_set(PR(R_ARP, atoi(a) & 1, 0, atoi(b)), atoi(c));
             run_ms(1);
         } else if (!strcmp(cmd, "driven")) {            /* the factory mix with its effects on (they start off) */
             engine_sound_driven(&proj.sound);

@@ -541,10 +541,9 @@ static void pcurve(int y, int h, curve_t f, uint32_t key, uint16_t c, int fill)
     pdone();
 }
 /* a 303's line: how high = the pitch */
-static void proll(int b, int y, int h, int page)
+static void proll(const bpart_t *bp, int now, int y, int h, int page)
 {
-    const bpart_t *bp = &pat_of(PART_303A + b)->bass[b];
-    const int len = bp->len, now = ws.step[TRK_BASS0 + b];
+    const int len = bp->len;
     int lo, span = line_span(bp, &lo, 48, 12), i, k, Y[17], g[17];
     K->roll(y, h);
     for (i = 0; i < 17; i++) {
@@ -617,7 +616,7 @@ static void pp_steps(void)
     }
     pheader(pname(p), NSTEPS / 16, ui.spage, ws.step[TRK_BASS0 + bidx()] >> 4);
     pknobs();
-    proll(bidx(), 60, 60, ui.spage);
+    proll(&cur_pat()->bass[bidx()], ws.step[TRK_BASS0 + bidx()], 60, 60, ui.spage);
     if (kbd_on())
         pr(2, 62, 4, 4, pc[PC_HOT]);
 }
@@ -1036,9 +1035,45 @@ static void pp_line(void)
     const int b = bidx();
     pheader(b ? "LINE B" : "LINE A", pg.n > 1 ? pg.n : 0, cur_page(), -1);
     pknobs();
-    proll(b, 60, 36, 0);
+    proll(&pat_of(PART_303A + b)->bass[b], ws.step[TRK_BASS0 + b], 60, 36, 0);
     pr(0, 96, 120, 24, pc[PC_BG]);
     pquads(97, 21, "NEW|LINE", "BEND|IT", "UNDO", b ? "GO|TO A" : "GO|TO B", ui.gen_stale[b] != 0);
+}
+static void ppiano(int y, int h)                                      /* the keys: the scale's notes, its root, what plays */
+{
+    static const uint8_t WN[7] = {5, 7, 9, 11, 0, 2, 4};              /* (they start on an F) */
+    int i, k;
+    pr(0, y - 2, 120, 122 - y, pc[PC_BG]);
+    for (k = 0; k < 2; k++)
+        for (i = 0; i < (k ? 11 : 16); i++) {
+            const int nt = k ? (WN[BLACK_X[i] % 7] + 11) % 12 : WN[i % 7], x = k ? 1 + BLACK_X[i] * 7 : 4 + i * 7;
+            const int n = arp_note(k ? BLACK_KEY[i] : WHITE_KEY[i]), H = k ? h * 9 / 16 : h, in = ws.amask >> nt & 1;
+            if (k)
+                pr(x - 1, y - 1, 8, H + 1, pc[PC_BG]);
+            pslab(x, y - k, 6, H, pc[n == ws.anote ? PC_HOT : k ? PC_LINE : PC_KEY], 1);
+            if (in)
+                pr(x + 1, y + H - 6 - k, 4, nt == ws.aroot ? 5 : 3, pc[n == ws.anote ? PC_HOTINK : nt == ws.aroot ? PC_HOT : k ? PC_ON : PC_BG]);
+        }
+}
+static void pp_arp(void)
+{
+    pheader(arp_title(), pg.n, cur_page(), -1);
+    pknobs();
+    proll(&w_arp, ws.anow, 60, 36, 0);
+    ppiano(98, 21);
+}
+static void pp_scale(void)
+{
+    char t[8];
+    const int id = arp_get(arp_vals(bidx()), A_SCALE);
+    pheader(bidx() ? "SCALE B" : "SCALE A", 0, 0, -1);
+    pknobs();
+    pfield();
+    pplot(61, 17);
+    pt(7, 62, SCALE_NAMES[id], FL_BOLD, pc[PC_PLOTINK], PT(90, AL, 15));
+    put_i(t, scale_len(scale_mask(id)));
+    pt(113, 62, t, FL_BOLD, pc[PC_PLOTINK], PT(14, AR, 15));
+    ppiano(81, 38);
 }
 static void pp_song(void)
 {
@@ -1302,6 +1337,8 @@ static void p_page(void)
         case V_MASTER: pp_master(); break;
         case V_EDIT: pp_edit(); break;
         case V_GLO: pp_setup(); break;
+        case V_ARP: pp_arp(); break;
+        case V_SCALE: pp_scale(); break;
         case V_LINE: pp_line(); break;
         case V_STEPS: pp_steps(); break;
         default: pg_perf(); break;
