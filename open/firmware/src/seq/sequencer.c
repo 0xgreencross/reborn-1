@@ -416,7 +416,7 @@ static void song_read(seq_t *s, int k, uint8_t *next)
         if (b->mute >> p & 1u)
             mute |= seq_part_mask(p);
     }
-    s->mute = mute;
+    s->mute = mute | s->mute_hand;                      /* (those made by hand stay until taken off) */
 }
 
 /* the live state (next[], the mutes) into the song's bar k, growing it */
@@ -430,6 +430,7 @@ static void song_write(seq_t *s, int k, const uint8_t *next)
         if (s->solo ? seq_part_silent(s, p) : seq_part_muted(s, p))   /* (soloed away: as heard) */
             b->mute |= (uint8_t)(1u << p);
     }
+    s->mute_hand = 0;                                   /* written: the song's own from now on */
     if (s->song->len < k + 1)
         s->song->len = (uint16_t)(k + 1);
 }

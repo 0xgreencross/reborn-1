@@ -504,6 +504,8 @@ On LIVE, press black keys 1 to 4 to mute 303A, 303B, 808 or 909, and again to br
 
 MUTES has the drums and the parts side by side. Press SEL, or hold it to look in and let go.
 
+A part you mute by hand stays silent until you bring it back, also while a song plays. Bring it back, and from the next bar the song decides again whether it plays.
+
 Mutes aren't saved with the project, but you can write them into a [song](#s9).
 
 ### Solo {#solo}

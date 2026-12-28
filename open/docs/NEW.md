@@ -5,6 +5,8 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **Fixed: a mute stays until you take it off, also while a song plays.** Each bar of the song used to undo the mutes you had
+  made by hand, on the FM-1 and on the control page. The song's own silent bars are still silent.
 - **A new zero in WALNUT & WIRE.** On the LED displays it is now cut from bars like the other digits, and still has no bar
   across the middle, so you can't take it for an 8. In the lettering a slanting gap cuts it, so you can't take it for an O.
 - **Four skins.** WALNUT & WIRE has company: **LEVEL ONE**, a platform game in sixteen colours, dark or light; **SECOND

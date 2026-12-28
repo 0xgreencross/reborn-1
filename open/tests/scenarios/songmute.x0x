@@ -1,0 +1,118 @@
+# A part muted by hand stays muted until it is taken off, while the song plays too: the song's bars set the mutes
+# they were written with at each bar's start, and used to take the hand's off with them. (mute bits: 909 2047,
+# 808 4192256, 303 A 4194304)
+wait 300
+page SOUND
+tapkey b0
+tapkey w0
+tapkey w8
+# bars 1, 2: patterns 1, 2; the 808 silent in bar 2
+page SONG
+press HOME
+tapkey w0
+release HOME
+tapkey w0
+press HOME
+tapkey w1
+release HOME
+expect songlen 2
+part 808
+tapkey w8
+expect songbar2.5 2
+turn K1 -5
+tap PLAY
+wait 100
+expect songpos 1
+expect mute 0
+# from the control page: the 909
+rack 53 0 127 1
+wait 50
+expect mute 2047
+wait 1950
+expect songpos 2
+expect mute 4194303
+wait 2000
+expect songpos 1
+expect mute 2047
+# taken off: it plays, and the song has it again
+rack 53 0 127 0
+wait 50
+expect mute 0
+# on the FM-1's mixer: the 303 A (black 1)
+page MIXER
+tapkey b0
+expect mute 4194304
+wait 2000
+expect songpos 2
+expect mute 8386560
+wait 2000
+expect songpos 1
+expect mute 4194304
+# the 808 muted by hand where the song has it silent anyway: still silent in the bar after
+tapkey b2
+wait 4000
+expect songpos 1
+expect mute 8386560
+tapkey b0
+tapkey b2
+expect mute 0
+# QUANTISE: the mute comes at the bar, with that bar's own, and stays
+page LIVE
+tapkey b10
+tapkey b3
+expect mute 0
+wait 2000
+expect songpos 2
+expect mute 4194303
+wait 2000
+expect songpos 1
+expect mute 2047
+tapkey b3
+tapkey b10
+wait 2000
+expect mute 4192256
+# the song itself was not changed
+expect songbar1.5 0
+expect songbar2.5 2
+tap PLAY
+wait 100
+# made before PLAY, it stays when the song starts
+page SONG
+tapkey b3
+turn K1 -5
+tap PLAY
+wait 100
+expect songon 1
+expect songpos 1
+expect mute 2047
+# recording: the song takes the mute, and gives it back when it plays
+tapkey b3
+tap PLAY
+wait 100
+tap REC
+tap PLAY
+wait 2100
+expect songpos 2
+tapkey b3
+tap PLAY
+wait 100
+tap REC
+turn K1 -5
+tap PLAY
+wait 100
+expect songpos 1
+expect mute 0
+wait 2000
+expect songpos 2
+expect mute >2046
+wait 2000
+expect songpos 1
+expect mute 0
+# the patterns: a mute stays over the bars there as well
+tap PLAY
+page MIXER
+tap PLAY
+tapkey b3
+wait 6000
+expect songon 0
+expect mute 2047
