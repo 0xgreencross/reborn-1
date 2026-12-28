@@ -199,9 +199,9 @@ static void silence(void)
         run_ms(100);
         if (peak_out < 0.001f) return;
     }
-    for (i = 0; i < NINS; i++) {                          /* (a CHORUS with HISS up on the mix hisses on: its own sound) */
-        const uint8_t *q = &proj.sound.v[T_MIX][MIX_INS_V + NPARTS][i * FXI_NPOTS];
-        if (q[FXI_MODEL] == FXI_CHORUS && q[FXI_P1 + 2]) { lgf("# the mix's chorus hisses\n"); return; }
+    for (i = 0; i < 2 * NINS; i++) {                      /* (a CHORUS with HISS up on the mix or on Bus B hisses on: its own sound) */
+        const uint8_t *q = &proj.sound.v[T_MIX][i < NINS ? MIX_BUSINS_V : MIX_BUSB_INS_V][i % NINS * FXI_NPOTS];
+        if (q[FXI_MODEL] == FXI_CHORUS && q[FXI_P1 + 2]) { lgf("# a bus's chorus hisses\n"); return; }
     }
     bad("not silent 38 s after the stop: %.1f dBFS", 20.0 * log10((double)peak_out + 1e-9));
     for (i = 0; i < NPARTS; i++)
