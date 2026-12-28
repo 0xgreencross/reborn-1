@@ -1105,6 +1105,13 @@ static int expect(const char *what, const char *val)
         int k, v, s;
         sscanf(what, "hit%d.%d.%d", &k, &v, &s);
         got = sm_get(proj.pat[seq.ppat[k]].drum[k].hit[v], s);
+    } else if (!strncmp(what, "dacc", 4)) {        /* daccK.V.S: kit K voice V's own accent on step S */
+        int k, v, s;
+        sscanf(what, "dacc%d.%d.%d", &k, &v, &s);
+        got = drum_acc(k, v, s);
+    } else if (!strncmp(what, "light", 5)) {       /* lightN: white key N's light: 0 off, 1 dim, 2 bright */
+        const int k = WHITE_K[atoi(what + 5) & 15];
+        got = lit_keys >> k & 1u ? 2 : (int)(dim_keys >> k & 1u);
     } else if (!strncmp(what, "accent", 6)) {      /* accentK.S: kit K's accent row, step S */
         int k, s;
         sscanf(what, "accent%d.%d", &k, &s);

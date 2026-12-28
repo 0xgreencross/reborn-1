@@ -28,7 +28,8 @@ S.pat = { '808': drums('808'), '909': drums('909') };
 const line = () => Array.from({ length: NSTEP }, (_, s) => ({ note: rnd() < .72 ? [33, 36, 40, 43, 45, 48][Math.floor(rnd() * 6)] : 0, acc: rnd() < .3, sl: rnd() < .2 }));
 S.line = { A: line(), B: line() };
 for (const k of ['909', '808', 'A', 'B']) { S.page[k] = 0; S.len[k] = 16; }
-for (const k of ['909', '808']) S.dlen[k] = Array(11).fill(0);
+S.acc = {};                            // a drum's step with an accent of its own (row 11 of S.pat is every drum's)
+for (const k of ['909', '808']) { S.dlen[k] = Array(11).fill(0); S.acc[k] = Array.from({ length: 11 }, () => Array(64).fill(false)); }
 S.song = [0, 0, 4, 4, 1, 1, 5, 5].map((p, i) => ({ pat: [p, p, i % 3, p, 0], mute: i < 2 ? 12 : 0, rep: 0 }));
 S.bar = 0; S.barPlay = -1; S.songOn = false;                        // the bar picked, the one playing
 const abs = (k, s) => S.page[k] * 16 + s;   // the step a column of the page on screen stands for
@@ -210,7 +211,7 @@ function refreshGrid(k) {
   const g = document.querySelector(`[data-grid="${k}"]`);
   g.querySelectorAll('.h').forEach((e, t) => e.classList.toggle('sel', t === S.sel[k]));
   g.querySelectorAll('.dcell').forEach(c => { const t = +c.dataset.t, s = abs(k, +c.dataset.s);
-    c.classList.toggle('on', !!S.pat[k][t][s]); c.classList.toggle('selrow', t === S.sel[k]); c.classList.toggle('past', s >= (S.dlen[k][t] || S.len[k])); });
+    c.classList.toggle('on', !!S.pat[k][t][s]); c.classList.toggle('acc', stepAcc(k, t, s)); c.classList.toggle('selrow', t === S.sel[k]); c.classList.toggle('past', s >= (S.dlen[k][t] || S.len[k])); });
   drawKeys(k); paintHead();
 }
 const noteName = n => NN[n % 12] + (Math.floor(n / 12) - 1);
@@ -251,8 +252,14 @@ function bassBtn(k, b) {
   else if (st.note) { const n = st.note + (b === 'UP' ? 12 : -12); if (n >= 12 && n <= 96) st.note = n; }
   bassSend(k, s);
 }
-function drumStep(k, t, s) { S.pat[k][t][s] = !S.pat[k][t][s]; dev.edit(k, RK.STEPSET, s, t, S.pat[k][t][s] ? 1 : 0); }
-function drawKeys(k) { document.querySelectorAll(`[data-keys="${k}"] .sk`).forEach((b, s) => { b.classList.toggle('on', !!S.pat[k][S.sel[k]][abs(k, s)]); b.lastChild.textContent = abs(k, s) + 1; }); }
+const stepAcc = (k, t, s) => t < 11 && !!(S.pat[k][t][s] && S.acc[k][t][s]);
+function drumStep(k, t, s) {           // as the FM-1's keys: on, then accented (that drum alone), then off
+  const up = t < 11 && dev.accents !== false && S.pat[k][t][s] && !S.acc[k][t][s];
+  if (!up) S.pat[k][t][s] = !S.pat[k][t][s];
+  if (t < 11) S.acc[k][t][s] = up;
+  dev.edit(k, RK.STEPSET, s, t, up ? 2 : S.pat[k][t][s] ? 1 : 0);
+}
+function drawKeys(k) { document.querySelectorAll(`[data-keys="${k}"] .sk`).forEach((b, s) => { b.classList.toggle('on', !!S.pat[k][S.sel[k]][abs(k, s)]); b.classList.toggle('acc', stepAcc(k, S.sel[k], abs(k, s))); b.lastChild.textContent = abs(k, s) + 1; }); }
 // the running light: only the cells that change (this comes with every step)
 let lit = [];
 function paintHead() {
@@ -590,7 +597,7 @@ function help() {
 // ---------------------------------------------------------------- Web MIDI
 // The rack protocol (PROTOCOL.md): F0 7D 46 4C cmd args.. F7. On connect: HELLO, then each bound row's
 // values (PARAM_GET) and names (PARAM_DESC), then SUBSCRIBE so the FM-1 tells us what changes on it.
-const RK = { HELLO: 40, DESC: 41, GET: 42, SET: 43, TRANSPORT: 49, SUB: 51, PATSEL: 52, MUTE: 53, SOLO: 55, PERFORM: 54, PERF: 67, SONGGET: 68, SONGSET: 69, SONGCHANGED: 70, METERS: 58, CHANGE: 56, STATE: 57, PLAYHEAD: 59, PATGET: 47, STEPSET: 48, LENSET: 64, PATCHANGED: 60 };
+const RK = { HELLO: 40, DESC: 41, GET: 42, SET: 43, TRANSPORT: 49, SUB: 51, PATSEL: 52, MUTE: 53, SOLO: 55, PERFORM: 54, PERF: 67, SONGGET: 68, SONGSET: 69, SONGCHANGED: 70, METERS: 58, CHANGE: 56, STATE: 57, PLAYHEAD: 59, PATGET: 47, STEPSET: 48, LENSET: 64, PATCHANGED: 60, ACCGET: 71 };
 const PART_IX = { '909': 0, '808': 1, A: 2, B: 3 };
 const MUTE_MASK = [0x7FF, 0x7FF << 11, 1 << 22, 1 << 23];
 const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -634,7 +641,7 @@ const dev = {
     if (cmd === RK.SONGCHANGED) return this.readSong();
     if (cmd === RK.PLAYHEAD) { S.ph = a; paintHead(); return; }
     if (cmd === RK.PATCHANGED) return this.readPat(Object.keys(PART_IX).find(k => PART_IX[k] === a[0]));
-    const key = cmd === RK.SONGGET || cmd === RK.PATGET ? `${cmd}.${a[0]}.${a[1]}` : cmd === RK.GET ? `${cmd}.${a[0]}.${a[1]}` : cmd === RK.DESC ? `${cmd}.${a[0]}.${a[1]}.${a[2]}` : `${cmd}`;
+    const key = cmd === RK.SONGGET || cmd === RK.PATGET || cmd === RK.ACCGET ? `${cmd}.${a[0]}.${a[1]}` : cmd === RK.GET ? `${cmd}.${a[0]}.${a[1]}` : cmd === RK.DESC ? `${cmd}.${a[0]}.${a[1]}.${a[2]}` : `${cmd}`;
     const f = this.wait.get(key); if (f) f(a);
   },
   changed(t, v, i, val) {
@@ -685,6 +692,15 @@ const dev = {
     } else {
       S.line[k].forEach((st, s2) => { const note = r[6 + s2 * 2], f = r[7 + s2 * 2]; st.dnote = note; st.f = f; st.note = (f & 3) ? note : 0; st.acc = !!(f & 4); st.sl = !!(f & 8); });
     }
+    drawSteps(k);
+    if (p < 2 && this.accents !== false) await this.readAcc(k, p, pat);
+  },
+  async readAcc(k, p, pat) {     // the drums' own accents; a build before BETA 14 has none, and doesn't answer
+    const q = await this.ask(RK.ACCGET, `${RK.ACCGET}.${p}.${pat}`, p, pat);
+    if (!q) { if (this.out && !this.accents) this.accents = false; return; }
+    this.accents = true;
+    if (pat !== (this.ppat?.[p] ?? 0) || Date.now() - (this.edited[k] || 0) < 400) return;     // (a newer read comes)
+    S.acc[k].forEach((row, t) => row.forEach((_, s2) => { row[s2] = !!(q[2 + t * 10 + Math.floor(s2 / 7)] >> (s2 % 7) & 1); }));
     drawSteps(k);
   },
   async readSong(again) {        // the whole song, 16 bars an answer

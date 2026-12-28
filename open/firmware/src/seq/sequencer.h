@@ -145,10 +145,11 @@ typedef struct {
  * is complete it is heard live. A log of what was heard (seq_advance's) is the material. */
 enum { REP_BAR, REP_HALF, REP_BEAT, REP_8, REP_8T, REP_16, REP_16T, REP_32, NREP };
 /* steptime: bits 0-7 the micro-timing, int8 in 48ths of a step (-24..24); bits 8-15 the ratchet (RT_*); bits
- * 16-22 the step's velocity (1-127, the T_VEL lane's; 0 = it has none) */
+ * 16-22 the step's velocity (1-127, the T_VEL lane's; 0 = it has none); bit 23 this drum's own accent (T_DACC's) */
 #define STEPTIME_MICRO(x) ((int)(int8_t)((x) & 0xFF))
 #define STEPTIME_RT(x) (((x) >> 8) & 0xFF)
 #define STEPTIME_VEL(x) (((x) >> 16) & 0x7F)
+#define STEPTIME_ACC(x) (((x) >> 23) & 1)
 /* A step's velocity. A drum: its hit's, and an accent adds what it adds to a plain hit. A 303 has no
  * velocity of its own, so it is the step's level: VEL_PLAIN is a step without one. bass_on's accent
  * carries it above its flag: 0 / 1 alone is a step without one */

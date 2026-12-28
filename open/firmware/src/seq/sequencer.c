@@ -261,7 +261,7 @@ static float hit_vel(const seq_t *s, int v, int acc)
 static void drum_hit(seq_t *s, int k, int v, int p, int acc, uint32_t L, const seq_sink_t *o)
 {
     int tm = o->steptime ? o->steptime(o->ctx, k, v, p) : 0, mic = STEPTIME_MICRO(tm), r = STEPTIME_RT(tm);
-    float vel = hit_vel(s, STEPTIME_VEL(tm), acc);
+    float vel = hit_vel(s, STEPTIME_VEL(tm), acc | STEPTIME_ACC(tm));
     uint32_t at = 0;
     if (mic < 0 && (early_pend[k] >> v & 1u)) {   /* it played early, from the step before */
         early_pend[k] &= ~(1u << v);
@@ -532,7 +532,7 @@ static void look_early(seq_t *s, int t, int p, const uint8_t *lens, uint32_t L, 
             const dpart_t *d = dpart(s, t);
             e->kind = EV_DRUM_EARLY;
             {
-                int acc = (d->accent[np >> 5] & bit) != 0, vel = STEPTIME_VEL(tm);
+                int acc = (d->accent[np >> 5] & bit) != 0 || STEPTIME_ACC(tm), vel = STEPTIME_VEL(tm);
                 e->vel = (uint8_t)(vel ? (int)(hit_vel(s, vel, acc) * 255.0f + 0.5f) : acc ? 255 : s->accent_q7 * 2);
             }
         } else

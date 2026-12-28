@@ -6,9 +6,9 @@
  *   rk_wire_push(p, n)   a push: < 0 when there is no room or nobody reads (kept for later) */
 enum { RK_HELLO = 40, RK_PARAM_DESC, RK_PARAM_GET, RK_PARAM_SET, RK_PATTERN_GET = 47, RK_STEP_SET, RK_TRANSPORT = 49, RK_SUBSCRIBE = 51, RK_PATTERN_SEL,
        RK_MUTE, RK_SOLO = 55, RK_CHANGE = 56, RK_STATE, RK_METERS, RK_PLAYHEAD, RK_PATTERN_CHANGED, RK_STATS,
-       RK_PANEL, RK_CRASH, RK_LEN_SET, RK_VEL_GET, RK_VEL_SET, RK_PERFORM = 54, RK_PERF = 67, RK_SONG_GET, RK_SONG_SET, RK_SONG_CHANGED };
+       RK_PANEL, RK_CRASH, RK_LEN_SET, RK_VEL_GET, RK_VEL_SET, RK_PERFORM = 54, RK_PERF = 67, RK_SONG_GET, RK_SONG_SET, RK_SONG_CHANGED, RK_ACC_GET };
 #ifdef RKQ_LAST
-_Static_assert(RK_SONG_CHANGED == RKQ_LAST, "usb.c and ble_fm1.c let through what there is");
+_Static_assert(RK_ACC_GET == RKQ_LAST, "usb.c and ble_fm1.c let through what there is");
 #endif
 #define RK_PROTO 1
 #define RK_PARTS SONG_PARTS                        /* the parts' places in STATE, METERS, PLAYHEAD and the song's bars, as protocol 1
@@ -142,11 +142,11 @@ static uint32_t rk_part_hash(int p)
         h = (h ^ b[i]) * 16777619u;
     for (i = 0; p < NKIT && i < NDRUM; i++)        /* the drums' own lengths */
         h = (h ^ (uint32_t)engine_drum_len(p, (int)i)) * 16777619u;
-    for (i = 0; i < NLANE; i++) {                  /* the steps' velocities */
+    for (i = 0; i < NLANE; i++) {                  /* the steps' velocities, the drums' own accents */
         const lane_t *l = &proj.arr.lane[i];
         uint32_t s;
-        if (l->used && l->t == T_VEL && l->part == p && l->pat == seq.ppat[p])
-            for (h = (h ^ l->v) * 16777619u, s = 0; s < NSTEPS; s++)
+        if (l->used && (l->t == T_VEL || l->t == T_DACC) && l->part == p && l->pat == seq.ppat[p])
+            for (h = (h ^ l->t ^ l->v) * 16777619u, s = 0; s < NSTEPS; s++)
                 h = (h ^ l->val[s]) * 16777619u;
     }
     return h;
@@ -436,7 +436,8 @@ static void rk_handle(const uint8_t *a, uint32_t na)
         }
         break;
     }
-    case RK_STEP_SET:                              /* part, step, then drum: track (11 = accent), on; 303: note, flags.
+    case RK_STEP_SET:                              /* part, step, then drum: track (11 = accent), on (2: accented, this
+                                                    * drum alone); 303: note, flags.
                                                     * In the pattern the part plays */
         if (na < 3u || a[0] >= NPARTS || a[1] >= NSTEPS)
             return;
@@ -447,6 +448,8 @@ static void rk_handle(const uint8_t *a, uint32_t na)
                 return;
             if (sm_get(m, a[1]) != (a[3] != 0))
                 sm_flip(m, a[1]);
+            if (a[2] < NDRUM)
+                drum_acc_set(a[0], a[2], a[1], a[3] == 2u);
         } else {
             bstep_t *st = &pat_of(a[0])->bass[a[0] - NKIT].step[a[1]];
             if (na < 4u)
@@ -488,6 +491,20 @@ static void rk_handle(const uint8_t *a, uint32_t na)
             rk_b(k >= 0 && proj.arr.lane[k].val[i] != MOT_NONE ? proj.arr.lane[k].val[i] : 0u);
         break;
     }
+    case RK_ACC_GET:                               /* drum machine, pattern: each drum's own accents, 64 steps each (10 bytes) */
+        if (na < 2u || a[0] >= NKIT || a[1] >= NPAT)
+            return;
+        rk_b(a[0]);
+        rk_b(a[1]);
+        for (i = 0; i < NDRUM; i++) {
+            const int k = motion_find(proj.arr.lane, a[1], a[0], T_DACC, a[0] << 4 | (int)i / DACC_N, 0);
+            uint32_t m[NSW] = {0}, s;
+            for (s = 0; k >= 0 && s < NSTEPS; s++)
+                if (acc_of(proj.arr.lane[k].val, (int)i, (int)s))
+                    sm_set(m, (int)s);
+            rk_bits7(m);
+        }
+        break;
     case RK_VEL_SET:                               /* part, voice, step, velocity 1-127 (0: the plain one). In the pattern
                                                     * the part plays */
         if (na < 4u || a[0] >= NPARTS || a[1] >= (a[0] < NKIT ? NDRUM : 1) || a[2] >= NSTEPS)

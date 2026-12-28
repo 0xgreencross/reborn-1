@@ -1,5 +1,5 @@
 # 303 steps: pressing an empty step turns it on at once (hold it and the knobs edit it); a tap on a
-# step that is on takes it off; holding a step that is on only shows it.
+# step that is on accents it, the next takes it off; holding a step that is on only shows it.
 wait 300
 page SOUND
 part 303A
@@ -9,6 +9,8 @@ page STEPS
 expect gate0.0 0
 tapkey w0
 expect gate0.0 1
+tapkey w0
+expect accb0.0 1
 tapkey w0
 expect gate0.0 0
 # an empty step held: on at once, and it stays on when let go
@@ -22,6 +24,7 @@ key w0 down
 wait 600
 key w0 up
 expect gate0.0 1
+tapkey w0
 tapkey w0
 expect gate0.0 0
 # an empty step held and edited (knob 1 = note): on, and it stays

@@ -88,6 +88,10 @@ extern volatile uint32_t eng_guard_count;                   /* times it engaged 
                                         * MOT_NONE = its part's. One lane holds them, so they are saved, copied,
                                         * undone and cleared with the pattern's locks */
 #define T_VEL (NTARGETS + 4)           /* a step's velocity (1-127; none: the plain one), same voice as T_PROB */
+#define T_DACC (NTARGETS + 5)          /* a drum machine's steps: which drums are accented on their own (the pattern's
+                                        * accent row is every drum's). Voice = kit << 4 | d / DACC_N; bit d % DACC_N of a
+                                        * step's value is drum d (7 to a lane: a value is never MOT_NONE) */
+#define DACC_N 7
 extern volatile uint8_t eng_step[NTRACKS];   /* playheads for the UI */
 int engine_drum_len(int kit, int v);         /* the drum's own length in the pattern its machine plays, 0 = the part's */
 int engine_drum_step(int kit, int v);        /* the step it is on */

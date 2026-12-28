@@ -5,7 +5,7 @@ Felucca editor framing that `firmware/src/app/editor.c` already answers:
 
     F0 7D 46 4C cmd args.. F7
 
-Every byte after F0 is 7-bit. The firmware keeps INFO (1) and PING (25). The new commands take the numbers 40-70, which Felucca does not use, so its tools keep
+Every byte after F0 is 7-bit. The firmware keeps INFO (1) and PING (25). The new commands take the numbers 40-71, which Felucca does not use, so its tools keep
 working. One request gets one reply with the same `cmd`, unless the request says otherwise.
 
 ## Addressing
@@ -41,8 +41,9 @@ is 0 (its mute bit in a bar and its pattern are sent as they were saved). HELLO 
 | 43 | PARAM_SET | t, v, i, value | (no reply; the change push below confirms it) |
 | 44 | DUMP | (none) | a stream of PARAM_ROW (45) replies, every non-empty row, then DUMP_END (46) |
 | 47 | PATTERN_GET | part, pattern (0-31) | part, pattern, len, rate, dir, transpose, then: 303 = note, flags for each of 64 steps; drums = 11 tracks + accent, 64 steps each as 10 bytes of 7 bits, then each track's own length (11 bytes, 0 = as the part) |
-| 48 | STEP_SET | part, step, then drum: track (11 = accent), on; 303: note, flags. Written to the pattern the part plays | (none; PATTERN_CHANGED follows) |
+| 48 | STEP_SET | part, step, then drum: track (11 = accent, every drum's), on (2 = on with an accent of its own, since BETA 14); 303: note, flags. Written to the pattern the part plays | (none; PATTERN_CHANGED follows) |
 | 64 | LEN_SET | part 0-3, voice (127 = the part's own length), steps 1-64 (a drum: 0 = as the part; its part's length is the same). In the pattern the part plays | (none; PATTERN_CHANGED follows) |
+| 71 | ACC_GET | part 0-1, pattern (0-31) | part, pattern, then the 11 drums' own accents, 64 steps each as 10 bytes of 7 bits. No answer from a build before BETA 14 |
 | 65 | VEL_GET | part, pattern (0-31), voice (a drum's track; 0 for the rest) | part, pattern, voice, pattern mask (2 x 7 bits), then a velocity for each of 64 steps: 1-127, 0 = the step has none of its own (it plays at 88) |
 | 66 | VEL_SET | part, voice, step, velocity (1-127, 0 = none of its own). In the pattern the part plays; nothing happens when there is no lane left (MOTION FULL) | (none; PATTERN_CHANGED follows) |
 | 49 | TRANSPORT | 0 stop, 1 play, 2 rec toggle, 3 tempo (2 bytes, BPM x10) | (none; state push) |

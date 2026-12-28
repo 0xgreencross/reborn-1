@@ -762,7 +762,7 @@ typedef struct {
     uint32_t once[NCTRK][NSW];                 /* ONE-SHOT steps that have played since they were armed */
     uint32_t dice[NPARTS];                     /* DICE HOLD: the roll a part keeps (0: roll every pass) */
     uint32_t rng;
-    uint8_t mic_k[NPARTS][NDRUM], rtg_k[NPARTS][NDRUM], vel_k[NPARTS][NDRUM];   /* the step lanes of the pattern
+    uint8_t mic_k[NPARTS][NDRUM], rtg_k[NPARTS][NDRUM], vel_k[NPARTS][NDRUM], acc_k[NKIT][2];   /* the step lanes of the pattern
                                                 * playing (0xFF none) */
     uint8_t early[NPARTS][NDRUM];              /* step + 1 whose condition went early (cond_step leaves it) */
     uint8_t own[NDRUM], ostep[NDRUM], onext[NDRUM];   /* s_step's drum machine: each drum's own length (0: the part's),
@@ -891,6 +891,8 @@ static void cond_step(int t, int p)
             trg.res[t][v] = 1;
         trg.mic_k[t][v] = trg.rtg_k[t][v] = trg.vel_k[t][v] = 0xFF;
     }
+    if (t < NKIT)
+        trg.acc_k[t][0] = trg.acc_k[t][1] = 0xFF;
     if (seq.t[t].bars == 0 && p == 0)             /* PLAY or a new pattern: its one-shots armed again */
         for (v = 0; v < nv; v++)
             for (k = 0; k < NSW; k++)
@@ -908,6 +910,8 @@ static void cond_step(int t, int p)
             trg.rtg_k[t][l->v & 15] = (uint8_t)k;
         else if (l->t == T_VEL)
             trg.vel_k[t][l->v & 15] = (uint8_t)k;
+        else if (l->t == T_DACC && t < NKIT)
+            trg.acc_k[t][l->v & 1] = (uint8_t)k;
     }
     for (v = 0; v < nv; v++) {
         if (trg.early[t][v] == trg.ostep[v] + 1) {   /* it played early: evaluated then */
@@ -920,7 +924,7 @@ static void cond_step(int t, int p)
             trg.res[t][v] = (uint8_t)cond_eval(t, v, c[v], trg.ostep[v], trg.own[v], n, 0);
     }
 }
-/* seq_sink_t.steptime: track v's step `step` in the pattern part t plays: micro-timing, ratchet and velocity */
+/* seq_sink_t.steptime: track v's step `step` in the pattern part t plays: micro-timing, ratchet, velocity and accent */
 static int lane_at(int k, int t, int v, int lt, int step)
 {
     const lane_t *l;
@@ -933,7 +937,7 @@ static int lane_at(int k, int t, int v, int lt, int step)
 }
 static int s_steptime(void *x, int t, int v, int step)
 {
-    int m, r, q;
+    int m, r, q, a = MOT_NONE;
     (void)x;
     if ((unsigned)t >= NPARTS || (unsigned)v >= NDRUM || (unsigned)step >= NSTEPS)
         return 0;
@@ -943,7 +947,10 @@ static int s_steptime(void *x, int t, int v, int step)
     q = q == MOT_NONE ? 0 : q < 1 ? 1 : q > 127 ? 127 : q;
     m = m == MOT_NONE ? 0 : m - MICRO_ZERO;
     m = m < -24 ? -24 : m > 24 ? 24 : m;
-    return (m & 0xFF) | ((r == MOT_NONE ? 0 : r) << 8) | q << 16;
+    if (t < NKIT)
+        a = lane_at(trg.acc_k[t][v / DACC_N], t, v / DACC_N, T_DACC, step);
+    a = a == MOT_NONE ? 0 : a >> (v % DACC_N) & 1;
+    return (m & 0xFF) | ((r == MOT_NONE ? 0 : r) << 8) | q << 16 | a << 23;
 }
 /* seq_sink_t.early: track v's hit of `step` plays before its step: its condition and its own locks now */
 static void s_early(void *x, int t, int v, int step)
@@ -1097,6 +1104,7 @@ int engine_motion_part(int t, int v)
     case T_MICRO:
     case T_RTRG:
     case T_VEL:
+    case T_DACC:
     case T_DLEN: return (v >> 4) < NPARTS ? v >> 4 : PART_909;
     default: return PART_909;                     /* FX, master: the bar */
     }

@@ -65,7 +65,7 @@ static volatile uint8_t bt_gone;                  /* a link ended (the rack's su
                                                    * come all at once, and one lost here is a step out for good) */
 #define BRQ 16u
 #ifndef RKQ_LAST
-#define RKQ_LAST 70u                              /* (usb.c's; a test has none) */
+#define RKQ_LAST 71u                              /* (usb.c's; a test has none) */
 #endif
 #define BRQ_LEN 11u                               /* as usb.c RKQ_LEN */
 static uint32_t bm_q[BMQ] X0X_POOL;

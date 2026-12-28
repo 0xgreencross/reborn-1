@@ -1286,7 +1286,7 @@ static void clear_lanes(int pat, int part)
 }
 
 /* part `part` of pattern src onto pattern dst as part `to` (the same kind of machine), its lanes too when it is the
- * same part; 0 = done, -1 = lanes did not fit */
+ * same part (else only its drums' accents); 0 = done, -1 = lanes did not fit */
 static int copy_part(int dst, int src, int part, int to)
 {
     pattern_t *d = &proj.pat[dst];
@@ -1299,12 +1299,12 @@ static int copy_part(int dst, int src, int part, int to)
     } else
         d->bass[to - NKIT] = a->bass[part - NKIT];
     clear_lanes(dst, to);
-    for (k = 0; k < NLANE && part == to; k++) {       /* a copy lands on pattern dst: never copied again */
+    for (k = 0; k < NLANE; k++) {                     /* a copy lands on pattern dst: never copied again */
         const lane_t *l = &proj.arr.lane[k];
         int n, i;
-        if (!l->used || l->pat != src || l->part != part)
+        if (!l->used || l->pat != src || l->part != part || (part != to && l->t != T_DACC))
             continue;
-        if ((n = motion_alloc(proj.arr.lane, dst, part, l->t, l->v, l->i)) < 0) {
+        if ((n = motion_alloc(proj.arr.lane, dst, to, l->t, part == to ? l->v : to << 4 | (l->v & 15), l->i)) < 0) {
             rc = -1;
             break;
         }
@@ -2079,6 +2079,22 @@ static const uint8_t *vel_lane(int v)
     int k = motion_find(proj.arr.lane, seq.ppat[ui.part], ui.part, T_VEL, ui.part << 4 | v, 0);
     return k < 0 ? 0 : proj.arr.lane[k].val;
 }
+/* a drum's own accents (T_DACC): the lane that has drum v's in the pattern kit p plays, or 0; step s of it */
+static const uint8_t *acc_lane(int p, int v)
+{
+    int k = motion_find(proj.arr.lane, seq.ppat[p], p, T_DACC, p << 4 | v / DACC_N, 0);
+    return k < 0 ? 0 : proj.arr.lane[k].val;
+}
+static int acc_of(const uint8_t *l, int v, int s) { return l && l[s] != MOT_NONE ? l[s] >> (v % DACC_N) & 1 : 0; }
+static int drum_acc(int p, int v, int s) { return acc_of(acc_lane(p, v), v, s); }
+static int drum_acc_set(int p, int v, int s, int on)   /* 0: no lane left for it (MOTION FULL) */
+{
+    const uint8_t *l = acc_lane(p, v);
+    const int was = l && l[s] != MOT_NONE ? l[s] : 0, now = on ? was | 1 << (v % DACC_N) : was & ~(1 << (v % DACC_N));
+    if (now != was)
+        lane_put(p, v / DACC_N, T_DACC, s, now ? now : (int)MOT_NONE);
+    return drum_acc(p, v, s) == on;
+}
 static int vel_plain(void) { return is_drum() ? seq.accent_q7 : VEL_PLAIN; }   /* a step's that has none of its own */
 static int vel_of(const uint8_t *l, int s) { return l && s >= 0 && s < NSTEPS && l[s] != MOT_NONE ? l[s] : 0; }
 static int held_vel(void)                             /* the held step's */
@@ -2157,7 +2173,7 @@ static int step_get(int k)
         v = bass_gate_state(bp, s);
         return v == BASS_GS_TIE ? 1 : v;
     case ST_SLIDE: return (bp->step[slide_at(bp, s)].flags & BS_SLIDE) != 0;
-    case ST_ACC: return is_drum() ? sm_get(cur_pat()->drum[ui.part].accent, s) != 0 : (bp->step[s].flags & BS_ACCENT) != 0;
+    case ST_ACC: return is_drum() ? drum_acc(ui.part, ui.sel[ui.part], s) : (bp->step[s].flags & BS_ACCENT) != 0;
     case ST_VEL: return held_vel();
     case ST_COND:
         v = step_lane_get(T_PROB);
@@ -2232,9 +2248,11 @@ static void step_turn(int k, int e, int role)
     case ST_ACC:
         if (v == step_get(k))
             break;
-        if (is_drum())
-            sm_flip(cur_pat()->drum[ui.part].accent, s);
-        else
+        if (is_drum()) {                              /* this drum's own (ENV + the step: every drum's) */
+            ui.hold_used = 1;
+            ui.lock_only = 2;
+            drum_acc_set(ui.part, ui.sel[ui.part], s, v);
+        } else
             bp->step[s].flags ^= BS_ACCENT;
         break;
     case ST_VEL:                                      /* (back at the plain one: none of its own) */
@@ -2357,17 +2375,22 @@ static void drum_key(int v)
 
 #define STEP_TAP_MS 300u
 static uint32_t key_tap_ms;                            /* the key event's key: held this long (plat_key_tap_ms) */
-/* a white key: a step. An empty one is on at once; one already on comes off on a tap (a quick
- * release), and stays when held (its own knobs) */
+/* a white key: a step, as on a 909. An empty one is on at once; a tap (a quick release) on one that is on accents
+ * it, and on an accented one takes it off. Held, it stays as it is (its own knobs) */
 static void drum_step_up(int s)
 {
-    uint32_t *bits = cur_pat()->drum[ui.part].hit[ui.sel[ui.part]];
+    const int p = ui.part, v = ui.sel[p];
+    uint32_t *bits = cur_pat()->drum[p].hit[v];
     if (ui.hold_step != s)
         return;
     if (!ui.hold_created && !ui.hold_used && !ui.stepshow && key_tap_ms < STEP_TAP_MS) {
-        sm_flip(bits, s);
+        const int up = !drum_acc(p, v, s) && drum_acc_set(p, v, s, 1);   /* (no room for the accent: off) */
+        if (!up) {
+            drum_acc_set(p, v, s, 0);
+            sm_flip(bits, s);
+        }
         mark_dirty();
-        sp_step(s, 0);
+        sp_step(s, up ? 2 : 0);
     }
     if (ui.hold_created && ui.lock_only == 1) {       /* only locks on an empty step: a trigless lock */
         sm_flip(bits, s);
@@ -2399,6 +2422,7 @@ static int drum_step_down(int white)                  /* 1: the step is held */
     ui.lock_only = 0;
     ui.hold_created = !sm_get(bits, s);
     if (ui.hold_created) {
+        drum_acc_set(k, ui.sel[k], s, 0);
         sm_flip(bits, s);
         mark_dirty();
         sp_step(s, 0);
@@ -2711,10 +2735,14 @@ static void bass_step_up(int s)
     preview_off();
     if (ui.held_step != s)
         return;
-    if (!ui.step_created && !ui.step_edited && !ui.stepshow && key_tap_ms < STEP_TAP_MS) {   /* a tap takes it off */
-        bp->step[s].flags = G_REST;
+    if (!ui.step_created && !ui.step_edited && !ui.stepshow && key_tap_ms < STEP_TAP_MS) {   /* a tap accents a note, */
+        const int up = bstep_gate(&bp->step[s]) == G_NOTE && !(bp->step[s].flags & BS_ACCENT);
+        if (up)
+            bp->step[s].flags |= BS_ACCENT;
+        else
+            bp->step[s].flags = G_REST;                /* and takes an accented one, or a tie, off */
         mark_dirty();
-        sp_step(s, 0);
+        sp_step(s, up ? 2 : 0);
     }
     if (ui.step_created && ui.lock_only == 1) {       /* only locks on an empty step: a trigless lock */
         bp->step[s].flags = G_REST;
@@ -3733,22 +3761,29 @@ static void leds(void)
                 B(10, live.quantise);
             }
             if (steps_view()) {
-                const int acc = (ui.btn & (1u << B_ENV)) != 0, ph = is_drum() ? engine_drum_step(p, ui.sel[p]) : eng_step[TRK_BASS0 + bidx()];
-                for (i = 0; i < 16; i++) {            /* the steps: on, a 303's ties dim, the one playing the other way */
+                const int env = (ui.btn & (1u << B_ENV)) != 0, dr = is_drum();
+                const uint8_t *al = dr && !env ? acc_lane(p, ui.sel[p]) : 0;
+                const int ph = is_drum() ? engine_drum_step(p, ui.sel[p]) : eng_step[TRK_BASS0 + bidx()];
+                for (i = 0; i < 16; i++) {            /* the steps, as a 909's: on dim, accented bright (a
+                                                       * 303's ties dim), the one playing bright, dark if it is accented.
+                                                       * ENV held: the accents alone, bright */
                     const int s = step_of((int)i), in = s < steps_len();
-                    int on, tie = 0;
-                    if (is_drum())
-                        on = in && sm_get(acc ? cur_pat()->drum[p].accent : cur_pat()->drum[p].hit[ui.sel[p]], s);
-                    else {
+                    int on, acc;
+                    if (dr) {
+                        on = in && sm_get(env ? cur_pat()->drum[p].accent : cur_pat()->drum[p].hit[ui.sel[p]], s);
+                        acc = on && (env || acc_of(al, ui.sel[p], s));
+                    } else {
                         const bstep_t *st = &cur_pat()->bass[bidx()].step[s];
                         const int g = in ? bstep_gate(st) : G_REST;
-                        on = g == G_NOTE && (!acc || (st->flags & BS_ACCENT));
-                        tie = g == G_TIE;
+                        acc = g == G_NOTE && (st->flags & BS_ACCENT);
+                        on = env ? acc || g == G_TIE : g != G_REST;
                     }
-                    if (seq.playing && s == ph)
-                        on = !on;
-                    if (on || tie)
-                        W(i, on);
+                    if (seq.playing && s == ph) {
+                        on = !acc;
+                        acc = on;
+                    }
+                    if (on)
+                        W(i, acc);
                 }
             } else if (ui.view == V_GLO || ui.view == V_PERF) {
                 for (i = 8; i < 16; i++)
@@ -3972,14 +4007,17 @@ static uint32_t sp_ctx_sig(void)
     return h;
 }
 
-/* a step a key just put on or took off: "STEP 5 ON", "STEP 5 ON C3", "STEP 5 ACCENT" */
+/* a step a key just put on or took off: "STEP 5 ON", "STEP 5 ON C3", "STEP 5 ACCENT". accent: 1 the machine's or the
+ * 303's turned, 2 this step's put on */
 static void sp_step(int s, int accent)
 {
     char t[32], *q;
     if (!ann_on())
         return;
     q = put_i(put_s(t, "STEP "), s + 1);
-    if (is_drum()) {
+    if (accent == 2)
+        put_s(q, " ACCENT");
+    else if (is_drum()) {
         const dpart_t *d = &cur_pat()->drum[ui.part];
         if (accent)
             put_s(q, sm_get(d->accent, s) ? " ACCENT" : " NO ACCENT");

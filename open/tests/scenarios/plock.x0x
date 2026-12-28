@@ -19,11 +19,12 @@ expect sound0.0.0 64
 expect lanes 1
 expect laneval0.0.0.4 84
 expect laneval0.0.0.0 255
-# held without a knob: the step stays; a tap takes it off, and back on
+# held without a knob: the step stays; two taps take it off (the first accents it), and one back on
 key w0 down
 wait 600
 key w0 up
 expect hit0.0.0 1
+tapkey w0
 tapkey w0
 expect hit0.0.0 0
 tapkey w0

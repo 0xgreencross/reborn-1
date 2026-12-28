@@ -298,7 +298,7 @@ static void g_hmeter(int32_t x, int32_t y, int32_t w, int32_t h, int v, int n)
 
 /* ------------------------------------------------------------------ steps */
 typedef struct { uint8_t in, on, vel, rat, cond, lock, acc, play; } wst_t;   /* a drum's step as its button shows it */
-typedef struct { const uint8_t *vel, *rat, *prob; uint32_t lock[2]; } wlane_t;
+typedef struct { const uint8_t *vel, *rat, *prob, *acc; uint32_t lock[2]; } wlane_t;
 static const uint8_t *lane_of(int part, int v, int t)
 {
     const int k = motion_find(proj.arr.lane, seq.ppat[part], part, t, part << 4 | v, 0);
@@ -310,6 +310,7 @@ static void lanes_of(wlane_t *w, int kit, int v)                      /* the dru
     w->vel = lane_of(kit, v, T_VEL);
     w->rat = lane_of(kit, v, T_RTRG);
     w->prob = lane_of(kit, v, T_PROB);
+    w->acc = acc_lane(kit, v);
     w->lock[0] = w->lock[1] = 0;
     for (k = 0; k < NLANE; k++) {
         const lane_t *l = &proj.arr.lane[k];
@@ -329,7 +330,7 @@ static wst_t step_at(const wlane_t *w, int kit, int v, int s, int ph)
     e.rat = (uint8_t)(w->rat && w->rat[s] != MOT_NONE ? hits_of(w->rat[s]) : 0);
     e.cond = w->prob && w->prob[s] != MOT_NONE;
     e.lock = (uint8_t)(w->lock[s >> 5] >> (s & 31) & 1u);
-    e.acc = sm_get(d->accent, s) != 0;
+    e.acc = sm_get(d->accent, s) || acc_of(w->acc, v, s);
     e.play = s == ph;
     return e;
 }

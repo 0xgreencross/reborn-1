@@ -30,6 +30,11 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   for (let i = 0; i < 4; i++) await pg.click('#u-909 [aria-label="Longer"]'); await wait(400);
   ok((await ask(47, 0, 0))[2] === 20 && await txt('#u-909 .len') === '20', 'the 909 is 20 steps long');
   await pg.click('#u-909 .pg >> nth=1'); const h0 = await hit(18); await pg.click('#u-909 .dcell[data-t="0"][data-s="2"]'); await wait(300); ok(await hit(18) === 1 - h0, 'a step on its second page');
+  const own = async (s, t = 0) => (await ask(71, 0, 0))[2 + t * 10 + Math.floor(s / 7)] >> s % 7 & 1, cell = '#u-909 .dcell[data-t="3"][data-s="5"]';
+  if (await hit(21, 3)) { await pg.click(cell); await wait(300); if (await hit(21, 3)) { await pg.click(cell); await wait(300); } }
+  await pg.click(cell); await wait(300); ok(await hit(21, 3) === 1 && await own(21, 3) === 0, 'a step on');
+  await pg.click(cell); await wait(900); ok(await hit(21, 3) === 1 && await own(21, 3) === 1 && await pg.locator(cell + '.acc').count() === 1, 'pressed again, it is accented');
+  await pg.click(cell); await wait(300); ok(await hit(21, 3) === 0 && await own(21, 3) === 0, 'and then off');
   if (shots) await pg.locator('#u-909').screenshot({ path: shots + '/909.png' });
   for (let i = 0; i < 4; i++) await pg.click('#u-909 [aria-label="Shorter"]');
   // effects
