@@ -2,6 +2,8 @@
 /* X0X audio engine; see engine.h. */
 #include "engine.h"
 #include "plat.h"
+#include "../seq/arp.h"
+#include "../seq/tb3po.h"
 #include "../dsp/drum909.h"
 #include "../dsp/drum808.h"
 #include "../dsp/bass303.h"
@@ -245,7 +247,7 @@ static float mix_pl[NPARTS] = {1, 1, 1, 1}, mix_pr[NPARTS] = {1, 1, 1, 1};
 /* ------------------------------------------------------- command queue --- */
 /* uint32 commands, single producer (main loop) / single consumer (audio ISR):
  * type:4 | a:8 | b:8 | c:12 */
-enum { C_PARAM_T0 = 0, C_DRUM = 8, C_BON, C_BOFF, C_NOP };
+enum { C_PARAM_T0 = 0, C_DRUM = 8, C_BON, C_BOFF, C_NOP, C_ARP };
 #define CQ 1024u
 static uint32_t cq[CQ];
 static volatile uint32_t cq_w, cq_r;
@@ -1036,15 +1038,116 @@ static void s_drum(void *x, int kit, int v, float vel)
     else                                 /* the 808's unaccented hit sits at D8_VEL_NORMAL, not at our 909 level */
         drum808_trigger(&d808, v, vel >= 0.999f ? 1.0f : vel * (D8_VEL_NORMAL / D9_VEL_NORMAL));
 }
-static void s_bon(void *x, int p, int note, int acc, int sl)
+/* ------------------------------------------------------- arpeggiator --- */
+/* seq/arp.c's side here: its settings (the T_ARP lane of the pattern the 303 plays), its notes into the voice, out on
+ * MIDI, and to the main loop to record. ISR, but for the engine_key and engine_arp calls */
+static uint8_t arp_lane[NBASS] = {0xFF, 0xFF}, arp_pat[NBASS];   /* the lane found last (0xFF none), in which pattern */
+static uint8_t arp_midi[NBASS], arp_echo[NBASS];                 /* the note out on MIDI, + 1; blocks it may come back in */
+static volatile uint8_t arp_off_rec;                             /* step recording: what comes in plays as it is */
+static uint8_t key_plain[NBASS];                                 /* main loop: the key down went to the voice itself */
+
+static void arp_look(int b)
+{
+    arp_pat[b] = seq.ppat[PART_303A + b];
+    arp_lane[b] = (uint8_t)motion_find(mot.lane, arp_pat[b], PART_303A + b, T_ARP, (PART_303A + b) << 4, 0);
+}
+const uint8_t *arp_set_of(int b)
+{
+    const lane_t *l;
+    if (arp_pat[b] != seq.ppat[PART_303A + b])
+        arp_look(b);
+    l = &mot.lane[arp_lane[b] % NLANE];
+    return arp_lane[b] < NLANE && l->used && l->t == T_ARP && l->part == PART_303A + b && l->pat == arp_pat[b] ? l->val : 0;
+}
+static int arp_mode(int b) { return arp_get(arp_set_of(b), A_ON); }
+static int s_arped(void *x, int b)
 {
     (void)x;
+    return arp_keys_on(b) || arp_mode(b) == ARP_STEPS;
+}
+static void s_midi(void *x, uint8_t st, uint8_t d1, uint8_t d2);
+static void note_in_put(int part, int note, int vel, int legato, uint32_t more);
+static void arp_midi_off(int b)
+{
+    if (arp_midi[b] && seq.ch[TRK_BASS0 + b] != SEQ_CH_OFF)
+        s_midi(0, (uint8_t)(0x80 | seq.ch[TRK_BASS0 + b]), (uint8_t)(arp_midi[b] - 1u), 0);
+    arp_midi[b] = 0;
+}
+void arp_note_on(int b, int note, int acc, int slide, int keys)
+{
+    const int part = PART_303A + b, n = note + (pf.oct_mask >> part & 1u ? 12 : 0);
+    if (seq.playing && seq_silent(&seq) >> (MUTE_BASS0 + b) & 1u) {
+        arp_note_off(b);
+        return;
+    }
+    bass_on(b, n, acc, slide);
+    if (seq.send_notes && seq.ch[TRK_BASS0 + b] != SEQ_CH_OFF) {
+        const uint8_t was = arp_midi[b];
+        s_midi(0, (uint8_t)(0x90 | seq.ch[TRK_BASS0 + b]), (uint8_t)n, seq_bass_midi_vel(acc));
+        if (was != n + 1)                             /* (legato: the new note first) */
+            arp_midi_off(b);
+        arp_midi[b] = (uint8_t)(n + 1);
+        arp_echo[b] = 6;
+    }
+    if (keys && seq.playing && arp_mode(b) != ARP_STEPS)
+        note_in_put(part, note, STEP_FLAG(acc) ? 127 : 90, slide, NI_ARP);
+}
+void arp_note_off(int b)
+{
+    bass_off(b);
+    arp_midi_off(b);
+}
+/* a key of 303 b, the panel's or MIDI's, to the arpeggiator. STEPS: REC takes the key's own note, not what comes of it */
+static void arp_key_in(int b, int note, int down, int acc)
+{
+    if (down && seq.playing && arp_mode(b) == ARP_STEPS)
+        note_in_put(PART_303A + b, note, STEP_FLAG(acc) ? 127 : 90, arp_keys_on(b), 0);
+    arp_key(b, note, down, acc);
+}
+void engine_arp(int b, int op, int note, int acc)
+{
+    cq_put(C_ARP, (uint32_t)b, (uint32_t)(note < 0 ? 0 : note > 127 ? 127 : note), (uint32_t)(op | (acc & 255) << 4));
+}
+static int key_mode(int b)                            /* main loop: ARP on 303 b's pattern */
+{
+    const int k = motion_find(mot.lane, seq.ppat[PART_303A + b], PART_303A + b, T_ARP, (PART_303A + b) << 4, 0);
+    return k < 0 ? ARP_OFF : arp_get(mot.lane[k].val, A_ON);
+}
+int engine_arp_keys(int b) { return !arp_off_rec && key_mode(b) != ARP_OFF; }
+void engine_key_on(int b, int note, int acc, int legato)
+{
+    key_plain[b] = (uint8_t)!engine_arp_keys(b);
+    if (key_plain[b])
+        engine_bass_on(b, note, acc, legato);
+    else
+        engine_arp(b, EA_DOWN, note, acc);
+}
+void engine_key_off(int b, int note)
+{
+    engine_arp(b, EA_UP, note, 0);
+    if (key_plain[b])
+        engine_bass_off(b);
+}
+void engine_arp_bypass(int on) { arp_off_rec = (uint8_t)on; }
+
+static void s_bon(void *x, int p, int note, int acc, int sl)
+{
+    if (s_arped(x, p)) {                              /* its arpeggiator's: the keys held go first */
+        if (arp_mode(p) == ARP_STEPS)
+            arp_step(p, prob_skip(PART_303A + p, 0) ? -1 : note, acc);
+        return;
+    }
     if (prob_skip(PART_303A + p, 0))                  /* skipped: a rest */
         bass_off(p);
     else
         bass_on(p, note + (pf.oct_mask >> (PART_303A + p) & 1u ? 12 : 0), acc, sl);
 }
-static void s_boff(void *x, int p) { (void)x; bass_off(p); }
+static void s_boff(void *x, int p)
+{
+    (void)x;
+    if (!arp[p].sounding)                             /* (the arpeggio's note has its own end) */
+        bass_off(p);
+}
 static void s_midi(void *x, uint8_t st, uint8_t d1, uint8_t d2)
 {
     uint32_t cin = st >= 0xF0 ? 0x0Fu : (uint32_t)(st >> 4);
@@ -1058,6 +1161,10 @@ static void s_step(void *x, int t, int p)
     if (t == PART_909)
         build_step();                                 /* BUILD: its roll and filter ride the 909's steps */
     cond_step(t, p);                                  /* first: the locks below follow the conditions */
+    if (t >= TRK_BASS0 && arp[t - TRK_BASS0].src &&   /* ARP at STEPS: a rest ends what the line's last note began */
+        (arp_mode(t - TRK_BASS0) != ARP_STEPS || seq_silent(&seq) >> (MUTE_BASS0 + t - TRK_BASS0) & 1u ||
+         bstep_gate(&seq.pat[seq.ppat[t]].bass[t - TRK_BASS0].step[p]) == G_REST))
+        arp_step(t - TRK_BASS0, -1, 0);
     if (mot_on)
         motion_step(&mot, t, seq.ppat[t], p, seq_next_step(&seq, t, p), seq_part_len(&seq, t));
 }
@@ -1105,6 +1212,7 @@ int engine_motion_part(int t, int v)
     case T_RTRG:
     case T_VEL:
     case T_DACC:
+    case T_ARP:
     case T_DLEN: return (v >> 4) < NPARTS ? v >> 4 : PART_909;
     default: return PART_909;                     /* FX, master: the bar */
     }
@@ -1127,11 +1235,15 @@ static int s_cond_ok(void *x, int part, int v)
 static void s_hit(void *x, int kit, int v, float vel, int pitch);
 static void s_bass_raw(void *x, int p, int note, int acc, int sl)
 {
-    (void)x;
+    if (s_arped(x, p)) {
+        if (arp_mode(p) == ARP_STEPS)
+            arp_step(p, note, acc);
+        return;
+    }
     bass_on(p, note + (pf.oct_mask >> (PART_303A + p) & 1u ? 12 : 0), acc, sl);
 }
 static const seq_sink_t SINK = {s_drum_seq, s_bon, s_boff, s_midi, s_step, 0, s_steptime, s_early, s_drum_x,
-                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_dlens};
+                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_arped, s_dlens};
 
 /* ------------------------------------------------------------- MIDI CC --- */
 /* The fixed CC map (engine.h). A part's CCs on its own channel, the mixer's, the FX's and the master's on
@@ -1377,11 +1489,25 @@ int engine_cc_take(uint32_t *pkt)
 
 /* ---------------------------------------------------------------- MIDI in --- */
 static volatile uint8_t bass_held[NBASS];   /* note held from MIDI, plus 1 (0: none), for legato = slide */
-int engine_midi_held(int b) { return bass_held[b]; }
+int engine_midi_held(int b)
+{
+    const arp_t *a = &arp[b];
+    int k;
+    if (!a->nk)
+        return bass_held[b];
+    if (key_mode(b) != ARP_STEPS)
+        return a->sounding;                           /* (what is recorded: the arpeggio's notes) */
+    for (k = a->nk; k-- > 0;)                         /* STEPS: the keys' own */
+        if (a->down[k])
+            return a->key[k] + 1;
+    return 0;
+}
 /* a part's MIDI channel is about to change: its held notes' offs would not find it any more */
 void engine_midi_let_go(int part)
 {
     int k = part - PART_303A;
+    if (k >= 0 && k < NBASS)
+        engine_arp(k, EA_CLEAR, 0, 0);
     if (k >= 0 && k < NBASS && bass_held[k]) {
         bass_held[k] = 0;
         engine_bass_off(k);
@@ -1393,14 +1519,14 @@ void engine_midi_let_go(int part)
 #define NOTE_INQ 32u
 static volatile uint32_t note_inq[NOTE_INQ] POOL;
 static volatile uint8_t note_in_w POOL, note_in_r POOL;
-static void note_in_put(int part, int note, int vel, int legato)
+static void note_in_put(int part, int note, int vel, int legato, uint32_t more)
 {
     uint8_t w = note_in_w;
     if ((uint8_t)(w - note_in_r) >= NOTE_INQ)
         return;
     note_inq[w % NOTE_INQ] = (uint32_t)part | (uint32_t)note << 3 | (uint32_t)vel << 10 |
                              ((part < NKIT ? (uint32_t)engine_drum_step(part, note) : eng_step[part]) & 63u) << 17 |
-                             (seq.ppat[part] & 31u) << 23 | (seq.playing ? 1u << 28 : 0u) | (legato ? 1u << 29 : 0u);
+                             (seq.ppat[part] & 31u) << 23 | (seq.playing ? 1u << 28 : 0u) | (legato ? 1u << 29 : 0u) | more;
     __asm__ volatile("" ::: "memory");
     note_in_w = (uint8_t)(w + 1u);
 }
@@ -1433,8 +1559,10 @@ static void midi_in(uint32_t pkt)
     if (ty == 0xB0) {
         if (d1 == 120 || d1 == 123) {                   /* all sound / notes off: the part's MIDI-held notes */
             for (k = 0; k < NBASS; k++)
-                if (seq.ch[TRK_BASS0 + k] == ch && bass_held[k]) {
-                    bass_off(k);
+                if (seq.ch[TRK_BASS0 + k] == ch) {
+                    arp_let_go(k);
+                    if (bass_held[k])
+                        bass_off(k);
                     bass_held[k] = 0;
                 }
         } else
@@ -1452,19 +1580,25 @@ static void midi_in(uint32_t pkt)
             for (v = 0; v < NDRUM; v++)
                 if ((k ? GM8 : GM)[v] == d1) {
                     s_drum(0, k, v, (float)d2 / 127.0f);
-                    note_in_put(PART_909 + k, v, d2, 0);
+                    note_in_put(PART_909 + k, v, d2, 0, 0);
                 }
         }
     for (k = 0; k < NBASS; k++)                         /* the 303s: overlapping notes slide */
         if (seq.ch[TRK_BASS0 + k] == ch) {
-            if (ty == 0x90) {
+            if (ty == 0x90 && !arp_off_rec && arp_mode(k) != ARP_OFF) {
+                if (arp_echo[k] && arp_midi[k] == d1 + 1u)
+                    arp_echo[k] = 0;                    /* (its own note, sent back by the computer) */
+                else
+                    arp_key_in(k, d1, 1, d2 >= MIDI_ACCENT);
+            } else if (ty == 0x90) {
                 bass_on(k, d1, d2 >= MIDI_ACCENT, bass_held[k] != 0);
-                note_in_put(PART_303A + k, d1, d2, bass_held[k] != 0);
+                note_in_put(PART_303A + k, d1, d2, bass_held[k] != 0, 0);
                 bass_held[k] = (uint8_t)(d1 + 1u);
             } else if (ty == 0x80 && bass_held[k] == d1 + 1u) {
                 bass_off(k);
                 bass_held[k] = 0;
-            }
+            } else if (ty == 0x80)
+                arp_key_in(k, d1, 0, 0);
         }
 }
 
@@ -1484,6 +1618,14 @@ static void drain(void)
             bass_on((int)a, (int)b, (int)(v >> 1), (int)(v & 1u));
         else if (type == C_BOFF && a < NBASS)
             bass_off((int)a);
+        else if (type == C_ARP && a < NBASS)
+            switch (v & 15u) {
+            case EA_UP:
+            case EA_DOWN: arp_key_in((int)a, (int)b, (v & 15u) == EA_DOWN, (int)(v >> 4)); break;
+            case EA_HOLD: arp_hold((int)a, (int)b); break;
+            case EA_OCT: arp_move((int)a, (int)b - 64); break;
+            default: arp_let_go((int)a); break;
+            }
     }
     cq_r = r;
     while (guard-- && plat_midi_in(&pkt))
@@ -2589,11 +2731,16 @@ void engine_render(int32_t *out_lr, uint32_t n)
     hush_step = (hush_b - hush_a) / (float)n;
     {
         PROF_T(pt);
+        i = eng_prof_frames >> 8 & 1u;                 /* (one 303's settings looked up a block) */
+        arp_look((int)i);
+        for (p = 0; p < NBASS; p++)
+            arp_echo[p] -= arp_echo[p] != 0;
         drain();
         if (mot_on)
             motion_tick(&mot, n);
         fxbus_set_bpm(&fx, seq_tempo_steady(&seq));   /* (an external clock's, held steady: #51) */
         seq_advance(&seq, 0, &SINK);
+        arp_run(&seq, 0);
         PROF_ADD(PR_SEQ, pt);
     }
     if (hush_req && seq.playing && quiet_n) {            /* PLAY in a save's silence: heard from its first sample */
@@ -2603,12 +2750,13 @@ void engine_render(int32_t *out_lr, uint32_t n)
     }
     mutes_apply();
     while (done < n) {
-        uint32_t k = seq_until_event(&seq, n - done);
+        uint32_t k = arp_until(&seq, seq_until_event(&seq, n - done));
         render_sub(out_l + done, out_r + done, k);
         hush_at += hush_step * (float)k;
         {
             PROF_T(pt);
             seq_advance(&seq, k, &SINK);
+            arp_run(&seq, k);
             PROF_ADD(PR_SEQ, pt);
         }
         done += k;
@@ -2774,6 +2922,8 @@ void engine_init(pattern_t *patterns, song_t *song, lane_t *lanes, const sound_t
         part_tail[p] = 0;
     seq_init(&seq, patterns);
     seq.song = song;
+    scale_bind(patterns);
+    arp_init();
     motion_init(&mot, lanes);
     mot.base = mot_base;
     mot.apply = mot_apply;

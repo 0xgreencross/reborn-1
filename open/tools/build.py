@@ -54,7 +54,7 @@ HOT = {"x0x.c": ["fm1_timer5_irq", "uac_rd", "uac_wr"],
        "dsp/rbdrum.c": ["rbd_render", "rbs_read", "src_read", "src_raw", "voice_run", "mix_moving", "d9_shape_other"],
        "dsp/fxbus.c": ["fx_room", "fx_rm_net_blk", "fx_rm_net_part", "fx_rm_commit_all", "fx_rm_fetch_all", "fx_delay"],
        "dsp/master.c": ["comp_filt"]}
-OS_UNITS = ["seq/sequencer.c", "seq/tb3po.c", "seq/pattern.c"]
+OS_UNITS = ["seq/sequencer.c", "seq/tb3po.c", "seq/arp.c", "seq/pattern.c"]
 C1_FRAMES = {"fm1_c1_main", "core2_job", "bass_render", "bass303_render", "bass303_post", "drive_block", "drive_soft", "drive_rat",
              "run_control", "rb303_render", "drum808_render_st", "rbd_render", "src_read", "rbs_read",
              "mono_chain", "kit8_chain", "mx_strip_process", "strip_run", "strip_inserts", "fxins_process", "run", "dyn_process",

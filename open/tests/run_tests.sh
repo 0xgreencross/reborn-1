@@ -29,11 +29,11 @@ seq_test() {
     if [ -f "$TB3PO_REF" ]; then
         ref="$(cd "$(dirname "$TB3PO_REF")" && pwd)/$(basename "$TB3PO_REF")"
         $CC -O2 -ffp-contract=off -Wall -Wextra "-DREF_TB3PO=\"$ref\"" -o $OUT/seq_test tests/host/seq_test.c \
-            firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/pattern.c || return 1
+            firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/arp.c firmware/src/seq/pattern.c || return 1
     else
         echo "(no schwung-tb3po checkout at $TB3PO_REF: the TB-3PO comparison is skipped)"
         $CC -O2 -ffp-contract=off -Wall -Wextra -o $OUT/seq_test tests/host/seq_test.c \
-            firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/pattern.c || return 1
+            firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/arp.c firmware/src/seq/pattern.c || return 1
     fi
     $OUT/seq_test
 }
@@ -121,7 +121,7 @@ run splash sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_
 # the MIDI CC map (engine.c): the drum voices' pots by name, every CC its pot's own (or an alias), a value out and
 # back in unchanged (after the host build: the engine needs its generated tables)
 ENG_U="$(echo firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c firmware/src/dsp/bass303.c firmware/src/dsp/rb303.c \
-    firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/dsp/fxmem.c firmware/src/dsp/mixer.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c \
+    firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/dsp/fxmem.c firmware/src/dsp/mixer.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/arp.c \
     firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c)"
 run midicc sh -c "$CC -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -DX0X_HOST \
     -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/midicc_test tests/host/midicc_test.c $ENG_U -lm && $OUT/midicc_test"

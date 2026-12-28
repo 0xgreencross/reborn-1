@@ -20,7 +20,7 @@ WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26]; BLACK = [1, 
 
 
 def build(so):
-    src = "dsp/rbdrum dsp/drum909 dsp/drum808 dsp/bass303 dsp/rb303 dsp/fxbus dsp/master dsp/fxmem dsp/mixer dsp/fxslot dsp/fxins seq/sequencer seq/tb3po seq/pattern seq/motion app/engine".split()
+    src = "dsp/rbdrum dsp/drum909 dsp/drum808 dsp/bass303 dsp/rb303 dsp/fxbus dsp/master dsp/fxmem dsp/mixer dsp/fxslot dsp/fxins seq/sequencer seq/tb3po seq/arp seq/pattern seq/motion app/engine".split()
     subprocess.run(["clang", "-O2", "-ffp-contract=off", "-std=gnu99", "-w", "-shared", "-fPIC", "-DX0X_HOST", "-DX0X_WEB", "-I.", "-Ifirmware/src", "-Ifirmware/src/dsp", "-Ibuild/gen", "-o", so,
                     os.path.join(HERE, "sim.c")] + [f"firmware/src/{s}.c" for s in src] + ["-lm"], cwd=OPEN, check=True)
 
