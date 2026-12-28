@@ -2442,12 +2442,10 @@ static void drum_key(int v)
     if (ui.btn & (1u << B_ENV))
         ui.btn_used |= 1u << B_ENV;
     if (live_rec()) {
-        int mic, ahead, ph;
-        const int s = trk_at(trk_of(k, v), &ph);
+        int mic, ahead;
         if (ui.btn & (1u << B_ENV))
-            sm_set(cur_pat()->drum[k].accent, engine_drum_len(k, v) ? rec_step(TRK_DRUM + k)
-                                                                   : rec_near(trk_of(k, v), rec_step(TRK_DRUM + k), ph, &mic, &ahead));
-        drum_live(k, v, seq.ppat[k], s, ph, 0, 0);
+            sm_set(cur_pat()->drum[k].accent, engine_drum_len(k, v) ? rec_step(TRK_DRUM + k) : rec_now(trk_of(k, v), &mic, &ahead));
+        drum_now(k, v, 0);
     } else if (step_rec()) {                          /* step recording: the drums of a step, until all keys are up */
         const int s = cursor();
         step_wipe(trk_of(k, v), seq.ppat[k], s);
@@ -2711,11 +2709,8 @@ static int bass_kbd_down(int key)                     /* the note: its key's rel
             hold_len.t = plat_ms();
         } else
             bass_rec_step(b, n, acc, legato);
-    } else if (live_rec()) {
-        int ph;
-        const int s = trk_at(NKIT * NDRUM + b, &ph);
-        bass_live(b, seq.ppat[PART_303A + b], s, ph, n, acc, legato, 0);
-    }
+    } else if (live_rec())
+        bass_now(b, n, acc, legato);
     return n;
 }
 static void bass_kbd_up(int b, int n)

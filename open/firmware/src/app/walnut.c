@@ -533,7 +533,7 @@ static const char *shortname(const char *n, int px)                  /* under a 
         {"LOW BOOST", "LO BOOST", "LO BST"},                          /* (these three everywhere) */
         {"LOW CUT", 0, "LO CUT"}, {"TO BUS B", 0, "BUS B"}, {"FEEDBACK", 0, "FEEDBK"}, {"VELOCITY", 0, "VELO"}, {"RAT PITCH", 0, "PITCH"},
         {"PUMP BY", 0, "BY"}, {"DRUM LEN", 0, "DR LEN"}, {"FREE PLAY", 0, "FREE"}, {"PRE DELAY", 0, "PREDLY"}, {"HI ATTEN", 0, "HI ATT"},
-        {"HI BOOST", 0, "HI BST"}, {"COMPRESS", 0, "COMP"}, {"PEAK RED", 0, "PEAK"}, {"DARKNESS", 0, "DARK"}};
+        {"HI BOOST", 0, "HI BST"}, {"COMPRESS", 0, "COMP"}, {"PEAK RED", 0, "PEAK"}, {"DARKNESS", 0, "DARK"}, {"QUANTIZE", 0, "QUANT"}, {"COUNT IN", 0, "COUNT"}};
     uint32_t i;
     for (i = 0; i < (px ? sizeof S / sizeof S[0] : 3u); i++)
         if (name_is_s(S[i][0], n))

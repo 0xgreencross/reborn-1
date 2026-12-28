@@ -73,6 +73,12 @@ static int rec_near(int k, int step, int ph, int *mic, int *ahead)
     return n;
 }
 
+static int rec_now(int k, int *mic, int *ahead)       /* where a hit of track k would go now */
+{
+    int ph, s = trk_at(k, &ph);
+    return rec_near(k, s, ph, mic, ahead);
+}
+
 static void step_wipe(int k, int pat, int s)           /* the step's note, and all that was its own (its locks stay) */
 {
     static const uint8_t L[4] = {T_PROB, T_MICRO, T_RTRG, T_VEL};
@@ -153,6 +159,11 @@ static void drum_live(int p, int v, int pat, int s, int ph, int vel, int rt)
     } else
         drum_put(k, pat, s, vel, rt, mic);
 }
+static void drum_now(int p, int v, int vel)            /* the same, played by a key now */
+{
+    int ph, s = trk_at(trk_of(p, v), &ph);
+    drum_live(p, v, seq.ppat[p], s, ph, vel, 0);
+}
 static void bass_rec(int b, bpart_t *bp, int s, int n, int acc, int legato, int midi);
 /* a 303's note, the same way */
 static void bass_live(int b, int pat, int s, int ph, int n, int acc, int legato, int midi)
@@ -182,6 +193,11 @@ static void bass_live(int b, int pat, int s, int ph, int n, int acc, int legato,
     late[k].midi = (uint8_t)midi;
     late[k].mic = (int8_t)mic;
 }
+static void bass_now(int b, int n, int acc, int legato)
+{
+    int ph, s = trk_at(NKIT * NDRUM + b, &ph);
+    bass_live(b, seq.ppat[PART_303A + b], s, ph, n, acc, legato, 0);
+}
 static void pend_put(int k)
 {
     const int s = late[k].step, pat = late[k].pat, b = k - NKIT * NDRUM;
@@ -203,8 +219,7 @@ static void pend_put(int k)
 
 static void wipe_on(int k)                             /* erase from here on, while it is held */
 {
-    int mic, ahead, ph, s = trk_at(k, &ph);
-    s = rec_near(k, s, ph, &mic, &ahead);
+    int mic, ahead, s = rec_now(k, &mic, &ahead);
     late[k].on = 0;
     wipe[k].left = WIPE_HELD;
     wipe[k].last = (uint8_t)s;
@@ -228,7 +243,7 @@ static void rec_drop(void)                             /* nothing on its way any
 
 static void rec_tick(void)                             /* each pass of the main loop */
 {
-    int k, s, ph, mic, ahead;
+    int k, s, mic, ahead;
     if (count_in.on) {
         const uint32_t beat = (uint32_t)(60000.0f / seq.bpm), at = plat_ms() - count_in.t0;
         if (!ui.rec || seq_busy(&seq))
@@ -257,8 +272,7 @@ static void rec_tick(void)                             /* each pass of the main 
         if (wipe[k].left && (ui.rec || (ui.btn & (1u << B_REC)))) {
             const int len = trk_len(k);
             int fwd = part < NKIT || pat_of(part)->bass[part - PART_303A].dir == DIR_FWD;
-            s = trk_at(k, &ph);
-            s = rec_near(k, s, ph, &mic, &ahead);
+            s = rec_now(k, &mic, &ahead);
             fwd &= (s - wipe[k].last + 2 * len) % len <= len / 2;   /* (a punch-in may play it backwards) */
             while (wipe[k].left && wipe[k].last != s) {   /* (more than one: the loop was late) */
                 wipe[k].last = (uint8_t)(fwd && wipe[k].last < len ? (wipe[k].last + 1) % len : s);
@@ -273,8 +287,7 @@ static void rec_tick(void)                             /* each pass of the main 
     }
     if (roll.on) {                                     /* the next step's hits, written before the sequencer plays them */
         k = trk_of(roll.part, roll.v);
-        s = trk_at(k, &ph);
-        s = rec_near(k, s, ph, &mic, &ahead);
+        s = rec_now(k, &mic, &ahead);
         if (!ui.rec)
             roll.on = 0;
         else if (s != roll.last) {
@@ -291,12 +304,11 @@ static int pads_on(void) { return ui.rec && seq.playing && is_drum() && steps_vi
 static int pad_down(int w)                             /* 1: a roll, until its key is let go */
 {
     const int p = ui.part, v = ui.sel[p], k = trk_of(p, v);
-    int ph;
-    const int s = trk_at(k, &ph);
+    int mic, ahead, s;
     if (pads_on() == 1) {
         const int vel = w > 14 ? 127 : 8 * (w + 1);
         engine_drum(p, v, (float)vel / 127.0f);
-        drum_live(p, v, seq.ppat[p], s, ph, vel, 0);
+        drum_now(p, v, vel);
         return 0;
     }
     if ((w & 7) > 5)
@@ -306,7 +318,8 @@ static int pad_down(int w)                             /* 1: a roll, until its k
     roll.v = (uint8_t)v;
     roll.rt = (uint8_t)((w & 7) | (w > 7 && (w & 7) ? 1 << 3 : 0));
     roll.last = 255;
-    if (ph < 24) {                                     /* its first hit now; the rest the sequencer plays */
+    s = rec_now(k, &mic, &ahead);
+    if (!ahead) {                                      /* its first hit now; the rest the sequencer plays */
         engine_drum(p, v, 0.75f);
         roll.last = (uint8_t)s;
         if (rec_room(k, seq.ppat[p], roll.last))
