@@ -73,8 +73,9 @@ Look up what you want to do, or go straight to a chapter. "Hold HOME and press" 
 | make a groove without an FM-1 | Open [the online version](https://reborn.greencross.art/play/). See [Play it online](#s17). |
 | control the FM-1 from a bigger screen | Open [the control page](https://reborn.greencross.art/control/). See [Control it from another screen](#s16). |
 | write a beat | Choose the 909 or 808 and press SEQ. A black key chooses a drum, the white keys place it. |
-| take a hit off | Tap its white key again. |
-| add an accent | On STEPS, hold ENV and press the step's white key. |
+| add an accent | On STEPS, tap the step's white key a second time. Its light goes from dim to full. |
+| take a hit off | Tap its white key until the light is out: once more after the accent. |
+| accent every drum on a step | On STEPS, hold ENV and press the step's white key. |
 | make one step softer or louder | On STEPS, hold the step and turn KNOB 1 on a drum. On a 303, press SEL first. See [Velocity](#velocity). |
 | have a bass line written | Choose a 303, press ARP, then white key 1. |
 | write a bass note by hand | Choose a 303 and press SEQ. Hold a step and turn KNOB 1. |
@@ -194,7 +195,7 @@ You can also hold GLO and press the button. That's the way for FX, whose keys ar
 
 ### What the lights say {#lights}
 
-A bright key is on, or chosen. A dim key is there for you to choose. The button of the screen you're on is lit.
+A bright key is on, or chosen. A dim key is there for you to choose. On STEPS, a dim key is a step that plays and a bright one is accented. The button of the screen you're on is lit.
 
 ---
 
@@ -274,9 +275,19 @@ On the 808, five keys have a second drum: congas for the three toms, claves for 
 
 ![STEPS of the 808's snare while it plays](img/ww/808.png)
 
-Press SEQ. Press a black key to choose a drum, then white keys to place it. Tap a step again to take it off. The four knobs are the drum's most useful ones.
+Press SEQ. Press a black key to choose a drum, then white keys to place it. The four knobs are the drum's most useful ones.
 
-To add an accent, hold ENV and press the step. Every drum on that step plays louder. To set how hard one drum hits on one step, see [Velocity](#velocity).
+Each white key goes round three states, as on the classic drum machines:
+
+| Tap | The step | Its light |
+|---|---|---|
+| once | plays | dim |
+| again | plays with an accent, louder | full |
+| a third time | is off | out |
+
+The accent belongs to the drum you chose. The other drums on that step stay as they are. While ReBorn-1 plays, a full light runs along the keys, and an accented step goes dark as it passes.
+
+To accent every drum on a step at once, hold ENV and press the step. While you hold ENV, the lights show those accents. They add to the drums' own and don't show in the lights of a single drum, but the screen shows both. To set how hard one drum hits on one step, see [Velocity](#velocity).
 
 While ReBorn-1 is stopped, you hear a drum as you choose it. While it plays you don't, so you can't add a stray hit by accident. To hear it every time, set KEY SOUND to ALWAYS in SETUP.
 
@@ -314,7 +325,7 @@ Two bass lines. The two are the same machine, but each has its own sound and its
 
 ![STEPS of the 303A: a roll with the notes as bars, high notes higher, over a piano keyboard](img/ww/303-steps.png)
 
-Press SEQ with a 303 chosen. The roll shows the notes, from low to high. Press a white key to turn a step on, and tap it to turn it off.
+Press SEQ with a 303 chosen. The roll shows the notes, from low to high. Press a white key to turn a step on. Tap it again to accent the note, and once more to turn it off. The light is dim for a note and full for an accented one. A step that a [long note](#bass-long) holds is dim too, and one tap turns it off.
 
 ![A step of the 303A held: the knobs are NOTE, LENGTH, SLIDE and ACCENT](img/ww/303-held.png)
 
@@ -323,7 +334,7 @@ Hold a step and turn the knobs:
 - KNOB 1 sets the note. OCT- and OCT+ move it an octave.
 - KNOB 2 sets how long it plays: REST, a number of steps, or TIE.
 - KNOB 3 is the slide. It glides from this note into the next.
-- KNOB 4 is the accent. Holding ENV and pressing the step does the same.
+- KNOB 4 is the accent. A second tap on the step, or ENV held and the step, does the same.
 
 Press SEL while you hold the step for the next four knobs: [velocity](#velocity), [conditions](#cond), [ratchets](#ratchets), [timing](#micro) and then the [p-locks](#p-locks).
 
@@ -622,7 +633,7 @@ A step can have p-locks and a [condition](#cond) at the same time. The locks the
 
 ### When it says MOTION FULL {#motion-full}
 
-All your patterns together have room for 160 recorded or locked knobs. Each knob counts once per pattern, however many steps use it, and so do each drum's or bass line's velocities, and its set of conditions, ratchets and timing. When there's no more room, clear some you don't need.
+All your patterns together have room for 160 recorded or locked knobs. Each knob counts once per pattern, however many steps use it, and so do each drum's or bass line's velocities, and its set of conditions, ratchets and timing. All the accents of a drum machine count as one or two. When there's no more room, clear some you don't need. Until then, a second tap on a drum's step turns it off, without the accent.
 
 ---
 
@@ -690,7 +701,7 @@ Velocity is saved with the pattern, and copy and undo take it along. A step you 
 Hold a step and turn RATCHET, KNOB 3. On a 303, press SEL first.
 
 - RATCHET is how many hits: 1, then 2, 3, 4, 6 or 8 HITS, or FLAM, which adds a soft hit just before. Turn it further to spread the hits over two steps: 2 IN 2 to 8 IN 2.
-- RAMP makes them get louder or softer. It's in the next set of knobs: press SEL.
+- RAMP makes them get louder or softer. It's in the next set of knobs: press SEL. On a drum, its ACCENT is there too.
 - RAT PITCH, beside it, makes them rise or fall.
 
 ![Five versions of one step: one hit; three hits in the step; four hits getting louder; a flam, with a soft hit just before; and one hit 6/48 of a step early.](img/ww/draw-ratchet.svg "Five versions of one step")

@@ -4,7 +4,7 @@ Press [SEQ] for the steps of the 909, a drum machine. Press black key [B1] to ch
 
 !press b1,w1,w5,w9,w13
 
-Press [PLAY]. The sixteen white keys are the sixteen steps of one bar. Tap a lit key to take its hit off.
+Press [PLAY]. The sixteen white keys are the sixteen steps of one bar. A tap turns a step on and its key lights dimly. Tap it again for an accent, and the light is full. A third tap takes it off.
 
 On a phone or tablet, tap Play this FM-1 to open it at finger size. Drag a knob sideways to turn it.
 
@@ -85,7 +85,7 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Copy the pattern | [SAVE] | press a white key |
 | Clear this part | [SAVE] | press [REC] |
 | Put a knob back to its default | [SAVE] | turn the knob |
-| Accent a step | [ENV] | press its white key, on STEPS |
+| Accent every drum on a step | [ENV] | press its white key, on STEPS |
 | Change one step | its white key, on STEPS | turn the knobs. [More](full.html#conditions) |
 | Play an effect from any screen | [FX] | press any key |
 | Let go of every effect at once | [FX] | press [SEL]. [More](full.html#let-go) |

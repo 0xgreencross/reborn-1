@@ -5,6 +5,9 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **The step keys work as on the classic drum machines.** Tap a step and it plays, its key lit dimly. Tap it again and it is
+  accented, its key fully lit. Tap it once more and it's off. The accent is that drum's alone, on the 909 and the 808, and the
+  303s work the same way. ENV held and a step still accents every drum on it. The control page's steps do the same.
 - **Let go of every effect with one press.** On PUNCH-INS, SEL ends all the effects you left on at the same moment and opens the
   filter. From any other screen, hold FX and press SEL. The light of FX blinks while something is left on. DROP and BUILD come
   back at once then, not at the next bar.
