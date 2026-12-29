@@ -80,27 +80,6 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   await p.waitForTimeout(1500);
   ok(!errors.length, "front page: no errors " + errors);
 }
-{ // no limit anywhere, whatever the function answers; past its own limit the link comes by email
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  await p.route("**/api/places?*", (r) => r.fulfill({ json: { open: false } }));
-  await p.route("**/api/signup", (r) => r.fulfill({ json: { waiting: "w".repeat(32) } }));
-  let left = null;
-  await p.route("**/api/forget", (r) => { left = r.request().postDataJSON().key; return r.fulfill({ json: { ok: true } }); });
-  await p.goto(s.url + "/");
-  await p.waitForTimeout(800);
-  ok(await p.textContent("#join") === "Join the beta" && await p.textContent("#signup .go") === "Join the beta" && !/\b100 (testers|people|places)|waiting list|beta is full/.test(await p.innerText("main")), "the front page names no limit");
-  await p.locator("#beta").scrollIntoViewIfNeeded();
-  await shot(p, "full");
-  await p.fill("#email", "eve@example.com");
-  await p.click("#signup button");
-  await p.locator("#waits").waitFor();
-  ok(/email you your own install link/.test(await p.textContent("#waited")), "past the function's limit, the link comes by email");
-  await shot(p, "waiting");
-  await p.click("#leave");
-  await p.waitForFunction(() => /deleted/.test(document.getElementById("waited").textContent));
-  ok(left === "w".repeat(32) && !(await p.locator("#leave").isVisible()), "someone who waits takes themselves off the list");
-  await p.close();
-}
 { // feedback, in the browser that opened an install link, and in another
   const mine = (await (await fetch(s.url + "/api/signup", { method: "POST", body: JSON.stringify({ email: "cat@example.com", os: "mac" }) })).json()).link;
   const { p, errors, text } = await page(mine);

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The beta's three emails and the news, sent from the project's own mailbox at DreamHost. MAIL_PASSWORD is that mailbox's password, set at Netlify;
+// The beta's email with the install link and the news, sent from the project's own mailbox at DreamHost. MAIL_PASSWORD is that mailbox's password, set at Netlify;
 // without it nothing is sent, and the pages say nothing about email. MAIL_SERVER is for tests.
 import { createTransport } from "nodemailer";
 import { PAGES } from "./beta.mjs";
 import { offKey } from "./news.mjs";
 
-const FROM = "reborn@greencross.art";
+export const FROM = "reborn@greencross.art";
 const env = (k) => Netlify.env.get(k);
 export const canMail = () => !!env("MAIL_PASSWORD");
 
-const mistake = (link, what) => `You didn't sign up? Then somebody typed your address by mistake. Open ${link} and press ${what}, and you won't hear from us again.`;
+const mistake = `You didn't sign up? Then somebody typed your address by mistake. Open your install link and press Delete my email, and you won't hear from us again.`;
 const later = (to) => `We'll write again when the final version is ready, and when printed skins for the FM-1 are for sale. To unsubscribe from those emails:
 ${PAGES}/unsubscribe/#${offKey(to)}`;
-const install = (first, key, to) => `${first}
+const install = (key, to) => `You're in the ReBorn-1 beta.
 
 This is your own install link:
 ${PAGES}/install/#${key}
@@ -20,6 +20,10 @@ ${PAGES}/install/#${key}
 Open it in Chrome or Edge, on a computer. Connect the FM-1 with a USB cable that carries data, press Install, and leave the cable in until it says Done. It takes about two minutes.
 
 It replaces the FM-1's own firmware and erases the patterns saved in it. You can put M-VAVE's firmware back from the same page.
+
+Is there an M-VAVE logo under your FM-1's screen? Then you have the newer version, and ReBorn-1 may not work on it yet. If you can't risk that, wait until we've confirmed it.
+
+ReBorn-1 starts empty, so PLAY is silent until you add a beat. Press SEQ, black key 1, then white keys 1, 5, 9 and 13. Now press PLAY.
 
 The quick guide, from an empty FM-1 to a short song:
 ${PAGES}/manual/
@@ -29,23 +33,10 @@ ${PAGES}/feedback/
 
 ${later(to)}
 
-${mistake("your install link", "Delete my email")}
+${mistake}
 `;
 const TEXT = {
-  joined: (key, to) => ["Your ReBorn-1 install link", install("You're in the ReBorn-1 beta.", key, to)],
-  place: (key, to) => ["Your place in the ReBorn-1 beta", install("A place in the ReBorn-1 beta opened up, and it's yours. You were next on the waiting list.", key, to)],
-  waiting: (key, to) => ["You're on the ReBorn-1 waiting list", `You're on the waiting list for the ReBorn-1 beta. All 100 places are taken. When one opens up and you're next, you get an email with your own install link.
-
-Until then you can play ReBorn-1 in your browser:
-${PAGES}/play/
-
-To take yourself off the list, open this link and press Take me off the list:
-${PAGES}/#waiting=${key}
-
-${later(to)}
-
-${mistake("the link to take yourself off the list", "Take me off the list")}
-`],
+  joined: (key, to) => ["Your ReBorn-1 install link", install(key, to)],
 };
 
 export async function mail(to, what, key) {
@@ -61,12 +52,16 @@ You get this because you signed up for the ReBorn-1 beta. Unsubscribe:
 ${PAGES}/unsubscribe/#${offKey(to)}
 `, { "List-Unsubscribe": `<https://reborn-1.netlify.app/api/unsubscribe?key=${offKey(to)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
 
+export function server() {
+  const [host, port] = (env("MAIL_SERVER") ?? "smtp.dreamhost.com:587").split(":"), local = host === "localhost";
+  return { host, port: +port, secure: false, requireTLS: !local, ignoreTLS: local, auth: { user: FROM, pass: env("MAIL_PASSWORD") },
+    connectionTimeout: 4000, greetingTimeout: 4000, socketTimeout: 5000 };
+}
+
 // true: the mail server took it. It never throws, because a sign-up is good without its email too
 async function send(to, what, subject, text, headers) {
   if (!canMail()) return false;
-  const [host, port] = (env("MAIL_SERVER") ?? "smtp.dreamhost.com:587").split(":"), local = host === "localhost";
-  const post = createTransport({ host, port: +port, secure: false, requireTLS: !local, ignoreTLS: local, auth: { user: FROM, pass: env("MAIL_PASSWORD") },
-    connectionTimeout: 4000, greetingTimeout: 4000, socketTimeout: 5000 });
+  const post = createTransport(server());
   try {
     await post.sendMail({ from: { name: "ReBorn-1", address: FROM }, to: { name: "", address: to }, subject, text, headers });
     return true;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// News for everyone who signed up or waits: the final version, the printed skins. Nothing here sends by itself, the owner does
-// (tools/beta.mjs news). Unsubscribing stops the news only: a tester keeps their place, their link and the email that brings it.
+// News for everyone who signed up: the final version, the printed skins. Nothing here sends by itself, the owner does
+// (tools/beta.mjs news). Unsubscribing stops the news only: a tester keeps their link and the email that brings it.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { people, sha, waiting } from "./beta.mjs";
+import { people, sha } from "./beta.mjs";
 import { mailNews } from "./mail.mjs";
 import { SECRET } from "./private.mjs";
 
@@ -28,7 +28,7 @@ export async function quiet(st) { return new Set((await st.list({ prefix: "quiet
 const HOURLY = 80, ONCE = 5;                                           // DreamHost takes 100 an hour, and sign-ups need some of them
 // The next few who haven't had `id` yet, each of them once however often this runs. `skip`: whom it didn't work for just now
 export async function sendNews(st, id, subject, text, skip = []) {
-  const everyone = [...await people(st), ...await waiting(st)].map((v) => v.email), off = await quiet(st);
+  const everyone = (await people(st)).map((v) => v.email), off = await quiet(st);
   const { blobs } = await st.list({ prefix: "news/" }), had = new Set(blobs.map((b) => b.key));
   const times = await Promise.all(blobs.map((b) => st.get(b.key, { type: "json" })));
   let room = HOURLY - times.filter((v) => v && Date.now() - Date.parse(v.at) < 3600e3).length;

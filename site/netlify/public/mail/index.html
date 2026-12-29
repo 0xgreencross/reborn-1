@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ReBorn-1 mail</title>
+<link rel="stylesheet" href="mail.css">
+</head>
+<body>
+<header>
+  <h1>ReBorn-1 mail</h1>
+  <nav id="nav" hidden>
+    <button data-box="inbox" aria-pressed="true">Inbox</button>
+    <button data-box="sent" aria-pressed="false">Sent</button>
+    <button id="new">New email</button>
+    <button id="again">Refresh</button>
+    <button id="device">Add a device</button>
+    <button id="leave">Sign out</button>
+  </nav>
+</header>
+<p id="says" role="status"></p>
+<main id="main" hidden>
+  <ul id="list" aria-label="Emails"></ul>
+  <section id="mail" tabindex="-1" aria-label="Email"></section>
+</main>
+<script type="module" src="mail.js"></script>
+</body>
+</html>

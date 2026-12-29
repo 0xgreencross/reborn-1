@@ -2,7 +2,6 @@
 // The emails, against a mail server on this computer:  node test/mail.mjs   (after private.py)
 import net from "node:net";
 import { serve } from "./serve.mjs";
-import { LIMIT } from "../netlify/lib/beta.mjs";
 
 let bad = 0, up = true;
 const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) bad++; };
@@ -55,33 +54,13 @@ ok(linkIn(post[0]) === ann.link.split("#")[1] && await works(linkIn(post[0])), "
 ok(/^From: "ReBorn-1" <reborn@greencross\.art>/m.test(post[0].head) && !/[^\x00-\x7f]/.test(post[0].text), "from ReBorn-1, in plain letters");
 const again = await join("ann");
 ok(again.link && !again.mailed && post.length === 1, "again within the hour: a link on the page, no second email");
-for (let n = 2; n <= LIMIT; n++) await join("t" + n);
-ok(post.length === LIMIT, "a hundred testers, a hundred emails");
-const w = await join("wim"), x = await join("xia"); await join("yan");
-ok(w.waiting && w.mailed && post.at(-3).subject === "You're on the ReBorn-1 waiting list" && post.at(-3).text.includes(`/#waiting=${w.waiting}\n`), "the waiting list has its own email, with a way off it");
-ok(!linkIn(post.at(-3)), "and no install link");
+ok(/M-VAVE logo under/.test(post[0].text) && /PLAY is silent/.test(post[0].text), "about the newer FM-1, and the first beat");
+for (let n = 2; n <= 110; n++) await join("t" + n);
 let n = post.length;
-await call("/api/forget", { key: ann.link.split("#")[1] });
-let list = await owner({ do: "list" });
-ok(post.length === n + 1 && post.at(-1).to === "wim@example.com" && post.at(-1).subject === "Your place in the ReBorn-1 beta" && await works(linkIn(post.at(-1))), "Ann leaves: Wim is next and gets a link that works");
-ok(list.people.length === LIMIT && list.waiting.map((v) => v.email).join() === "xia@example.com,yan@example.com", "still 100, and two wait");
-up = false; n = post.length;
-await owner({ do: "forget", email: "t2@example.com" });
-list = await owner({ do: "list" });
-ok(post.length === n && list.people.length === LIMIT - 1 && list.waiting[0].email === "xia@example.com", "the mail server is down: Xia keeps her turn");
-up = true;
-const zed = await join("zed");
-list = await owner({ do: "list" });
-ok(zed.waiting && post.at(-1).to === "xia@example.com" && list.people.length === LIMIT && list.waiting.map((v) => v.email).join() === "yan@example.com,zed@example.com", "it's back: Xia gets in at the next sign-up, before Zed");
-n = post.length;
-await Promise.all([owner({ do: "forget", email: "t3@example.com" }), owner({ do: "forget", email: "t4@example.com" })]);
-list = await owner({ do: "list" });
-ok(post.length === n + 2 && list.people.length === LIMIT && !list.waiting.length && new Set(post.slice(n).map((v) => v.to)).size === 2, "two leave at once: two get in, one email each");
-await owner({ do: "forget", email: "t5@example.com" });
-ok(post.length === n + 2 && (await join("kim")).link, "nobody waits: the next one to come by gets the place");
+ok(n === 110 && post.every((m) => m.subject === post[0].subject), "110 testers, 110 emails with a link");
 // the news
 const offIn = (m) => /\/unsubscribe\/#([\w-]{64})(?:\n|$)/.exec(m.text)?.[1], off = (v, q = "") => fetch(s.url + "/api/unsubscribe" + q, { method: "POST", body: typeof v === "string" ? v : JSON.stringify(v) });
-const kinds = [post[0], post[LIMIT], post.find((m) => m.subject.startsWith("Your place"))];
+const kinds = [post[0], post[109]];
 ok(kinds.every((m) => offIn(m) && m.text.includes("printed skins") && !/^List-Unsub/mi.test(m.head)), "every email says what comes later, with a link to unsubscribe");
 for (const v of (await owner({ do: "list" })).people.slice(12)) await owner({ do: "forget", email: v.email });
 const news = (v) => owner({ do: "news", id: "final", subject: "The final version", text: "It's ready.", ...v }), all = async (id) => { const n = post.length, skip = []; for (;;) { const v = await news({ id, skip }); skip.push(...v.failed); if (v.left <= skip.length || v.full || !(v.sent + v.failed.length)) return { v, got: post.slice(n), skip }; } };
@@ -112,7 +91,7 @@ await owner({ do: "forget", email: two.email }); await join(two.email.split("@")
 ok((await owner({ do: "list" })).people.at(-1).news === true, "whoever deletes their email and signs up again starts afresh");
 if (process.argv[2]) { console.log(post[n].head); console.log(post[n].text); }
 if (process.argv[2]) console.log(post[0].head);
-if (process.argv[2]) for (const i of [0, LIMIT]) console.log(`\n${post[i].subject}\n\n${post[i].text}`);
+if (process.argv[2]) for (const i of [0]) console.log(`\n${post[i].subject}\n\n${post[i].text}`);
 await s.close(); smtp.close();
 console.log(bad ? `${bad} FAILED` : "all ok");
 process.exit(bad ? 1 : 0);

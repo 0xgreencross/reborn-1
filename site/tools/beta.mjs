@@ -3,8 +3,8 @@
 // The beta list:  SITE=https://... BETA_OWNER_KEY=... node tools/beta.mjs list | feedback | drop ID | invite EMAIL | revoke EMAIL | forget EMAIL
 //   news ID FILE [EMAIL | send]
 // news: FILE has the subject in its first line and the text under it. With an EMAIL it goes there only, to look at it. With `send` it goes to
-// everyone on both lists who hasn't unsubscribed, once for each ID (final, skins). Only when the project's owner says so.
-// invite also lets in someone from the waiting list, even when all the places are taken
+// everyone on the list who hasn't unsubscribed, once for each ID (final, skins). Only when the project's owner says so.
+// invite: a new link for someone on the list, in place of the ones they had
 import { readFileSync } from "node:fs";
 const [what, email, file, to] = process.argv.slice(2);
 if (!["list", "feedback", "drop", "invite", "revoke", "forget", "news"].includes(what) || (!["list", "feedback"].includes(what) && !email) || (what === "news" && !to)) {
@@ -31,4 +31,4 @@ if (what === "news") {
 }
 const v = await owner({ do: what, [what === "drop" ? "id" : "email"]: email });
 if (v.feedback) for (const f of v.feedback) console.log(`${f.at}  ${f.about}  ${f.version}  ${f.email ?? "(email deleted)"}  ${f.id}\n${f.text}\n`);
-else if (v.people) { console.table(v.people); if (v.waiting.length) { console.log("Waiting, first come first:"); console.table(v.waiting); } } else console.log(v.link ?? "done");
+else if (v.people) console.table(v.people); else console.log(v.link ?? "done");

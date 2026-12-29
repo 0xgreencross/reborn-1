@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // For whoever runs the beta (tools/beta.mjs): the list, the feedback, a link for someone, taking it back, forgetting someone, the news.
-import { PAGES, address, answer, body, feedback, invite, isOwner, letIn, nextIn, people, revoke, sha, store, waiting } from "../lib/beta.mjs";
+import { PAGES, address, answer, body, feedback, invite, isOwner, people, revoke, sha, store } from "../lib/beta.mjs";
 import { mailNews } from "../lib/mail.mjs";
 import { quiet, sendNews } from "../lib/news.mjs";
 
@@ -9,7 +9,7 @@ export default async (req, context) => {
   const b = await body(req, 20000), st = store(context);
   if (b?.do === "list") {
     const off = await quiet(st), news = (v) => ({ ...v, news: !off.has(sha(v.email)) });
-    return answer(200, { people: (await people(st)).map(news), waiting: (await waiting(st)).map(news) });
+    return answer(200, { people: (await people(st)).map(news) });
   }
   if (b?.do === "news") {
     if (![b.subject, b.text].every((s) => typeof s === "string" && s.trim()) || /[\r\n]/.test(b.subject)) return answer(400, { error: "text" });
@@ -22,13 +22,11 @@ export default async (req, context) => {
   const email = address(b?.email);
   if (!email) return answer(400, { error: "email" });
   if (b.do === "invite") {
-    await letIn(st, email);
     const key = await invite(st, email, true);
     return key ? answer(200, { link: `${/netlify\.app$/.test(new URL(req.url).hostname) ? PAGES : new URL(req.url).origin}/install/#${key}` }) : answer(404, { error: "not signed up" });
   }
   if (b.do === "revoke" || b.do === "forget") {
     if (!(await revoke(st, email, b.do === "forget"))) return answer(404, { error: "not signed up" });
-    await nextIn(st);
     return answer(200, { ok: true });
   }
   return answer(400, { error: "do" });

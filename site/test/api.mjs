@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The sign-up and the install links, end to end:  node test/api.mjs   (after private.py)
 import { createHash } from "node:crypto";
-import { LIMIT } from "../netlify/lib/beta.mjs";
 import { opened, release, serve } from "./serve.mjs";
 
 let bad = 0;
@@ -63,38 +62,13 @@ const from = f.r.headers;
 ok(from.get("access-control-allow-origin") === "https://reborn.greencross.art" &&
   first.r.headers.get("access-control-allow-origin") === "https://reborn.greencross.art", "the pages on reborn.greencross.art may read the answers, nobody else's");
 
-// the first 100 get in, the rest wait
-const places = async () => (await fetch(s.url + "/api/places")).json(), join = (n) => post("/api/signup", { email: `t${n}@example.com`, os: "mac" });
-const all = async () => (await owner({ do: "list" })).json;
-ok((await places()).open === true && Object.keys(await places()).join() === "open", "there are places, and how many is not told");
-const told = [];
-for (let n = 1; n <= 97; n++) { if (!(await join(n)).json.link) ok(false, `tester ${n} gets a link`); if (n === 49 || n === 50 || n === 97) told.push((await places()).left); }
-ok(told[0] === undefined && told[1] === 50 && told[2] === 3, "from the 50th on it's told how many are left");
-const same = await Promise.all([join(98), join(98), join(98)]);
-ok(same.every((v) => v.json.link) && (await all()).people.length === 98, "one address three times at once is one tester");
-const rush = await Promise.all(Array.from({ length: 12 }, (_, i) => join(99 + i)));
-const inside = rush.filter((v) => v.json.link).length;
-ok(inside === 2 && rush.filter((v) => v.json.waiting).length === 10, `twelve at once for the last two places: ${inside} get in, ten wait`);
-let now = await all();
-ok(now.people.length === LIMIT && new Set(now.people.map((v) => v.place)).size === LIMIT && now.waiting.length === 10 && (await places()).open === false, "100 testers, ten waiting, and it's full");
-const wait1 = await join(200), w1 = wait1.json.waiting;
-ok(!wait1.json.link && (await get(w1)).status === 403 && (await post("/api/feedback", { key: w1, about: "idea", text: "x" })).status === 403, "the waiting list's key opens nothing");
-const back = await join(5);
-ok((await get(back.json.link.split("#")[1])).status === 200 && (await all()).people.length === LIMIT, "a tester who lost the link still gets a new one");
-ok((await post("/api/forget", { key: w1 })).status === 200 && (await all()).waiting.length === 10 && (await post("/api/forget", { key: w1 })).status === 403, "someone takes themselves off the waiting list, once");
-await post("/api/forget", { key: back.json.link.split("#")[1] });
-ok((await join(300)).json.waiting && (await places()).open === false, "a place given back isn't for whoever comes by while others wait");
-const next = (await all()).waiting[0].email, letin = await owner({ do: "invite", email: next });
-ok(letin.status === 200 && (await get(letin.json.link.split("#")[1])).status === 200, "the owner lets the next one in");
-const over = await owner({ do: "invite", email: (await all()).waiting[0].email });
-now = await all();
-ok(over.status === 200 && now.people.length === LIMIT + 1, "and one more than 100, by hand");
-for (const { email } of now.waiting) await owner({ do: "forget", email });
-ok((await all()).waiting.length === 0 && (await places()).open === false && (await join(400)).json.waiting, "nobody waits, and it's still full");
-await owner({ do: "forget", email: "t400@example.com" }); await owner({ do: "revoke", email: "t7@example.com" });
-ok((await places()).open === false, "a link taken back keeps the place");
-await owner({ do: "forget", email: "t7@example.com" });
-ok((await places()).open === true && (await join(500)).json.link && (await join(501)).json.waiting, "a tester forgotten frees one place, for one person");
+// no limit
+const join = (n) => post("/api/signup", { email: `t${n}@example.com`, os: "mac" }), people = async () => (await owner({ do: "list" })).json.people;
+const crowd = await Promise.all(Array.from({ length: 130 }, (_, n) => join(n)));
+ok(crowd.every((v) => v.json.link) && (await people()).length === 130, "130 at once: everybody gets a link");
+const same = await Promise.all([join(200), join(200), join(200)]);
+ok(same.every((v) => v.json.link) && (await people()).length === 131, "one address three times at once is one tester");
+ok(JSON.stringify(await (await fetch(s.url + "/api/places")).json()) === '{"open":true}', "and it's still open");
 await s.close();
 console.log(bad ? `${bad} FAILED` : "all ok");
 process.exit(bad ? 1 : 0);
