@@ -82,7 +82,7 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
 }
 { // more than half taken: the front page counts what is left
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  await p.route("**/api/places", (r) => r.fulfill({ json: { open: true, left: 37 } }));
+  await p.route("**/api/places?*", (r) => r.fulfill({ json: { open: true, left: 37 } }));
   await p.goto(s.url + "/");
   await p.waitForFunction(() => /37 are left/.test(document.getElementById("hundred").textContent));
   ok(await p.textContent("#join") === "Join the beta", "the front page says how many places are left");
@@ -91,7 +91,7 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
 }
 { // when all the places are taken, the same form is for the waiting list
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-  await p.route("**/api/places", (r) => r.fulfill({ json: { open: false } }));
+  await p.route("**/api/places?*", (r) => r.fulfill({ json: { open: false } }));
   await p.route("**/api/signup", (r) => r.fulfill({ json: { waiting: "w".repeat(32) } }));
   let left = null;
   await p.route("**/api/forget", (r) => { left = r.request().postDataJSON().key; return r.fulfill({ json: { ok: true } }); });
