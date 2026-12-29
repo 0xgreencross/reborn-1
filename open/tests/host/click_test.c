@@ -267,7 +267,7 @@ int main(int c, char **a)
     if (DO("mute")) { fresh(0); mutes("808", seq_part_mask(1), 0); mutes("808 BD", 0, 1u << NDRUM); fresh(1); mutes("909", seq_part_mask(0), 0); mutes("909 BD", 0, 1u);
         fresh(2); mutes("303 A", seq_part_mask(2), 0); S(T_303, 0, BASS_MODEL, 1); mutes("303 A X0X", seq_part_mask(2), 0); }
     if (DO("drum")) { fresh(0); all("808 BD", T_808, 0); all("808 kit", T_808, 11); fresh(1); all("909 BD", T_909, 0); all("909 kit", T_909, 11); }
-    if (DO("bass")) { fresh(2); all("RB-1", T_303, 0); S(T_303, 0, BASS303_DRIVE, 60); all("RB-1 drv", T_303, 0); S(T_303, 0, BASS_MODEL, 1); all("RB-2", T_303, 0); }
+    if (DO("bass")) { fresh(2); all("RB-1", T_303, 0); S(T_303, 0, BASS303_DRIVE, 60); all("RB-1 drv", T_303, 0); S(T_303, 0, BASS_MODEL, 1); all("X0X", T_303, 0); }
     printf("clicks: %d of %d knobs over %.0f dB\n", fails, knobs, (double)limit);
     return fails != 0;
 }
