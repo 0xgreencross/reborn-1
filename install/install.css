@@ -32,6 +32,7 @@
 .wrong dt { font-weight: 600; font-size: 23px; }
 .wrong dd { margin: 6px 0 0; max-width: 34em; }
 .stock { background: var(--navy); color: #eef1f8; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 110px); }
+.stock:focus { outline: none; }
 .stock h2 { margin-bottom: 24px; }
 .stock h2 span { white-space: nowrap; }
 .stock ol { margin: 0; padding-left: 1.2em; display: grid; gap: 20px; align-content: start; }
