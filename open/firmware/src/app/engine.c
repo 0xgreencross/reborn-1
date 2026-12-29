@@ -50,7 +50,7 @@ static uint8_t bass_cut[NBASS];          /* its model has changed: what played e
 /* RB-1's level into bass303_post: its RMS at Volume 96 as the X0X model's (an open note, default
  * knobs, 0.35 against 0.186 of the raw voice; tools/voicebench measures both) */
 #define RB_UNIT 1.9f
-static const char *const MODEL_NAMES[] = {"RB-1", "X0X"};
+static const char *const MODEL_NAMES[] = {"RB-1", "RB-2"};
 static const x0x_param_t MODEL_P = {"Model", 1, BASS_RB, MODEL_NAMES};
 typedef char bass_model_index_ok[BASS_MODEL == BASS303_NPARAMS ? 1 : -1];
 /* the pots RB-1 has, by bass303's index (-1: X0X only; Volume, Drive and DrvTyp: bass303_post) */

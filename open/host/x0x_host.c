@@ -46,7 +46,7 @@
  *   projimg FILE                 a project as the FM-1 holds it in RAM (fm1_debug peek of proj): saved
  *                                to the simulated flash and booted, as if it had been made here
  *   backup FILE                  a backup over USB (firmware/src/backup.c's image: the six project objects) written
- *                                to FILE (in OUTDIR), as tools/fm1_backup.py writes it (stopped: the unsaved saved
+ *                                to FILE (in OUTDIR), as tools/x0x_backup.py writes it (stopped: the unsaved saved
  *                                first)
  *   restore FILE                 a backup (FILE in OUTDIR, or a path with a /) put back as the device does once SEL
  *                                answers RESTORE FROM USB?: checked whole first; refused while playing (STOP FIRST)
@@ -429,7 +429,7 @@ void plat_stalls_enable(int on) { (void)on; }
 
 /* -------------------------------------------------------------- app --- */
 #include "../firmware/src/app/x0x.h"
-#define ANN_NAME "X0X " X0X_VERSION
+#define ANN_NAME "ReBorn-1 " X0X_VERSION
 #include "ann_words.h"                                  /* the words file's link (tools/gen_words.py) */
 #include "../firmware/src/announce.c"
 /* what the reader is told: the last SAY (expect said), every one to stdout with "said:" (listen) */
