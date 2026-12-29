@@ -6,3 +6,5 @@
   X-Robots-Tag: noindex
 /feedback/*
   X-Robots-Tag: noindex
+/unsubscribe/*
+  X-Robots-Tag: noindex

@@ -138,6 +138,16 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   ok(feedback.length === 2 && feedback.every((x) => x.email === null) && !JSON.stringify(feedback).includes("cat@"), "a deleted email leaves the feedback without a name");
   ok(!errors.length && !o.errors.length, "feedback page: no errors " + errors + o.errors);
 }
+{ // unsubscribing, from an email
+  const { offKey } = await import("../netlify/lib/news.mjs");
+  await fetch(s.url + "/api/signup", { method: "POST", body: JSON.stringify({ email: "una@example.com", os: "mac" }) });
+  const { p, errors } = await page("/unsubscribe/#" + offKey("una@example.com"), {}, devices["iPhone 13"]), news = async () => (await owner({ do: "list" })).people.find((v) => v.email === "una@example.com").news;
+  ok(await news() && await p.evaluate(() => document.querySelector("h1").scrollWidth <= innerWidth && document.documentElement.scrollWidth <= innerWidth), "opening the link does nothing yet, and it fits a phone");
+  await p.click("#go"); await p.waitForFunction(() => /unsubscribed/.test(document.getElementById("lead").textContent)); await shot(p, "unsubscribed");
+  ok(!(await news()), "the button unsubscribes");
+  await p.click("#go"); await p.waitForFunction(() => /again/.test(document.getElementById("lead").textContent));
+  ok(await news() && !errors.length, "and subscribes again " + errors);
+}
 const { link } = await owner({ do: "invite", email: "ann@example.com" }), path = new URL(link).pathname + new URL(link).hash;
 await owner({ do: "list" });
 

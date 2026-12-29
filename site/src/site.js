@@ -322,7 +322,7 @@ places().then(({ open, left }) => {
   $("join").textContent = "The beta is full";
   $("offer").textContent = "All 100 places are taken. Leave your email to go on the waiting list, and we'll write to you if a place opens up.";
   $("signup").querySelector(".go span").textContent = verb;
-  $("signed").textContent = "We only use your email for the beta. You can take it off the list again right away.";
+  $("signed").textContent = "We don't use your email for anything else, and you can take it off the list again right away.";
 });
 function waits(key, mailed) {
   if (mailed) $("waited").textContent += " We've emailed you a confirmation.";

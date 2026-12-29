@@ -34,6 +34,7 @@ PAGES = {
         "control", "The control page's mixer with a strip for each part, under the words ALL OF IT IN REACH"),
     "src/install/index.html": ("install/", "Install ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
     "src/feedback/index.html": ("feedback/", "Feedback on ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
+    "src/unsubscribe/index.html": ("unsubscribe/", "Emails from ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
 }
 ORG = {"@type": "Organization", "name": NAME, "url": HOME, "logo": HOME + "icon-512.png"}
 

@@ -6,13 +6,15 @@
 //   waiting/<sha256 of the address>  { email, os, at, mailedAt? }
 //   leave/<sha256 of the key>        { waiting }          takes someone off the waiting list
 //   invites/<sha256 of the key>      { person }
+//   quiet/<sha256 of the address>    { at }               no news, please (news.mjs)
+//   news/<which>/<sha256 of the address>   { at }         has had this news
 //   feedback/<sha256 of the address>/<when>   { about, text, version, at }
 // The key itself is only in the link: the store can't give anyone's link away.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { canMail, mail } from "./mail.mjs";
 
-const sha = (s) => createHash("sha256").update(s).digest("hex");
+export const sha = (s) => createHash("sha256").update(s).digest("hex");
 export const SYSTEMS = ["mac", "windows", "linux"];
 export const LIMIT = 100, TELL = 50;                                   // from TELL places taken on, everybody sees how many are left
 
@@ -155,6 +157,12 @@ async function dropPerson(st, person) {
   if (place) await st.delete(`places/${place}`);
 }
 
+// what the news keeps about an address goes with it
+async function dropNews(st, who) {
+  const { blobs } = await st.list({ prefix: "news/" });
+  await Promise.all([`quiet/${who}`, ...blobs.map((b) => b.key).filter((k) => k.endsWith(`/${who}`))].map((k) => st.delete(k)));
+}
+
 // "Delete my email", by whoever has the link: the address goes, and this link with it. Other links stay, as above
 export async function forgetMe(st, key) {
   if (await leave(st, key)) return true;
@@ -162,6 +170,7 @@ export async function forgetMe(st, key) {
   const at = `invites/${sha(key)}`, { person } = await st.get(at, { type: "json" });
   await dropPerson(st, person);
   await unsign(st, person);
+  await dropNews(st, person.slice(7));
   await st.delete(at);
   return true;
 }
@@ -171,7 +180,8 @@ async function leave(st, key) {
   if (typeof key !== "string" || !/^[\w-]{32}$/.test(key)) return false;
   const at = `leave/${sha(key)}`, v = await st.get(at, { type: "json" });
   if (!v) return false;
-  await st.delete(v.waiting);
+  // let in since then: this key is from before, and only takes away what still waits
+  if (await st.get(v.waiting, { type: "json" })) { await st.delete(v.waiting); await dropNews(st, v.waiting.slice(8)); }
   await st.delete(at);
   return true;
 }
@@ -183,10 +193,11 @@ export async function revoke(st, email, forget) {
     const w = `waiting/${sha(email)}`;
     if (!forget || !(await st.get(w, { type: "json" }))) return false;
     await st.delete(w);
+    await dropNews(st, w.slice(8));
     return true;
   }
   await takeBack(st, id);
-  if (forget) { await dropPerson(st, id); await unsign(st, id); }
+  if (forget) { await dropPerson(st, id); await unsign(st, id); await dropNews(st, id.slice(7)); }
   else await st.setJSON(id, { email: p.email, os: p.os, at: p.at, place: p.place });
   return true;
 }

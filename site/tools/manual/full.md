@@ -1136,6 +1136,8 @@ Your pattern stays in that browser, on that device, and it's there when you come
 # Installing | install | uinstall
 You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta has 100 places. When they're taken, you can join the waiting list on the same page. When a place opens up, the next one in line gets an email with an install link.
 
+We also email you when the final version is ready and when printed skins for the FM-1 are for sale. Every email from us has a link to unsubscribe from those. You keep your place and your install link.
+
 ## Install or update {install-how}
 1. Open your install link in Chrome or Edge, on a computer.
 2. Connect the FM-1 with a USB cable that carries data, and close other music software.
