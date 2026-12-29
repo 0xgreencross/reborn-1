@@ -128,7 +128,8 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   await o.p.fill("#link", "https://reborn.greencross.art/install/#" + "x".repeat(32)); await o.p.click("#send");
   await o.p.waitForFunction(() => /any more/.test(document.getElementById("fails").textContent));
   ok((await owner({ do: "feedback" })).feedback.length === 1 && await o.p.inputValue("#text") === "Hello", "a dead link sends nothing and keeps the text");
-  await o.p.fill("#link", s.url + mine); await o.p.click('[value="idea"]'); await o.p.click("#send"); await o.p.locator("#again").waitFor();
+  await o.p.fill("#link", s.url + mine); await o.p.click('[value="idea"]'); await o.p.click('[name="logo"][value="yes"]'); await o.p.click("#send"); await o.p.locator("#again").waitFor();
+  ok((await owner({ do: "feedback" })).feedback[1].text === "M-VAVE logo under the screen: yes\n\nHello", "which FM-1 it is goes with the text");
   ok((await owner({ do: "feedback" })).feedback[1].about === "idea", "pasted, a link that works does");
   await shot(o.p, "feedback-sent");
   const f = await page("/feedback/", {}, devices["iPhone 13"]);
@@ -156,6 +157,7 @@ await Promise.all([
     const { p, errors, text } = await page(path);
     await p.locator("#go").waitFor();
     await shot(p, "ready", true);
+    ok(await p.evaluate(() => { const w = document.querySelector(".which"), g = document.getElementById("acts"); return w.nextElementSibling === g && w.offsetHeight > 0 && document.getElementById("go").getBoundingClientRect().bottom < innerHeight; }), "the newer FM-1's warning is right above Install, and both are in view");
     await p.click("#go");
     await p.waitForFunction(() => +document.getElementById("keys").getAttribute("aria-valuenow") > 45, null, { timeout: 60000 });
     await shot(p, "writing");

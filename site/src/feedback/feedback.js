@@ -16,9 +16,10 @@ $("form").addEventListener("submit", async (e) => {
   if (!$("ask").hidden) key = keyIn($("link").value);
   if (!key) { $("fails").textContent = "That isn't an install link. It ends in # and 32 letters and numbers."; $("link").focus(); return; }
   if (!$("text").value.trim()) { $("fails").textContent = "Write something first."; $("text").focus(); return; }
+  const logo = $("form").elements.logo.value;                    // which of the two FM-1s it is: goes with the text
   $("send").disabled = true;
   try {
-    const r = await ask("feedback", { key, about: $("form").elements.about.value, text: $("text").value, version: $("version").value.trim() });
+    const r = await ask("feedback", { key, about: $("form").elements.about.value, text: (logo && `M-VAVE logo under the screen: ${logo}\n\n`) + $("text").value.trim(), version: $("version").value.trim() });
     if (r.status === 403) {
       remember(null); $("ask").hidden = false; $("link").value = "";
       $("fails").textContent = "This link doesn't work any more. Join the beta again on the front page, paste your new link here and press Send feedback. What you wrote is still here.";

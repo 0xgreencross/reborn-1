@@ -41,6 +41,18 @@ particular thing, look it up in [Find it fast](#s2).
 
 ## 1. Install
 
+### Which FM-1 do you have?
+
+There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
+
+> ReBorn-1 includes support for both, but it hasn't been tested on a newer FM-1 yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+
+If your screen looks wrong after installing, put M-VAVE's firmware back, as described [below](#go-back-to-m-vave-s-firmware). If the FM-1
+won't start, see [Recovering an FM-1 that won't start](#recovering-an-fm-1-that-won-t-start). Either way, please tell us through
+[the feedback page](https://reborn.greencross.art/feedback/).
+
+### Install or update
+
 You install ReBorn-1 from your web browser. Open your install link from [reborn.greencross.art](https://reborn.greencross.art/#beta)
 in Chrome or Edge, on a computer. If you were given the testers' folder, open "Install ReBorn-1.html" in it instead.
 

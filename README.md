@@ -9,6 +9,8 @@ USB audio channel, a mixer with effects, and four skins to choose from, each wit
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 hasn't been tested on it yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+
 To install ReBorn-1, join the beta on [the website](https://reborn.greencross.art/#beta): the first 100
 testers get their own install link straight away, and it installs from Chrome or Edge. After that there's a waiting list. You can also build it yourself: [open/BUILDING.md](open/BUILDING.md).
 
