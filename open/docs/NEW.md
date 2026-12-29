@@ -8,6 +8,10 @@ The newest version first. Install it with the [web installer](../install/); the
 - **Steadier on an outside MIDI clock** (BETA 15). The steps stay even when the clock comes in unevenly; they play a few
   milliseconds behind it, always by about the same amount.
 - **CLIP no longer hisses** on quiet, low notes that fade out (BETA 15).
+- **Fixed:** a held step's value stayed on the screen for a moment after you let go, and was wrong there (1 %, 1 or -24). It goes
+  with the step now.
+- **Fixed:** the picture of the filter shows the filter you hear, also when a scene or an effect sets it. After a fade back to
+  SCENE A it used to show the knob.
 - **Step recording.** Stop, press REC on STEPS, and enter a melody one note at a time on the keys, laid out as a piano. Then
   press PLAY. SEL leaves a rest, KNOB 1 goes to another step, KNOB 2 sets how long the notes are, and with SAVE held a note
   lasts as long as you hold its key. On the 909 and the 808 the black keys enter the drums, several at once if you like.

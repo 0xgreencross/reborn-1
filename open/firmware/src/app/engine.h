@@ -95,6 +95,7 @@ extern volatile uint32_t eng_guard_count;                   /* times it engaged 
 #define T_ARP (NTARGETS + 6)           /* a 303's arpeggiator: voice = part << 4; val[0..15] = its settings (seq/arp.h A_*),
                                         * MOT_NONE = the default */
 extern volatile uint8_t eng_step[NTRACKS];   /* playheads for the UI */
+int engine_master_pot(int i);                /* a pot of the master as it plays now: the knob's, a scene's, an effect's */
 int engine_drum_len(int kit, int v);         /* the drum's own length in the pattern its machine plays, 0 = the part's */
 int engine_drum_step(int kit, int v);        /* the step it is on */
 extern volatile uint16_t eng_peak[NPARTS];   /* part meters, Q15, decaying (UI) */

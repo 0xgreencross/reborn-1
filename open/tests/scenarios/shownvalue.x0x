@@ -1,0 +1,111 @@
+# What the screen says is what there is. A held step's value, large over the page, goes as the step is let go (it used to
+# stay a moment longer and say 1 %, 1 or -24). The filter's picture draws the filter as it plays: a scene's, not the knob's.
+wait 300
+page SOUND
+tapkey b0
+page STEPS
+tapkey w0
+wait 300
+# ---- chance (SELECT), timing (ALGORITHM), ratchet (KNOB 3), on a 909 step
+key w0 down
+wait 100
+turn SELECT -2
+expect readout 1
+key w0 up
+wait 30
+expect readout 0
+shot shown_let_go.png
+whole
+key w0 down
+wait 100
+turn ALGO 3
+expect readout 1
+expect readval 27
+key w0 up
+wait 30
+expect readout 0
+key w0 down
+wait 100
+turn K3 2
+expect readout 1
+key w0 up
+wait 30
+expect readout 0
+# a knob without a step stays for its second, as before
+turn SELECT -3
+expect readout 1
+wait 500
+expect readout 1
+wait 800
+expect readout 0
+press SAVE
+turn SELECT 1
+release SAVE
+# ---- a 303's step, and a sound knob locked to it
+page STEPS 303A
+tapkey w4
+wait 300
+key w4 down
+wait 100
+turn SELECT -2
+expect readout 1
+key w4 up
+wait 30
+expect readout 0
+whole
+# ---- the filter's line: A is off, B dark, the knob then somewhere else
+wait 1200
+page SCENES
+expect filtline 64
+tapkey w0
+expect scenes 1
+turn SELECT -30
+wait 200
+tapkey w4
+expect scenes 3
+turn SELECT 40
+wait 400
+turn SELECT 30
+wait 300
+expect sound6.0.13 94
+expect filtline 94
+# faded to B: dark; back to A: off, and the knob is where it was
+spin K1 127
+wait 300
+expect filtline 34
+page SPECTRUM
+wait 300
+shot shown_scene_b.png
+page SCENES
+spin K1 -127
+wait 300
+expect filtline 64
+expect sound6.0.13 94
+page SPECTRUM
+wait 300
+shot shown_scene_a.png
+whole
+# the knob turned now is what plays, and what is drawn
+turn SELECT 3
+wait 200
+expect filtline 97
+# ---- an effect that is a filter is drawn too, and goes with its key
+page PUNCH
+key w0 down
+wait 200
+expect filtline 31
+key w0 up
+wait 100
+# (the scenes are on: their filter comes back, not the knob's)
+expect filtline 64
+# ---- the other skins draw it from the same value
+page LIVE
+skin 1
+wait 200
+whole
+skin 2
+wait 200
+whole
+skin 3
+wait 200
+whole

@@ -816,6 +816,7 @@ static const uint8_t *s_dlens(void *x, int kit)   /* seq_sink_t.dlens: the patte
     (void)x;
     return k < 0 ? 0 : mot.lane[k].val;
 }
+int engine_master_pot(int i) { return *(volatile uint8_t *)&mst.pot[i]; }
 int engine_drum_len(int kit, int v) { return seq_dlen(s_dlens(0, kit), v); }
 int engine_drum_step(int kit, int v)
 {

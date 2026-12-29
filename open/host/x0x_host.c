@@ -1039,6 +1039,12 @@ static int expect(const char *what, const char *val)
         got = ui.over;
     else if (!strcmp(what, "overlay"))              /* 0 none, 2 a question */
         got = ui.overlay == O_ASK ? 2 : 0;
+    else if (!strcmp(what, "readout"))              /* the knob just turned is over the page, large */
+        got = showing();
+    else if (!strcmp(what, "readval"))              /* the value it shows, before it is put in words */
+        got = pref_shown(ui.show);
+    else if (!strcmp(what, "filtline"))             /* the filter as the pictures of it draw it (64: off) */
+        got = filter_drawn();
     else if (!strcmp(what, "held"))                 /* the held step on the screen, 1-16.., 0 none */
         got = held_on() ? held_any_step() + 1 : 0;
     else if (!strcmp(what, "page"))                 /* the view's page, 0 the first */

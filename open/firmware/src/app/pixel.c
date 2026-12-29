@@ -411,7 +411,7 @@ static int nextpat(int p) { const int n = seq_cue_of(&seq, p); return n >= 0 ? n
 static int otherpat(int p) { return seq.ppat[p] != seq.ppat[ui.part] || (seq_cue_of(&seq, p) >= 0 && nextpat(p) != nextpat(ui.part)); }   /* it goes its own way */
 static int patlit(int p) { return seq_cue_of(&seq, p) < 0 || ws.blink; }
 static int beat4(void) { return seq.playing ? ws.step[TRK_DRUM] >> 2 & 3 : -1; }
-static int filterv(void) { return pref_shown(PR(R_ENG, T_MST, 0, MST_DJF)); }
+static int filterv(void) { return filter_drawn(); }
 static const char *pname(int p) { return PART_N[p]; }
 static float specq(int i, int n, int mx)                              /* the spectrum in n columns: how high, 0..1; mx: its highest */
 {

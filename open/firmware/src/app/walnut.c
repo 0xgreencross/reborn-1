@@ -49,6 +49,9 @@ static uint16_t dig_dim(void) { return wmix(K_GLASS, dig(), 17); }
 static uint16_t dig_lo(void) { return wmix(K_GLASS, dig(), 7); }
 static const char *const PART_SHORT[NPARTS] = {"909", "808", "A", "B"};
 
+/* the master's filter for its pictures: as it plays, whoever set it (the knob, a scene, an effect) */
+static int filter_drawn(void) { return engine_master_pot(MST_DJF); }
+static int filter_reso_drawn(void) { return engine_master_pot(MST_RESO); }
 #include "spectrum.c"
 
 /* what moves by itself, noted once a frame: every run of a page draws the same moment */
@@ -835,8 +838,8 @@ static float sg(float x) { return x > 20.0f ? 0.0f : x < -20.0f ? 1.0f : 1.0f / 
 static float bell(float x) { return x > 5.0f || x < -5.0f ? 0.0f : fm_expf(-x * x); }
 static float filt(float q)                                            /* the master's filter */
 {
-    const int f = pref_shown(PR(R_ENG, T_MST, 0, MST_DJF));
-    const float r = (float)proj.sound.v[T_MST][0][MST_RESO] * (1.0f / 400.0f), c = f < 62 ? 0.15f + 0.85f * (float)f / 62.0f : 9.0f,
+    const int f = filter_drawn();
+    const float r = (float)filter_reso_drawn() * (1.0f / 400.0f), c = f < 62 ? 0.15f + 0.85f * (float)f / 62.0f : 9.0f,
                 l = f > 66 ? (float)(f - 66) / 61.0f * 0.8f : -9.0f;
     return 0.75f * fm_minf(1.0f, sg((q - c) * 24.0f) + r * bell((q - c) * 14.0f)) * (sg((l - q) * 24.0f) + r * bell((q - l) * 14.0f));
 }
@@ -872,7 +875,7 @@ static void live_head(int spec)
     else if (spec)
         spec_bars(133, 7, 56, 25, 12);
     else
-        g_curve(133, 9, 54, 24, filt, WH2(pref_shown(PR(R_ENG, T_MST, 0, MST_DJF)), proj.sound.v[T_MST][0][MST_RESO]), dig(), dig_lo());
+        g_curve(133, 9, 54, 24, filt, WH2(filter_drawn(), filter_reso_drawn()), dig(), dig_lo());
     pat_cap();
 }
 static void slab(int p, int32_t y)                                    /* a machine of the rack */
