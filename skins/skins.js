@@ -101,7 +101,7 @@ function draw(f) {
     f.a.size(w, H);
     f.c.style.width = w * U + "px"; f.c.style.height = H * U + "px";
     const r = { mark: rectOf(h1, base), fm1: rectOf(document.getElementById("fm1").firstElementChild ?? document.getElementById("fm1"), base) }, t = top.getBoundingClientRect().height / U;
-    r.eye = Math.round(Math.min(t * .36, w * .09)); r.eyeY = Math.round(t * (w < 200 ? .66 : .54)); if (w < 200) r.eye = Math.round(Math.min(t * .28, w * .11));
+    r.eye = Math.round(Math.min(t * .36, w * .09)); r.eyeY = Math.round(t * (w < 200 ? .66 : .54) + (top.getBoundingClientRect().top - p.top) / U); if (w < 200) r.eye = Math.round(Math.min(t * .28, w * .11));
     L.mx = (mouse.x - p.left) / U; L.my = (mouse.y - p.top) / U; L.scroll = scrollY / U / 4; L.markX = r.mark.x; L.markY = r.mark.y;
     f.a.clear();
     k.hero(f.a, L, r);
