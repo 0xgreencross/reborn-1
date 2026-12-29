@@ -58,9 +58,14 @@
         <label><input type="radio" name="about" value="other"> Something else</label>
       </fieldset>
       <label for="text">What happened, or what would you like?</label>
-      <textarea id="text" rows="9" maxlength="4000" required></textarea>
+      <textarea id="text" rows="9" maxlength="3900" required></textarea>
       <label for="version">Version on your FM-1</label>
       <input id="version" type="text" maxlength="40" autocomplete="off" placeholder="BETA">
+      <fieldset id="which">
+        <legend>Is there an M-VAVE logo under the screen?</legend>
+        <label><input type="radio" name="logo" value="yes"> Yes</label>
+        <label><input type="radio" name="logo" value="no"> No</label>
+      </fieldset>
       <button class="go" type="submit" id="send"><span>Send feedback</span></button>
       <p class="small">We see the email you joined with, so we can write back.</p>
     </form>
