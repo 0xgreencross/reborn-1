@@ -54,7 +54,7 @@ function yours() {                              // someone plays it: a running d
 let first = null, asking = -1;                  // the silent one; and the skin sent to the playing one, until it wears it
 function look() { first.wear(worn()); first.run(60); draw(first.frame()); }
 pageSkins((iface) => { asking = iface; if (ready) send({ t: "skin", v: iface }); if (first && (!live || ac?.state !== "running")) look(); });      // (stopped, the one that played draws nothing)
-const wasm = fetch("../x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); });
+const wasm = fetch("../reborn-1.wasm").then((r) => { if (!r.ok) throw new Error("reborn-1.wasm " + r.status); return r.arrayBuffer(); });
 wasm.then(async (b) => {                        // silent until someone presses something
   const fm = await FM1.load(b.slice(0));
   fm.boot({});

@@ -46,7 +46,7 @@ function stills() { for (const [c, show] of screens) loadStill(c.dataset.still, 
 
 // ------------------------------------------------------------ the firmware: silent on the page until someone presses play
 let bytes = null, quiet = null, node = null, ac = null, gain = null, scene = null, ready = false, btn = 0, keys = 0, volume = .82, touched = false;
-const wasm = fetch("x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }).then((b) => (bytes = b));
+const wasm = fetch("reborn-1.wasm").then((r) => { if (!r.ok) throw new Error("reborn-1.wasm " + r.status); return r.arrayBuffer(); }).then((b) => (bytes = b));
 
 const idle = () => !scene || scene === "off";
 const device = drawDevice($("fm1"), {

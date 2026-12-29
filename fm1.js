@@ -73,7 +73,7 @@ export class FM1 {
     if (due <= this.clock.ns / 1e6 && !this.later.length) put(); else this.later.push([due, put]);
   }
 
-  // the test scripts' commands (open/host/x0x_host.c), as fast as this computer can: "tap HOME", "turn ALGO 2"
+  // the test scripts' commands (open/host), as fast as this computer can: "tap HOME", "turn ALGO 2"
   script(lines) {
     for (const line of lines) {
       const [c, a, n] = line.split(" ");
