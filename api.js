@@ -2,8 +2,7 @@
 // Where the sign-ups are. GitHub Pages serves reborn.greencross.art and runs no functions, so there the pages ask Netlify.
 const API = location.hostname === "reborn.greencross.art" ? "https://reborn-1.netlify.app" : "";
 export const ask = (what, v) => fetch(`${API}/api/${what}`, { method: "POST", body: JSON.stringify(v) });
-// { open, left? }: is there a place in the beta, and how many once half are taken. If nobody answers there is: the sign-up itself has the last word
-// The question also says where the visitor came from, in one word: one of SOURCES, site (another page of ours) or unknown. The host's log then
+// The front page asks this once, and only for the count of visits: the answer isn't used. The question says where the visitor came from, in one word: one of SOURCES, site (another page of ours) or unknown. The host's log then
 // counts the words. Nothing about the visitor is kept, and the address they came from stays here
 const SOURCES = ["x", "instagram", "instagram-profile", "instagram-story"];   // ?from= in the links we post
 export function source() {

@@ -312,18 +312,9 @@ for (const b of all("[data-scene]")) b.addEventListener("click", () => {
 $("stop").addEventListener("click", stop);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && scene && scene !== "off") stop(); });
 
-// the beta has 100 places; when they're taken, the form is for the waiting list
-let verb = "Join the beta";
-places().then(({ open, left }) => {
-  if (left) $("hundred").textContent = `The beta has 100 places. ${left} ${left === 1 ? "is" : "are"} left.`;
-  if (open !== false) return;
-  verb = "Join the waiting list";
-  $("hundred").textContent = "All 100 places in the beta are taken. You can join the waiting list.";
-  $("join").textContent = "The beta is full";
-  $("offer").textContent = "All 100 places are taken. Leave your email to go on the waiting list, and we'll write to you if a place opens up.";
-  $("signup").querySelector(".go span").textContent = verb;
-  $("signed").textContent = "We don't use your email for anything else, and you can take it off the list again right away.";
-});
+const verb = "Join the beta";
+places();                                                 // counts the visit (api.js source()); the beta is open to everyone, so the answer doesn't matter
+// The sign-up function still has a limit (netlify/lib/beta.mjs) and the owner keeps it from being reached. If it ever is, the link comes by email
 function waits(key, mailed) {
   if (mailed) $("waited").textContent += " We've emailed you a confirmation.";
   $("signup").hidden = true;
@@ -340,7 +331,7 @@ function waits(key, mailed) {
     $("leave").disabled = false;
   };
 }
-// from the email that says someone waits
+// from that function's email to someone past the limit
 const off = /^#waiting=([\w-]{32})$/.exec(location.hash);
 if (off) { waits(off[1]); $("beta").scrollIntoView(); }
 $("signup").addEventListener("submit", async (e) => {
