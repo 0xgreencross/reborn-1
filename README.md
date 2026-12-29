@@ -9,8 +9,8 @@ USB audio channel, a mixer with effects, and four skins to choose from, each wit
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
-To install ReBorn-1, join the beta on [the website](https://reborn.greencross.art/#beta): you get your own install link
-straight away, and it installs from Chrome or Edge. You can also build it yourself: [open/BUILDING.md](open/BUILDING.md).
+To install ReBorn-1, join the beta on [the website](https://reborn.greencross.art/#beta): the first 100
+testers get their own install link straight away, and it installs from Chrome or Edge. After that there's a waiting list. You can also build it yourself: [open/BUILDING.md](open/BUILDING.md).
 
 The 808 and the 909 play ReBirth RB-338's own drum recordings
 ([where they come from](open/assets/rebirth/README.txt)).

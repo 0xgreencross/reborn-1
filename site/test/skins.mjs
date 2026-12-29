@@ -27,6 +27,7 @@ const skin = (p) => p.evaluate(() => document.documentElement.dataset.skin ?? "w
 
 for (const [w, h] of [[1440, 900], [820, 1180], [390, 844], [320, 568]]) {
   const p = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage(), errors = [];
+  await p.route("**/api/places", (r) => r.fulfill({ json: { open: true } }));
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   for (const page of PAGES) {

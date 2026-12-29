@@ -80,6 +80,35 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   await p.waitForTimeout(1500);
   ok(!errors.length, "front page: no errors " + errors);
 }
+{ // more than half taken: the front page counts what is left
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await p.route("**/api/places", (r) => r.fulfill({ json: { open: true, left: 37 } }));
+  await p.goto(s.url + "/");
+  await p.waitForFunction(() => /37 are left/.test(document.getElementById("hundred").textContent));
+  ok(await p.textContent("#join") === "Join the beta", "the front page says how many places are left");
+  await shot(p, "left");
+  await p.close();
+}
+{ // when all the places are taken, the same form is for the waiting list
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await p.route("**/api/places", (r) => r.fulfill({ json: { open: false } }));
+  await p.route("**/api/signup", (r) => r.fulfill({ json: { waiting: "w".repeat(32) } }));
+  let left = null;
+  await p.route("**/api/forget", (r) => { left = r.request().postDataJSON().key; return r.fulfill({ json: { ok: true } }); });
+  await p.goto(s.url + "/");
+  await p.waitForFunction(() => document.getElementById("join").textContent === "The beta is full");
+  ok(/All 100 places/.test(await p.textContent("#hundred")) && await p.textContent("#signup .go") === "Join the waiting list", "a full beta says so");
+  await p.locator("#beta").scrollIntoViewIfNeeded();
+  await shot(p, "full");
+  await p.fill("#email", "eve@example.com");
+  await p.click("#signup button");
+  await p.locator("#waits").waitFor();
+  await shot(p, "waiting");
+  await p.click("#leave");
+  await p.waitForFunction(() => /deleted/.test(document.getElementById("waited").textContent));
+  ok(left === "w".repeat(32) && !(await p.locator("#leave").isVisible()), "someone who waits takes themselves off the list");
+  await p.close();
+}
 { // feedback, in the browser that opened an install link, and in another
   const mine = (await (await fetch(s.url + "/api/signup", { method: "POST", body: JSON.stringify({ email: "cat@example.com", os: "mac" }) })).json()).link;
   const { p, errors, text } = await page(mine);

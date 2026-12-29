@@ -21,12 +21,15 @@ export function opened(file, open) {
 
 export async function serve(port = 0, ownerKey = "an owner key for tests only") {
   const blobs = new BlobsServer({ directory: mkdtempSync(join(tmpdir(), "beta-")), token: "test" });
+  // it looks and then writes, so two "only if new" could both get through; Netlify's own store does it in one go. One at a time, then
+  const put = blobs.put.bind(blobs); let turn = Promise.resolve();
+  blobs.put = (q) => (turn = turn.then(() => put(q), () => put(q)));
   const { port: bp } = await blobs.start();
   const edgeURL = `http://localhost:${bp}`;
   process.env.NETLIFY_BLOBS_CONTEXT = Buffer.from(JSON.stringify({ edgeURL, uncachedEdgeURL: edgeURL, siteID: "test", token: "test" })).toString("base64");
   globalThis.Netlify = { env: { get: (k) => (k === "BETA_OWNER_KEY" ? ownerKey : process.env[k]) } };
   const routes = {};
-  for (const f of ["signup", "key", "owner", "forget", "feedback"]) {
+  for (const f of ["signup", "places", "key", "owner", "forget", "feedback"]) {
     const m = await import(pathToFileURL(join(SITE, "netlify/functions", f + ".mjs")));
     routes[m.config.path] = m;
   }
@@ -40,7 +43,7 @@ export async function serve(port = 0, ownerKey = "an owner key for tests only") 
         if (q.method !== fn.config.method) { r.writeHead(404).end(); return; }
         const parts = [];
         for await (const c of q) parts.push(c);
-        const a = await fn.default(new Request(url, { method: q.method, headers: q.headers, body: Buffer.concat(parts) }), { deploy: { context: "dev" } });
+        const a = await fn.default(new Request(url, { method: q.method, headers: q.headers, body: q.method === "GET" ? undefined : Buffer.concat(parts) }), { deploy: { context: "dev" } });
         r.writeHead(a.status, Object.fromEntries(a.headers)).end(Buffer.from(await a.arrayBuffer()));
         return;
       }

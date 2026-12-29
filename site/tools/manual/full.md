@@ -1134,7 +1134,7 @@ Tap More to choose a skin or to go back to the website.
 Your pattern stays in that browser, on that device, and it's there when you come back. Nothing you do changes the website or anybody else's pattern. Start again from the site's groove brings back the one it opens with. It can't send a pattern to an FM-1.
 
 # Installing | install | uinstall
-You install ReBorn-1 from your web browser, with the personal link you get when you join the beta.
+You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta has 100 places. When they're taken, you can join the waiting list on the same page.
 
 ## Install or update {install-how}
 1. Open your install link in Chrome or Edge, on a computer.
