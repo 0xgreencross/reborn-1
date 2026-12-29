@@ -16,7 +16,7 @@ Version (press GLO, turn SELECT to ABOUT, press white key 9):
 Computer and browser, or the DAW if it is about USB audio or MIDI:
 Phone or tablet, and the app, if it is about Bluetooth:
 Is there an M-VAVE logo under the screen?   yes / no
-FM-1's firmware before ReBorn-1 (M-VAVE V15, V16, X0X, other):
+FM-1's firmware before ReBorn-1 (M-VAVE V15 or V16, or other):
 
 If you can, add:
 - a photo of the screen, above all if it turned red

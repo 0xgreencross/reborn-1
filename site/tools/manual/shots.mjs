@@ -8,7 +8,7 @@ import { groove } from "../../src/demo-data.js";
 import { FM1, fast } from "../../src/manual/steps.js";
 
 const at = (p) => new URL(p, import.meta.url), OUT = at("../../src/manual/img/");
-const wasm = readFileSync(at("../../dist/x0x.wasm"));
+const wasm = readFileSync(at("../../dist/reborn-1.wasm"));
 const store = Object.fromEntries(Object.entries(groove.saved).map(([o, s]) => [o, Buffer.from(s, "base64")]));
 
 function png(fb) {                                    // RGB565, big-endian, into a palette PNG where the colours fit, else true colour

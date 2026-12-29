@@ -358,7 +358,7 @@ static void safe_main(void)
 }
 
 /* ------------------------------------------------- backup and restore --- */
-/* backup.c's hooks: the project to a file and back over USB (tools/x0x_backup.py, web/backup/index.html) */
+/* backup.c's hooks: the project to a file and back over USB (tools/fm1_backup.py, web/backup/index.html) */
 #if X0X_DEBUG
 uint32_t rs_auto;                                   /* development: 1 answers the question yes, 2 no (fm1_debug poke) */
 #endif

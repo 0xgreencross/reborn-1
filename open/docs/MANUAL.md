@@ -409,7 +409,7 @@ Press ENV. The picture is the filter: where it sits, how sharp it is, and how fa
 - CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.
 - ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).
 - SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.
-- MODEL, which switches between two versions of the 303, RB-1 and X0X.
+- MODEL, which switches between two versions of the 303.
 - LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn KNOB 4 all the way down.
 
 DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.
@@ -1349,11 +1349,11 @@ You can restore a backup from an earlier version in a later one. While the FM-1 
 With the FM-1 connected, run:
 
 ```
-python3 tools/x0x_backup.py backup my-song.x0b
-python3 tools/x0x_backup.py restore my-song.x0b
+python3 tools/fm1_backup.py backup my-song.x0b
+python3 tools/fm1_backup.py restore my-song.x0b
 ```
 
-`python3 tools/x0x_backup.py info my-song.x0b` shows what a backup holds. The files are the same
+`python3 tools/fm1_backup.py info my-song.x0b` shows what a backup holds. The files are the same
 as the ones the backup page makes.
 
 </details>
@@ -1588,7 +1588,7 @@ press GLO and set USB AUDIO to FULL.
 
 ### Screen reader
 
-ReBorn-1 can send its screen to a screen reader page made for X0X, the project it is built on. We've only tested the
+ReBorn-1 can send its screen to a screen reader page on the web. We've only tested the
 FM-1's side of it, not the page itself with this version. Connect the FM-1 by USB, open the [FM-1 Screen
 Reader](https://charlesvestal.github.io/fm1-reader/) in Chrome or Edge and click Connect.
 
@@ -1648,12 +1648,12 @@ If the screen stays blank and only the red charging light is on, the FM-1 may be
 update mode. This can happen if an install was cut short, for example because the cable came out
 or the computer went to sleep. The web
 installer and M-VAVE's updater can't see an FM-1 in this state. On a Mac, you can use a script to
-put M-VAVE's firmware back, with your normal USB cable. The script comes from X0X, the project ReBorn-1 is built on.
+put M-VAVE's firmware back, with your normal USB cable.
 
 Open Terminal, paste this line and press Return:
 
 ```
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/0xgreencross/reborn-1/main/open/tools/fm1_rescue.sh)"
 ```
 
 1. If a window asks you to install the command line developer tools, click Install. When it has
@@ -1743,7 +1743,7 @@ have no Pan, because they are mono.
 | Drive, Drive type | Off, soft or RAT |
 | Slide | 2–360 ms |
 | Accent decay | 30–3000 ms |
-| Model | RB-1 or X0X |
+| Model | Two versions of the 303 |
 
 </details>
 
@@ -1769,8 +1769,8 @@ one second play in the middle instead.
 
 ## 22. Credits
 
-ReBorn-1 is built on **X0X** by Charles Vestal. It is free software under the GNU General Public License, version 3. If you share the firmware,
-you must also share its source code.
+ReBorn-1 is free software under the GNU General Public License, version 3. If you share the firmware,
+you must also share its source code. [Credits and licences](https://github.com/0xgreencross/reborn-1/blob/main/open/LICENSING.md) names every project it uses.
 
 - The platform (hardware layer, USB, update loader, installer and storage) comes from **Felucca**
   by Leo Kuroshita, Hügelton Instruments.

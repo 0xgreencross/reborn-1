@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Backup and restore of the project over USB (tools/x0x_backup.py, web/backup/index.html), after Polly's
+/* Backup and restore of the project over USB (tools/fm1_backup.py, web/backup/index.html), after Polly's
  * (fm1-polly firmware/src/backup.c). The project is storage.c's OBJ_SET, OBJ_SOUND and the packed stream OBJ_PAT0,
  * OBJ_PAT1, OBJ_SONG, OBJ_MOTION (project.c), each as stored, its format word first, so a backup of a project an
  * older X0X saved loads as project.c loads it. Not the panel's calibration (OBJ_PANEL: it belongs to the unit).

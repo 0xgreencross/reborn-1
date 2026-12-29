@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Record what tools/x0x_backup.py says to a simulated X0X, and what X0X answers, for the web backup page's test
+"""Record what tools/fm1_backup.py says to a simulated X0X, and what X0X answers, for the web backup page's test
 (tests/host/backup_page_test.mjs replays X0X's side and checks that the page sends the same bytes). The simulated
 X0X is tests/x0x_backup_test.py's (backup.c's frames, restore_rx()'s reads), on the device's own image (made by
 tests/backup_test.c). Recorded: a backup, a restore answered SEL, a restore while playing. After Polly's.

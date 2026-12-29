@@ -269,7 +269,7 @@
 </div><div class="figs"><figure class="shot"><div class="lcd"><div><img src="img/303-free.png" width="240" height="240" loading="lazy" alt="EDIT of the 303A, its second set of knobs, with FREE PLAY on"></div></div></figure></div></section>
 <section class="sec with"><div class="words"><h3 id="bass-sound">Shape the sound</h3>
 <p>Press <kbd class="b">ENV</kbd>. The picture is the filter: where it sits, how sharp it is, and how far each note opens it. <kbd class="b">OCT+</kbd> goes on:</p>
-<ul><li>CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.</li><li>ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).</li><li>SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.</li><li>MODEL, which switches between two versions of the 303, RB-1 and X0X.</li><li>LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn <kbd class="k">KNOB 4</kbd> all the way down.</li></ul>
+<ul><li>CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.</li><li>ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).</li><li>SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.</li><li>MODEL, which switches between two versions of the 303.</li><li>LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn <kbd class="k">KNOB 4</kbd> all the way down.</li></ul>
 <p>DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.</p>
 </div><div class="figs"><figure class="shot"><div class="lcd"><div><img src="img/303a.png" width="240" height="240" loading="lazy" alt="SOUND of the 303A: CUTOFF, RESO, ENV and DECAY over a drawing of its filter"></div></div></figure></div></section>
 <section class="sec with"><div class="words"><h3 id="bass-seq">Length, speed and key</h3>
@@ -945,8 +945,8 @@
 </section>
 <section class="sec"><h3 id="recover">Recovering an <span class="nb">FM-1</span> that won't start</h3>
 <p>Try the install page first. If the <span class="nb">FM-1</span> says SAFE MODE, that will fix it.</p>
-<p>If the screen stays blank and only the red charging light is on, the <span class="nb">FM-1</span> may be waiting in its chip's own update mode. This can happen when an install was cut short. The install page can't see it then. On a Mac, a script from X0X, the project <span class="nb">ReBorn-1</span> is built on, can put M-VAVE's firmware back over your normal USB cable. Open Terminal, paste this line and press Return:</p>
-<p><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"</code></p>
+<p>If the screen stays blank and only the red charging light is on, the <span class="nb">FM-1</span> may be waiting in its chip's own update mode. This can happen when an install was cut short. The install page can't see it then. On a Mac, a script can put M-VAVE's firmware back over your normal USB cable. Open Terminal, paste this line and press Return:</p>
+<p><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/0xgreencross/reborn-1/main/open/tools/fm1_rescue.sh)"</code></p>
 <ol><li>If a window asks you to install the command line developer tools, click Install. When that's finished, paste the line again.</li><li>If it asks for a password, type your Mac password. Nothing shows as you type.</li><li>When it says it's waiting, plug the <span class="nb">FM-1</span> in and switch it on.</li><li>It saves a copy of the <span class="nb">FM-1</span>'s memory, then asks before it writes anything. Type yes and press Return.</li><li>Leave everything plugged in until it says it's restarting the <span class="nb">FM-1</span>. It starts with M-VAVE's firmware, and you can install <span class="nb">ReBorn-1</span> again from there.</li></ol>
 </section>
 <section class="sec"><h3 id="feedback">Send feedback</h3>
@@ -986,12 +986,12 @@
 <tr><th scope="row">DrvTyp</th><td>Off, Soft or RAT</td></tr>
 <tr><th scope="row">Slide</th><td>2 to 360 ms</td></tr>
 <tr><th scope="row">AccDec</th><td>30 to 3000 ms</td></tr>
-<tr><th scope="row">Model</th><td>RB-1 or X0X</td></tr>
+<tr><th scope="row">Model</th><td>Two versions of the 303</td></tr>
 </tbody></table></div>
 </section>
 <section class="sec"><h3 id="credits">Credits</h3>
 <p><span class="nb">ReBorn-1</span> is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code.</p>
-<p>It's built on X0X by Charles Vestal, and on Felucca by Leo Kuroshita of Hügelton Instruments, which provides the hardware layer, USB, the update loader and the installer.</p>
+<p>It's built on Felucca by Leo Kuroshita of Hügelton Instruments, which provides the hardware layer, USB, the update loader and the installer, and on other open-source projects. The source code names every project it uses, with its licence.</p>
 <ul><li>The drum machines come from OpenRB-338 by pingw33n.</li><li>The 303s come from OpenRB-338 and from schwung-303, which is built on Open303 by Robin Schmidt.</li><li>The effects and the drive come from 9W9 by athousanddetails, based on ER-99 by Matthew Cieplak. The reverb is by luchak.</li><li>LINE, which writes the bass, comes from schwung-tb3po, a port from the Phazerville Hemisphere Suite.</li><li>Bluetooth uses the Optimist project's Bluetooth stack, by way of fm1-base.</li><li>This manual's font is Barlow Semi Condensed, under the SIL Open Font License. The lettering on the <span class="nb">FM-1</span>'s screen was drawn for <span class="nb">ReBorn-1</span>.</li></ul>
 <p><span class="nb">ReBorn-1</span> is an independent project. It isn't made, sold or endorsed by M-VAVE. <span class="nb">FM-1</span> is M-VAVE's name for its instrument.</p>
 </section>

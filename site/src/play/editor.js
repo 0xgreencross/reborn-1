@@ -720,7 +720,7 @@ if (!view) for (const [name, q] of [["u909", ".p0"], ["u808", ".p1"], ["u303", "
 startSkins({ told(iface) { if (fm) { asking = iface; fm.wear(iface); } } });
 skinChooser($("pick"), { small: true, root: "../" });
 try {
-  wasm = await fetch("../x0x.wasm").then((r) => { if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); });
+  wasm = await fetch("../reborn-1.wasm").then((r) => { if (!r.ok) throw new Error("reborn-1.wasm " + r.status); return r.arrayBuffer(); });
   let draft = null;
   try { draft = JSON.parse(localStorage.getItem(DRAFT)); } catch { /* none */ }
   await load(draft ?? built.saved);

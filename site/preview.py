@@ -40,7 +40,7 @@ def dressed(page, script, at="", patch=lambda js: js, wasm=False, worklet=True):
                 f"<style>\n{sheet}</style>\n<script>{(D / 'skins' / 'first.js').read_text()}</script>")
     text = patch((D / at / script).read_text())
     if wasm:
-        text = swap(text, f'fetch("{up}x0x.wasm").then((r) => {{ if (!r.ok) throw new Error("x0x.wasm " + r.status); return r.arrayBuffer(); }})',
+        text = swap(text, f'fetch("{up}reborn-1.wasm").then((r) => {{ if (!r.ok) throw new Error("reborn-1.wasm " + r.status); return r.arrayBuffer(); }})',
                     "Promise.resolve(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)).buffer)")
     if wasm and worklet:
         text = swap(text, 'addModule("worklet.js")', 'addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))')
@@ -56,7 +56,7 @@ def dressed(page, script, at="", patch=lambda js: js, wasm=False, worklet=True):
         stills["img/live.png"] = data("manual/img/live.png")
     js = f"globalThis.STILLS = {json.dumps(stills)};\n{js}"
     if wasm:
-        js = f'const WASM = "{base64.b64encode((D / "x0x.wasm").read_bytes()).decode()}";\n{js}'
+        js = f'const WASM = "{base64.b64encode((D / "reborn-1.wasm").read_bytes()).decode()}";\n{js}'
     if wasm and worklet:
         work = bundle(D / at / "worklet.js").replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
         js = f'const WORKLET = `{work}`;\n{js}'

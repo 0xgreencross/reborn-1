@@ -46,7 +46,7 @@
  *   projimg FILE                 a project as the FM-1 holds it in RAM (fm1_debug peek of proj): saved
  *                                to the simulated flash and booted, as if it had been made here
  *   backup FILE                  a backup over USB (firmware/src/backup.c's image: the six project objects) written
- *                                to FILE (in OUTDIR), as tools/x0x_backup.py writes it (stopped: the unsaved saved
+ *                                to FILE (in OUTDIR), as tools/fm1_backup.py writes it (stopped: the unsaved saved
  *                                first)
  *   restore FILE                 a backup (FILE in OUTDIR, or a path with a /) put back as the device does once SEL
  *                                answers RESTORE FROM USB?: checked whole first; refused while playing (STOP FIRST)

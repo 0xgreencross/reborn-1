@@ -12,8 +12,7 @@
   more/                    the firmware file, the source it was built from (git archive of HEAD: the GPL asks for it),
                            the licences
 
-The pages come from web/ and docs/, which call the firmware X0X, as the project it is built on: the testers' copies
-say ReBorn-1 wherever the firmware itself is meant."""
+The pages come from web/ and docs/."""
 import base64
 import hashlib
 import html
@@ -68,8 +67,6 @@ def installer(raw, version):
     page = links(page)
     page = re.sub(r", or M-VAVE's own updater, M-UPGRADE \(Downloads.*?(?=\",\n)", ".", page)       # (not tried with ReBorn-1)
     page = renamed(page)
-    page = once(page, "ReBorn-1 is built on Felucca", "ReBorn-1 is built on X0X by Charles Vestal and on Felucca")
-    page = once(page, "github.com/charlesvestal/fm1-x0x<span", "X0X's; ReBorn-1's is in this folder's \"more\"<span")
     page = page.replace("the manual's Credits", "The manual's Credits")
     return once(once(page, "/*LIB*/", lib), "/*META*/", meta)
 
@@ -113,8 +110,6 @@ def main(pkg, out):
     (dst / MANUAL).write_text(manual(tmp), encoding="utf-8")
     shutil.rmtree(tmp)
     page = links(read("web", "backup", "index.html"))
-    for a in ("const X0X =", "startsWith(X0X)", "DECLINED, X0X, DELAY"):   # its constant of that name: code, not a name to change
-        page = once(page, a, a.replace("X0X", "X0X_ID"))
     (dst / BACKUP).write_text(renamed(page).replace("on the Install page", "with Install ReBorn-1.html")
                             .replace("in ReBorn-1's repository", "in the source, in the folder \"more\""), encoding="utf-8")
     for a, b in (("start.html", "START HERE.html"), ("feedback.txt", "Feedback form.txt")):
