@@ -12,6 +12,8 @@ The newest version first. Install it with the [web installer](../install/); the
   with the step now.
 - **Fixed:** the picture of the filter shows the filter you hear, also when a scene or an effect sets it. After a fade back to
   SCENE A it used to show the knob.
+- **Fixed:** PUMP ducks to the kick when it is muted, or when another part is soloed, as the manual says.
+- **Fixed:** a part muted while a beat repeats is silent at once. The repeat used to play it on.
 - **Step recording.** Stop, press REC on STEPS, and enter a melody one note at a time on the keys, laid out as a piano. Then
   press PLAY. SEL leaves a rest, KNOB 1 goes to another step, KNOB 2 sets how long the notes are, and with SAVE held a note
   lasts as long as you hold its key. On the 909 and the 808 the black keys enter the drums, several at once if you like.

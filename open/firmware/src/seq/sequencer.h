@@ -137,6 +137,8 @@ typedef struct {
     int (*arped)(void *ctx, int b);                           /* 1: 303 b's notes go to its arpeggiator, which sends its own MIDI */
     const uint8_t *(*dlens)(void *ctx, int kit);              /* the kit's drums' own lengths in the pattern it plays
                                                                * (NDRUM bytes, seq_dlen), 0 = none has one */
+    int (*key)(void *ctx, int kit, float vel, int again);     /* a kick nobody hears, muted or soloed away: PUMP still ducks to
+                                                               * it. 0: its condition said no (again: the beat repeat's, not asked) */
 } seq_sink_t;
 
 /* Beat repeat (ReBorn-1). While on, the parts in its mask stop being heard live and play again what they played
