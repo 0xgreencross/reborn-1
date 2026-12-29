@@ -194,6 +194,10 @@ static void settle(void)
         else if (live.scene_x || live.scene_on) live_reload();   /* (the crossfader moved: scene A plays, not the project) */
         else if (live.on) bad("effects still on with every key up: %08X", live.on);
     }
+    if (live.echo_on) {                                   /* PUNCH's ECHO, turned with nothing held: SEL (or leaving PUNCH) brings it back */
+        btn(B_SEL, 1); W(20); btn(B_SEL, 0);
+        if (live.echo_on) bad("SEL left PUNCH's ECHO on");
+    }
     W(300);
     for (t = 0; t < NTARGETS; t++)
         for (v = 0; v < engine_nvoices(t); v++)
