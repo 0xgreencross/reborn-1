@@ -99,37 +99,32 @@ Troubleshooting); otherwise recovery needs [FM-1-transporter](https://github.com
 
 ## Publishing a release
 
-Push a version tag (for example `v1.1.1`) to run `.github/workflows/release.yml`. It calls
-[`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the same reviewed
-builder used by [Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2).
-The builder runs X0X's `./build.sh --release VERSION` and `tests/run_tests.sh`, then signs
-GitHub build provenance for both `x0x-VERSION.fwsc` and `x0x-VERSION-app.bin`. The reference
-engines used by the host tests are fetched at fixed commits. Test failures block attestation
-and publication.
+Releases are at <https://github.com/0xgreencross/reborn-1/releases>. Push a tag named like the firmware's version
+(`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) to run `.github/workflows/release.yml`. It calls
+[`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that X0X and
+[Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) use too. It builds the package,
+runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
 
-The workflow prepares a draft, verifies the packages' SHA-256 checksums and attestations
-against the shared builder, source tag and commit, then publishes the release. Tags with a
-suffix (such as `v1.2-beta`) become prereleases. An existing public release is never rebuilt;
-use a new tag. Reruns can resume a draft. A manual run on a branch builds and attests a
-development package, available in the run's `packages` artifact, without creating a release.
+- `ReBorn-1-beta-N.fwsc`, the package
+- `ReBorn-1-beta-N.zip`, made by `tools/make_beta.py`: the same package with its installer, manual, backup page and source
 
-To verify a downloaded release package yourself (requires GitHub CLI authentication):
+The package has to be the very file that was tested on an FM-1: its SHA-256 must be the one in `builds/SHA256SUMS`, or nothing
+is signed or published. So it's a plain `./build.sh`, not `--release`. Failing tests stop the release as well.
+
+The workflow prepares a draft, checks the files' checksums and signatures against the shared builder, the tag and the commit, then
+writes the text from `.github/release-notes.md` and publishes it as a prerelease. A public release is never rebuilt: use a
+new tag. Reruns can resume a draft.
+
+How to check a downloaded file: [docs/CHECK_YOUR_DOWNLOAD.md](../docs/CHECK_YOUR_DOWNLOAD.md). To also tie it to a tag:
 
 ```sh
-tag=v1.1.1
-repo=charlesvestal/fm1-x0x
+tag=beta-16
+repo=0xgreencross/reborn-1
 gh release download "$tag" --repo "$repo" --dir build/verify --pattern '*.fwsc'
 git fetch origin "refs/tags/$tag:refs/tags/$tag"
-gh attestation verify "build/verify/x0x-${tag#v}.fwsc" --repo "$repo" \
+gh attestation verify "build/verify/ReBorn-1-$tag.fwsc" --repo "$repo" \
   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
   --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "$tag^{commit}")"
 ```
 
-The same command verifies the release's `*-app.bin`. `SHA256SUMS` accompanies the downloads;
-checksums alone do not establish signed build provenance. The Firmware Hub recognises the
-shared builder's signed attestations as evidence that a package was built from source.
-
-GitHub Pages remains a separate publication step. Download the attested `.fwsc` from the
-release into `build/`, then run `tools/publish_pages.sh VERSION`. This builds the landing page,
-web installer, manual and emulator with `tools/make_pages.py` and pushes the site, including
-that exact firmware package, to `gh-pages` at <https://charlesvestal.github.io/fm1-x0x/>.
+The website is published separately (`site/`). It serves the same package.
