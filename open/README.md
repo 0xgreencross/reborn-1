@@ -18,9 +18,6 @@ and an audio input with ten channels, with no driver needed.
 
 > **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 hasn't been tested on it yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
 
-It is built on [X0X](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal. Below, and in the code, X0X is the name of
-that base.
-
 ## What's inside
 
 | Part | What it is | Based on |
@@ -32,7 +29,7 @@ that base.
 Each part has its own step length (up to 64 steps) and rate, so parts can drift against each
 other. Pattern changes wait for the end of the bar, and patterns can be chained.
 
-X0X is a fork of [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton
+ReBorn-1 builds on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton
 Instruments). It keeps Felucca's foundations (the hardware layer, USB, the update loader, the web
 installer and the storage) and replaces the instrument on top.
 
@@ -47,11 +44,13 @@ tests/run_tests.sh      # the maths, the sequencer, every engine against its ori
 
 `host/x0x_host` runs the whole app on a computer from a script (`tests/scenarios/*.x0x`). Button
 presses, keys, knob turns and MIDI go in; audio and screenshots come out. That's how most of
-X0X is tested before it reaches the FM-1.
+ReBorn-1 is tested before it reaches the FM-1.
 
 ## Licence and credits
 
-X0X is GPL-3.0-only, like Felucca, 9W9, 8W8 and schwung-tb3po. Open303 (by Robin Schmidt) is
+Who wrote what, with every licence: [LICENSING.md](LICENSING.md).
+
+ReBorn-1 is GPL-3.0-only, like Felucca, 9W9, 8W8 and schwung-tb3po. Open303 (by Robin Schmidt) is
 MIT. The 808
 and the 909 are ported from OpenRB-338 (GPL-3.0) and play ReBirth's samples (Propellerhead Software).
 The effects come from 9W9 and ER-99 (Matthew Cieplak, GPL-3.0). The fonts are Barlow
@@ -62,12 +61,12 @@ device (how to start it, the jobs done kept in a register), with zednaked's
 [Jangada](https://github.com/zednaked/jangada) measurements and mailbox layout.
 
 The 303's render in passes, the 909's sample voices past their end and the 808's metal bank by
-blocks are after [Optimist](https://github.com/w0ts/optimist) (henri), a fork of X0X: the same
+blocks are after [Optimist](https://github.com/w0ts/optimist) (henri): the same
 sound, bit for bit, for less of the CPU.
 
 Felucca's own assets that aren't under its GPL (the icon set, the panel photo and the Hügelton
-drum pack) aren't part of this fork.
+drum pack) aren't part of this repository.
 
 M-VAVE and FM-1 are trademarks of their owners. TR-808, TR-909 and TB-303 are Roland trademarks,
-used here only to describe what the parts are modelled on. X0X isn't affiliated with or endorsed
+used here only to describe what the parts are modelled on. ReBorn-1 isn't affiliated with or endorsed
 by M-VAVE, Roland or Hügelton Instruments.

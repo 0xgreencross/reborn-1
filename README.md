@@ -31,8 +31,8 @@ GitHub builds every release from the code in this repository and signs a record 
 The 808 and the 909 play ReBirth RB-338's own drum recordings
 ([where they come from](open/assets/rebirth/README.txt)).
 
-ReBorn-1 is built on [X0X](https://github.com/charlesvestal/fm1-x0x), a fork of Felucca, and is GPL-3.0-only like
-both. This repository also holds M-VAVE's own [FM1 Open V14](docs/FM1_OPEN_V14.md), which it grew out of. Everything
+ReBorn-1 is free software (GPL-3.0-only) and builds on other people's open source work: who made what is in
+[open/LICENSING.md](open/LICENSING.md). This repository also holds M-VAVE's own [FM1 Open V14](docs/FM1_OPEN_V14.md), which it grew out of. Everything
 that comes from others is listed in [THIRD_PARTY.md](THIRD_PARTY.md) and
 [docs/LICENSES_TO_CLEAR.md](docs/LICENSES_TO_CLEAR.md).
 

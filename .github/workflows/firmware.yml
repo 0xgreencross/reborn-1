@@ -2,7 +2,7 @@
 # Windows PC. Output: the .fwsc update file as a workflow artifact.
 name: firmware
 
-# Superseded by open.yml (the open Felucca/X0X platform). Kept for reference
+# Superseded by open.yml (the open platform in open/). Kept for reference
 # builds of the M-VAVE platform; run by hand.
 on:
   workflow_dispatch:
