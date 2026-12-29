@@ -74,7 +74,7 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Nineteen moves to remember | moves | plain
+# Twenty-one moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
@@ -84,6 +84,8 @@ ReBorn-1 also saves by itself, a few seconds after you stop.
 | Change the tempo | [HOME] | turn [SELECT] |
 | Switch pattern from any screen | [HOME] | press a white key |
 | Copy the pattern | [SAVE] | press a white key |
+| Change the swing | [HOME] | turn [ALGORITHM] |
+| End every solo | [SAVE] | press [SEL] |
 | Clear this part | [SAVE] | press [REC] |
 | Record live, as you play | [REC] | press [PLAY], on STEPS. [More](full.html#record-live) |
 | Choose how it records | [REC] | press a white key. [More](full.html#record-modes) |

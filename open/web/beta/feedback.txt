@@ -12,7 +12,7 @@ What you did just before it (which screen, which button or knob, playing or stop
 
 Does it happen every time?   yes / sometimes / once
 
-Version (press GLO, choose ABOUT, press SEL):
+Version (press GLO, turn SELECT to ABOUT, press white key 9):
 Computer and browser, or the DAW if it is about USB audio or MIDI:
 Phone or tablet, and the app, if it is about Bluetooth:
 FM-1's firmware before ReBorn-1 (M-VAVE V15, V16, X0X, other):

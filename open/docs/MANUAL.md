@@ -212,7 +212,7 @@ You can also hold GLO and press the button. That's the way for FX, whose keys ar
 
 ### What the lights say {#lights}
 
-A bright key is on, or chosen. A dim key is there for you to choose. On STEPS, a dim key is a step that plays and a bright one is accented. On PUNCH-INS, an effect you're holding is bright, and one you left on blinks. The button of the screen you're on is lit.
+A bright key is on, or chosen. A dim key is there for you to choose. On LIVE, the pattern that plays is bright, patterns with notes are dim and empty ones are dark. A pattern that is waiting for its turn blinks. On STEPS, a dim key is a step that plays and a bright one is accented. On PUNCH-INS, an effect you're holding is bright, and one you left on blinks. The button of the screen you're on is lit. FX blinks while an effect is left on or the filter is turned, and SEL while something is soloed.
 
 ---
 
@@ -608,7 +608,7 @@ The drum starts again on step 1 when you press PLAY or when its pattern changes,
 
 For the swing, hold HOME and turn ALGORITHM. It's also on EDIT: KNOB 4 on a drum machine, and on a 303 press OCT+ and turn KNOB 2. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
 
-For the tempo, hold HOME and turn SELECT, on any screen. To tap it, press black key 10 on LIVE in time, or hold HOME and tap SEQ. The third tap sets it, and after that it follows your last four. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
+For the tempo, hold HOME and turn SELECT, on any screen. To tap it, press black key 10 on LIVE in time, or hold HOME and tap SEQ. The third tap sets it, and after that it follows your last five taps. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
 
 ### Mute {#mute}
 
@@ -718,7 +718,7 @@ Stop, press SEQ for STEPS, and press REC. The screen says STEP RECORD and marks 
 | go to another step | Turn KNOB 1, STEP. On a drum machine you can also press the step's white key. |
 | write longer notes | Turn KNOB 2, LENGTH. Each note takes that many steps, and the mark moves on by as many. |
 | set a note's length by ear | On a 303, hold SAVE and hold the key for as long as the note should last. |
-| accent | Hold ENV with the key. |
+| accent | Hold ENV with the key. On a drum machine this accents every drum on the step. |
 | slide | Press the next key before you let go of the last one, or hold LFO with a key. |
 | hold the last note one step longer | On a 303, hold LFO and press OCT+. |
 
@@ -749,7 +749,7 @@ The knobs have the rest, and OCT+ shows the last one:
 |---|---|
 | MODE, QUANTIZE | The same as the white keys. |
 | KEYS | What the white keys do on a drum machine while you record live. STEPS: they're the steps, as always. VELOCITY: they play the chosen drum, from soft at white key 1 to loud at white key 16. ROLLS: hold one and the drum repeats, 1, 2, 3, 4, 6 or 8 hits a step on white keys 1 to 6. White keys 9 to 14 do the same, getting louder within each step. |
-| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. |
+| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. There is no count-in for a song, or while the FM-1 follows a MIDI clock. |
 | KNOBS | ALL STEPS: a [knob's moves](#motion) are written on every step. NOTES ONLY: only on steps that have a note. |
 
 These settings are saved with your project.
@@ -884,6 +884,8 @@ Hold a key and the effect plays until you let go. The screen shows the keys as t
 
 To leave an effect on, tap its key twice quickly. You can leave as many on as you like. Their keys blink.
 
+Some effects can't play together, and the one you pressed last wins. When you let it go, the one before comes back. These are the groups: REPEAT, PAGE LOOP and JUMP BACK. SEQ REVERSE, HALF-TIME and DOUBLE-TIME. TAPE STOP, REVERSE, FREEZE and SCRATCH. SHUFFLE and SWING KILL.
+
 From another screen, hold FX and press the effect. You can then let go of FX: PUNCH-INS and its knobs stay until you lift your finger from the effect, so your other hand is free to turn them. Hold HOME or ENV if you need that screen's knobs meanwhile.
 
 ### Let go of everything {#let-go}
@@ -977,7 +979,7 @@ The song keeps counting underneath. When you let go, it carries on where it woul
 
 ALGORITHM chooses which parts the effects hit: ALL, DRUMS, BASSES, or a single part.
 
-KNOB 1 sets how long REPEAT's loop is, and KNOB 2 and KNOB 3 how strong the effect you're holding is. Not every effect has a strength.
+KNOB 1 sets how long REPEAT's loop is. KNOB 2 is how strong the effect you're holding is, though not every effect has a strength. KNOB 3 is the resonance of LOW-PASS, HIGH-PASS and BAND, and with REPEAT how far each repeat falls.
 
 KNOB 4, ECHO, is the delay's feedback: turn it up and the echoes go on for longer. You hear it on parts that go to the delay, or together with THROW. It goes back to where it was when you let go of the effect or of FX. If you turn it with nothing held, it goes back when you press SEL or leave PUNCH-INS. The FEEDBACK you set on DELAY stays as it is.
 
@@ -996,7 +998,7 @@ A scene is the sound of everything at one moment. Keep two and fade between them
 
 To replace a scene you've kept, hold its key for half a second. A short press leaves it as it is. KNOB 2 and KNOB 4 are the 303A's and 303B's CUTOFF here, and KNOB 3 is PUMP.
 
-RELOAD, white keys 9 to 12, turns every punch-in, mute and solo off, brings back the sound you last saved, and makes ONE-SHOT steps ready again. REC MOVES, white keys 13 to 16, writes your mutes and pattern changes into the song.
+RELOAD, white keys 9 to 12, turns every punch-in, mute and solo off, brings back the sound you last saved, and makes ONE-SHOT steps ready again. REC MOVES, white keys 13 to 16, writes your mutes and pattern changes into the song. It works while ReBorn-1 plays.
 
 ---
 
@@ -1206,7 +1208,7 @@ ReBorn-1 keeps one project: the sounds, 32 patterns, the song, the tempo and the
 
 Press SAVE. ReBorn-1 also saves by itself: once it's stopped, you haven't touched anything for four seconds and the sound has died away, it says AUTOSAVED. A small red light in the corner of the pattern number means there are changes that aren't saved yet.
 
-It can't save while it plays. If you press SAVE then, it says SAVES WHEN STOPPED and does it after you stop. You can press PLAY during a save: the pattern starts at once, and the rest is saved after you stop.
+It can't save while it plays. If you press SAVE then, it says SAVES WHEN STOPPED and does it after you stop. SAVES WHEN SILENT means it waits for the last sound to die away. You can press PLAY during a save: the pattern starts at once, and the rest is saved after you stop.
 
 If a project gets too big, it says MEMORY FULL: NOT SAVED and keeps the last one you saved. Clear patterns you don't need. ABOUT, in SETUP, shows how full it is.
 
@@ -1246,7 +1248,7 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 
 | Setting | What it does |
 |---|---|
-| CLOCK OUT | Sends MIDI clock, start and stop. |
+| CLOCK OUT | Sends MIDI clock, start and stop. It's on from the start. |
 | NOTES OUT | Sends the patterns as MIDI notes. |
 | 909 to 303B MIDI CH | Each part's MIDI channel, in and out. OFF ignores MIDI for that part. |
 | CC OUT | OFF, KNOBS (the knobs you turn) or ALL (recorded knobs and p-locks too). |
@@ -1264,7 +1266,7 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 | CLEAR PATTERN | Clears all four parts of this pattern. |
 | CLEAR SONG | Takes out all the bars of the song. |
 | FACTORY RESET | The factory sounds, and no patterns or song. The project you saved stays until you save over it. |
-| PERFORMANCE | How hard the FM-1 is working. |
+| PERFORMANCE | How hard the FM-1 is working. On its page, white keys 9 to 16 start a test of 15 seconds. It plays patterns of its own and then puts yours back. |
 | 2ND CORE | OFF uses one of the two processor cores, from the next time you switch on. After a crash with both, ReBorn-1 turns it off by itself. |
 | ABOUT | The version, and how full the memory is. |
 | BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
@@ -1275,7 +1277,7 @@ Press GLO. Turn SELECT to move and ALGORITHM to change. For the ones that do som
 <details><summary>How much fits</summary>
 
 Empty steps take almost no room, so most projects use a small part of the memory. To see how much
-yours uses, press GLO, choose ABOUT and read MEM.
+yours uses, press GLO, turn SELECT to ABOUT, press white key 9 and read MEM.
 
 If a project gets too big, ReBorn-1 says MEMORY FULL: NOT SAVED and keeps the last version you saved.
 To make room, clear patterns you don't need.
@@ -1434,7 +1436,7 @@ Each part listens on its own channel. These are the defaults:
 To change a part's channel, press GLO and turn to 909 MIDI CH and the settings after it. Set a
 part to OFF if another device sends notes on its channel that you don't want ReBorn-1 to play.
 
-ReBorn-1 can send MIDI too. Set CLOCK OUT to ON to send clock, start and stop. Set NOTES OUT to ON to
+ReBorn-1 sends MIDI too. Clock, start and stop go out unless you set CLOCK OUT to OFF. Set NOTES OUT to ON to
 send the patterns as notes, each part on its own channel.
 
 While ReBorn-1 follows an external clock, the tempo on the top line is an average over about a second.
@@ -1472,7 +1474,8 @@ radio didn't start; everything else still works. Switch the FM-1 off and on to t
 ### Record MIDI notes
 
 Turn REC on, press PLAY and play the 909, the 808 or a 303 over MIDI. ReBorn-1 writes each note into
-the pattern its part is playing, on the step where you play it. You can record several parts at once,
+the pattern its part is playing, on the nearest step. With QUANTIZE off, it stays exactly where you played it.
+NORMAL, OVERDUB and ADD [work here too](#record-modes). You can record several parts at once,
 whatever part is on screen.
 
 - A 303 note lasts as long as you hold it. Overlapping notes slide.
@@ -1597,7 +1600,7 @@ To report a problem or send an idea, use [the feedback page](https://reborn.gree
 
 ### A part makes no sound {#silent}
 - Press HOME. If the part's green lamp is out, it's muted. Press its black key, black keys 1 to 4.
-- If the light of SEL blinks, something is soloed. Hold SEL and press HOME.
+- If the light of SEL blinks, something is soloed. Hold SAVE and press SEL. To end the mutes as well, hold HOME and press SEL.
 - Press LFO and check the part's fader.
 - Check that the part has steps in the pattern it's playing. It can be on a [different pattern](#part-pattern) from the others.
 
@@ -1728,7 +1731,7 @@ have no Pan, because they are mono.
 | Drive, Drive type | Off, soft or RAT |
 | Slide | 2–360 ms |
 | Accent decay | 30–3000 ms |
-| Model | RB-1 or ReBorn-1 |
+| Model | RB-1 or X0X |
 
 </details>
 

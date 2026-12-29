@@ -51,7 +51,7 @@ The newest version first. Install it with the [web installer](../install/); the
   filter. From any other screen, hold FX and press SEL. The light of FX blinks while something is left on. DROP and BUILD come
   back at once then, not at the next bar.
 - **SELECT is the filter, on every screen.** It stops at OFF for a moment as you pass it. Turn it with FX held and it springs back
-  to OFF when you let go of FX. The swing is on EDIT.
+  to OFF when you let go of FX. The swing is on EDIT, and on HOME with ALGORITHM since BETA 16.
 - **Fixed:** an effect started on the control page, and then on the FM-1 for other parts while it was still on, could leave the
   first parts changed (KILL MID left the 303s without their middle).
 - **Fixed:** HOME let go while another button was down could leave its pattern card on the screen.

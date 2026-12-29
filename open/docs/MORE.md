@@ -3,7 +3,7 @@
 <details><summary>How much fits</summary>
 
 Empty steps take almost no room, so most projects use a small part of the memory. To see how much
-yours uses, press GLO, choose ABOUT and read MEM.
+yours uses, press GLO, turn SELECT to ABOUT, press white key 9 and read MEM.
 
 If a project gets too big, ReBorn-1 says MEMORY FULL: NOT SAVED and keeps the last version you saved.
 To make room, clear patterns you don't need.
