@@ -179,6 +179,21 @@ await Promise.all([
   (async () => { const { p, text } = await page(path, null); await p.click("#go"); await settled(p); ok(/can't find/.test(await text("fails")), "no FM-1: says so"); })(),
   (async () => { const { p, text } = await page(path, "denied"); await p.click("#go"); await settled(p); ok(/allow MIDI/.test(await text("fails")), "MIDI refused: says so"); })(),
   (async () => { const { p, text } = await page("/install/"); ok(/need an install link/.test(await text("lead")) && !(await p.locator("#go").isVisible()), "no link: no install button"); await shot(p, "nolink"); })(),
+  ...[{}, devices["iPad Pro 11"], devices["Pixel 7"]].map(async (opt, i) => {                 // #stock is a place on the page, not a key
+    const on = ["computer", "iPad", "Android"][i], { p, text } = await page("/", {}, opt), asked = [], seen = () => p.evaluate(() => { const r = document.getElementById("stock").getBoundingClientRect(); return r.top < innerHeight - 100 && r.bottom > 100; });
+    p.on("request", (r) => { if (/api\/key/.test(r.url())) asked.push(JSON.parse(r.postData()).key); });
+    await Promise.all([p.waitForURL("**/install/#stock"), p.locator('a[href="install/#stock"]').click()]);
+    await p.waitForFunction(() => /need an install link/.test(document.getElementById("lead").textContent)); await p.waitForTimeout(600);
+    ok(asked.length === 0 && await seen(), `${on}: the front page's way to M-VAVE's firmware asks for no key and shows that part`);
+    const there = () => p.waitForFunction(() => !/Checking/.test(document.getElementById("lead").textContent) && (!document.getElementById("next").hidden || /any more|need/.test(document.getElementById("lead").textContent)));
+    await p.goto("about:blank"); await p.goto(link); await there();
+    const ready = await text("lead");
+    await p.click('a[href="#stock"]'); await p.waitForTimeout(900);
+    ok(p.url() === new URL(link).href && await seen(), `${on}: with a link, the way down keeps the key in the address`);
+    await p.reload(); await there();
+    ok(await text("lead") === ready && !/any more|need/.test(ready) && asked.every((k) => k.length === 32), `${on}: and a reload still works: ${ready}`);
+    await p.context().close();
+  }),
   (async () => {
     const { p, text } = await page("/install/#" + "x".repeat(32));
     await p.waitForFunction(() => /any more/.test(document.getElementById("lead").textContent));

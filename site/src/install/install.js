@@ -26,7 +26,7 @@ const FAIL = {
   head: "Nothing was written. This FM-1 takes the other version, V15 or V16. Choose that file and press the button again.",
 };
 
-const key = location.hash.slice(1);
+const key = location.hash === "#stock" ? "" : location.hash.slice(1);   // #stock is a place on this page, never a key
 let ours = null, stock = null, busy = false;
 
 for (let i = 0; i < 16; i++) $("keys").append(document.createElement("i"));
@@ -128,6 +128,12 @@ $("stockgo").addEventListener("click", () => run(stock, true));
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(location.href); $("copy").firstElementChild.textContent = "Copied"; }
   catch { $("more").textContent = `Copy this address: ${location.href}`; }
+});
+// the way down to M-VAVE's firmware leaves the key in the address, for a reload or a bookmark
+document.querySelector('a[href="#stock"]').addEventListener("click", (e) => {
+  if (!key) return;
+  e.preventDefault();
+  $("stock").tabIndex = -1; $("stock").focus({ preventScroll: true }); $("stock").scrollIntoView();
 });
 let sure = false;
 $("forget").addEventListener("click", async () => {
