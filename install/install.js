@@ -55,7 +55,7 @@ async function download(file) {
 
 async function open() {
   if (!key) {
-    lead("You need an install link.", "Join the beta on the front page and you get one straight away.");
+    lead("You need an install link.", "The first 100 people who join the beta on the front page get one straight away.");
     const a = document.createElement("a");
     a.className = "alt"; a.href = "../#beta"; a.textContent = "Join the beta";
     $("acts").append(a);
@@ -78,7 +78,7 @@ async function open() {
     $("go").hidden = false;
     buttons();
   } catch (e) {
-    if (e.status === 403) lead("This link doesn't work any more.", "Join the beta again on the front page and you get a new one.");
+    if (e.status === 403) lead("This link doesn't work any more.", "Join the beta again on the front page, with the same email.");
     else lead("The firmware didn't download.", `Check your connection and reload the page. (${e.message})`);
   }
 }

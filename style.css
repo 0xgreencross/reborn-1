@@ -265,7 +265,7 @@ footer { background: #0c0d0f; color: #c9ccd2; padding: clamp(40px, 5vw, 72px) va
   .deck .knob i { width: 60px; height: 60px; }
   .deck .dk-btn { min-height: 56px; font-size: 16px; }
 }
-#yours:focus { outline: none; }
+#yours:focus, #waits:focus { outline: none; }
 #yours .acts { flex-wrap: wrap; }
-#signup[hidden], #yours[hidden], #mine[hidden] { display: none; }
-#yours { display: grid; gap: 16px; justify-items: start; margin-top: 28px; }
+#signup[hidden], #yours[hidden], #waits[hidden], #mine[hidden], #leave[hidden] { display: none; }
+#yours, #waits { display: grid; gap: 16px; justify-items: start; margin-top: 28px; }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { FM1, Player } from "./fm1.js";
 import { openAudio } from "./audio.js";
-import { ask } from "./api.js";
+import { ask, places } from "./api.js";
 import { drawDevice } from "./device.js";
 import { PADS } from "./pads.js";
 import { screenOn } from "./screen.js";
@@ -312,6 +312,33 @@ for (const b of all("[data-scene]")) b.addEventListener("click", () => {
 $("stop").addEventListener("click", stop);
 addEventListener("keydown", (e) => { if (e.key === "Escape" && scene && scene !== "off") stop(); });
 
+// the beta has 100 places; when they're taken, the form is for the waiting list
+let verb = "Join the beta";
+places().then(({ open, left }) => {
+  if (left) $("hundred").textContent = `The beta has 100 places. ${left} ${left === 1 ? "is" : "are"} left.`;
+  if (open !== false) return;
+  verb = "Join the waiting list";
+  $("hundred").textContent = "All 100 places in the beta are taken. You can join the waiting list.";
+  $("join").textContent = "The beta is full";
+  $("offer").textContent = "All 100 places are taken. Leave your email to go on the waiting list, and we'll write to you if a place opens up.";
+  $("signup").querySelector(".go span").textContent = verb;
+  $("signed").textContent = "We only use your email for the beta. You can take it off the list again right away.";
+});
+function waits(key) {
+  $("signup").hidden = true;
+  $("waits").hidden = false;
+  $("waits").focus();
+  $("leave").onclick = async () => {
+    $("leave").disabled = true;
+    try {
+      if (!(await ask("forget", { key })).ok) throw new Error();
+      $("waits").firstElementChild.textContent = "You're off the list.";
+      $("waited").textContent = "Your email is deleted.";
+      $("leave").hidden = true;
+    } catch { $("waited").textContent = "That didn't go through. Check your connection and press it again."; }
+    $("leave").disabled = false;
+  };
+}
 $("signup").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
@@ -319,11 +346,12 @@ $("signup").addEventListener("submit", async (e) => {
   $("signed").textContent = "Sending";
   try {
     const r = await ask("signup", v);
-    if (r.status === 400) $("signed").textContent = "That doesn't look like an email address. Check it and press Join the beta again.";
-    else if (r.status === 429) $("signed").textContent = "Too many tries from here. Wait a minute and press Join the beta again.";
+    if (r.status === 400) $("signed").textContent = `That doesn't look like an email address. Check it and press ${verb} again.`;
+    else if (r.status === 429) $("signed").textContent = `Too many tries from here. Wait a minute and press ${verb} again.`;
     else if (!r.ok) throw new Error();
     else {
-      const { link } = await r.json();
+      const { link, waiting } = await r.json();
+      if (waiting) return waits(waiting);
       if (!link) throw new Error();
       const url = new URL(link, location.href).href, here = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
       $("mine").href = url;
@@ -336,7 +364,7 @@ $("signup").addEventListener("submit", async (e) => {
       $("yours").hidden = false;
       $("yours").focus();
     }
-  } catch { $("signed").textContent = "That didn't go through. Check your connection and press Join the beta again."; }
+  } catch { $("signed").textContent = `That didn't go through. Check your connection and press ${verb} again.`; }
   b.disabled = false;
 });
 $("signup").querySelector("button").disabled = false;     // off until now: the browser would send the form itself

@@ -60,6 +60,7 @@
       <a class="alt" href="play/">Open the online version</a>
       <a class="alt" href="#beta">Join the beta</a>
     </p>
+    <p class="note" id="hundred">The beta is open to the first 100 testers.</p>
     <div class="skins" id="skins"><h2>Pick its skin</h2></div>
     <p class="note glo">On the FM-1 itself, hold GLO and press one of the first four black keys. The white keys change the colour.</p>
     <p class="note" id="hint">The FM-1 on this page runs the <span>ReBorn-1</span> firmware. Its knobs, buttons and keys all work. <span class="mouse">Shift-click holds one down.</span></p>
@@ -155,8 +156,8 @@
 
 <section id="beta" class="beta">
   <div class="sign">
-    <h2>Join the beta</h2>
-    <p>The beta goes to people who own an <span>FM-1</span> and will tell us what breaks. Leave your email and you get your own install link, right here.</p>
+    <h2 id="join">Join the beta</h2>
+    <p id="offer">The beta is for the first 100 people who own an <span>FM-1</span> and will tell us what breaks. Leave your email and you get your own install link, right here.</p>
     <form id="signup" method="post">
       <label for="email">Email</label>
       <input id="email" name="email" type="email" autocomplete="email" required>
@@ -174,6 +175,11 @@
       <p class="lead">You're in. This is your install link.</p>
       <p id="where"></p>
       <p class="acts"><a class="go" id="mine" href="install/"><span>Install ReBorn-1</span></a> <button class="go plain" id="keep" type="button"><span>Copy my link</span></button></p>
+    </div>
+    <div id="waits" hidden tabindex="-1">
+      <p class="lead">You're on the waiting list.</p>
+      <p id="waited">All 100 places are taken. If one opens up, we'll write to you.</p>
+      <p class="acts"><button class="go plain" id="leave" type="button"><span>Take me off the list</span></button></p>
     </div>
   </div>
   <div class="know">
