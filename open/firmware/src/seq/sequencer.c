@@ -241,9 +241,18 @@ static void bass_release(seq_t *s, int b, const seq_sink_t *o)
     tr->to_off = 0;
 }
 
+/* a track that plays nothing now: silent, but for the kick's, which PUMP follows all the same (drum_out) */
+static int hit_off(uint32_t silent, int k, int v) { return v && (silent >> (k * NDRUM + v) & 1u); }
+
 static void drum_out(seq_t *s, int k, int v, float vel, int pitch, const seq_sink_t *o)
 {
-    int ok = pitch && o->drum_x ? o->drum_x(o->ctx, k, v, vel, pitch) : o->drum(o->ctx, k, v, vel);
+    int ok;
+    if (seq_silent(s) >> (k * NDRUM + v) & 1u) {
+        if (!v && o->key)
+            o->key(o->ctx, k, vel, 0);
+        return;
+    }
+    ok = pitch && o->drum_x ? o->drum_x(o->ctx, k, v, vel, pitch) : o->drum(o->ctx, k, v, vel);
     if (ok && s->send_notes && s->ch[k] != SEQ_CH_OFF) {   /* its chance said no: no MIDI either */
         uint8_t mv = (uint8_t)(vel * 127.0f + 0.5f);
         midi(o, (uint8_t)(0x90 | s->ch[k]), GM_DRUM[k][v], mv);
@@ -332,7 +341,7 @@ static void fire_drum(seq_t *s, int k, int p, const uint8_t *lens, uint32_t L, c
     int v;
     for (v = 0; v < NDRUM; v++) {
         int len = seq_dlen(lens, v), q = len ? seq_dstep(s->t[k].n, len) : p;
-        if (!sm_get(d->hit[v], q) || (quiet & (1u << (k * NDRUM + v))))
+        if (!sm_get(d->hit[v], q) || hit_off(quiet, k, v))
             continue;
         drum_hit(s, k, v, q, acc, L, o);
     }
@@ -542,7 +551,7 @@ static void look_early(seq_t *s, int t, int p, const uint8_t *lens, uint32_t L, 
         seq_ev_t *e;
         if (is_drum(t)) {
             const dpart_t *d = dpart(s, t);
-            if (!sm_get(d->hit[v], q) || (seq_silent(s) & (1u << (t * NDRUM + v))))
+            if (!sm_get(d->hit[v], q) || hit_off(seq_silent(s), t, v))
                 continue;
         } else if (bstep_gate(&bpart(s, t - TRK_BASS0)->step[np]) == G_REST)
             continue;
@@ -945,8 +954,7 @@ static int fire_events(seq_t *s, const seq_sink_t *o)
                 o->early(o->ctx, e->t, e->v, e->step);
             /* fall through */
         case EV_DRUM:
-            if (!(seq_silent(s) & (1u << (e->t * NDRUM + e->v))))
-                drum_out(s, e->t, e->v, (float)e->vel / 255.0f, e->pitch, o);
+            drum_out(s, e->t, e->v, (float)e->vel / 255.0f, e->pitch, o);
             break;
         case EV_BASS_STEP: {
             int t = TRK_BASS0 + e->t, tm;
@@ -1194,7 +1202,7 @@ int seq_drum_last(seq_t *s, int k, int len, int32_t n)
 }
 
 /* ------------------------------------------------------------ beat repeat --- */
-enum { RL_DRUM, RL_BON, RL_BOFF, RL_STEP };
+enum { RL_DRUM, RL_BON, RL_BOFF, RL_STEP, RL_KEY };
 typedef struct {
     uint32_t at;                      /* rep.clock when it was heard */
     uint8_t kind, a, b, c;            /* RL_BON: a = the 303 | its velocity << 1 */
@@ -1289,6 +1297,17 @@ static int w_drum_x(void *x, int k, int v, float vel, int pitch)
         rlog_put(RL_DRUM, k, v, (int)(vel * 255.0f));
     return ok;
 }
+static int w_key(void *x, int k, float vel, int again)
+{
+    int ok;
+    (void)x;
+    if (rep_muted(k) || !rep_real->key)
+        return 0;
+    ok = rep_real->key(rep_real->ctx, k, vel, again);
+    if (ok)
+        rlog_put(RL_KEY, k, 0, (int)(vel * 255.0f));
+    return ok;
+}
 static void w_bon(void *x, int b, int note, int acc, int sl)
 {
     (void)x;
@@ -1357,7 +1376,7 @@ static const uint8_t *w_dlens(void *x, int k)
     return rep_real->dlens ? rep_real->dlens(rep_real->ctx, k) : 0;
 }
 static const seq_sink_t WRAP = {w_drum, w_bon, w_boff, w_midi, w_step, 0, w_steptime, w_early, w_drum_x,
-                                0, 0, 0, 0, w_arped, w_dlens};
+                                0, 0, 0, 0, w_arped, w_dlens, w_key};
 
 /* the window's length in samples */
 static uint32_t rep_len_of(seq_t *s, int len)
@@ -1525,6 +1544,11 @@ static void rep_play(seq_t *s)
         case RL_DRUM:
             if (!(rep.mask >> e->a & 1u))
                 break;
+            if (seq_silent(s) >> (e->a * NDRUM + e->b) & 1u) {   /* muted since: as in drum_out */
+                if (!e->b && rep_real->key)
+                    rep_real->key(rep_real->ctx, e->a, (float)e->c / 255.0f, 1);
+                break;
+            }
             if (rep_real->hit)
                 rep_real->hit(rep_real->ctx, e->a, e->b, (float)e->c / 255.0f, -dn);
             if (s->send_notes && s->ch[e->a] != SEQ_CH_OFF) {
@@ -1532,10 +1556,18 @@ static void rep_play(seq_t *s)
                 midi(rep_real, (uint8_t)(0x80 | s->ch[e->a]), GM_DRUM[e->a][e->b], 0);
             }
             break;
+        case RL_KEY:
+            if ((rep.mask >> e->a & 1u) && rep_real->key)
+                rep_real->key(rep_real->ctx, e->a, (float)e->c / 255.0f, 1);
+            break;
         case RL_BON: {
             int note = (int)e->b - dn, b = e->a & 1;
             if (!(rep.mask >> bass_part(b) & 1u) || !rep_real->bass_raw)
                 break;
+            if (seq_silent(s) >> (MUTE_BASS0 + b) & 1u) {
+                rep_bass_off(b);
+                break;
+            }
             note = note < 0 ? 0 : note;
             rep_real->bass_raw(rep_real->ctx, b, note, STEP_ON(e->c & 1, e->a >> 1), (e->c & 2) && rep.bass_on[b]);
             rep.bass_on[b] = 1;

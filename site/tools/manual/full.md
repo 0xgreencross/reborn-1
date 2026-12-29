@@ -33,9 +33,11 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | undo, redo | Hold [HOME] and press [REC], or [PLAY] to redo. |
 | mute or solo a part | On LIVE, [B1] to [B4] mute and [B6] to [B9] solo. |
 | mute or solo one drum | Press [SEL] for MUTES. A black key mutes its drum. Hold the key to solo it for as long. |
-| end every solo | Hold [SEL] and press [HOME]. |
-| change the tempo | On LIVE, turn [K4]. On any screen, hold [HOME] and turn [SELECT], or tap [SEQ] in time. |
-| add swing | Press [EDIT] and turn [K4]. On a 303, press [OCT+] first and turn [K2]. |
+| end every solo | Hold [SAVE] and press [SEL]. |
+| bring everything back at once | Hold [HOME] and press [SEL]. Effects, filter, mutes and solos all let go. See [Bring everything back](#all-back). |
+| change the tempo | Hold [HOME] and turn [SELECT], or tap [SEQ] in time. |
+| add swing | Hold [HOME] and turn [ALGORITHM]. |
+| open and close the 303s' filters | On LIVE, turn [K1] for the 303A and [K4] for the 303B. |
 | sweep the filter | Turn [SELECT], on any screen. See [The filter](#filter). |
 | let go of every effect at once | On PUNCH-INS, press [SEL]. On any other screen, hold [FX] and press [SEL]. |
 | set a part's volume | Press [LFO]. Each knob is one part's fader. |
@@ -44,7 +46,7 @@ Look up what you want to do, or go straight to a chapter. If you've never played
 | give one step its own sound | On SOUND, hold the step and turn a knob. |
 | make a step play now and then | Hold the step and turn [SELECT]. |
 | put a knob back to its default | Hold [SAVE] and turn it. |
-| repeat a beat live | Hold [FX] and press [B1], on any screen. |
+| repeat a beat live | Hold [FX] and press [B1], on any screen. Let go of [FX], and [K1] sets the length for as long as you hold [B1]. |
 | see the sound as a curve | On LIVE, press [HOME] again for SPECTRUM. |
 | save | Press [SAVE]. |
 | report a problem or send an idea | Open [the feedback page](../feedback/). See [Send feedback](#feedback). |
@@ -77,8 +79,8 @@ Each button opens a screen as you press it. A tap stays there. Five of them have
 |---|---|
 | [MASTER] | The volume. |
 | [K1] to [K4] | The four knobs on the screen, in the same order. Turn slowly for one step at a time, or spin for big moves. Values in dB move by 0.1 dB on a slow turn. |
-| [ALGORITHM] | The part, in the order of the rack: 303A, 303B, 808, 909. While you hold a step, it moves the step off the grid. |
-| [PRESETS] | The pattern. On LIVE, SPECTRUM or with [HOME] held, all four parts change. On a part's own screen only that part does, and the first click just says what the next one will do. On the other screens it does nothing, so a stray click can't take your pattern away. While you hold a step, it chooses a [condition](#cond). |
+| [ALGORITHM] | The part, in the order of the rack: 303A, 303B, 808, 909. With [HOME] held, the swing. While you hold a step, it moves the step off the grid. |
+| [PRESETS] | The pattern. On LIVE and SPECTRUM all four parts change, on a part's own screen only that part. The first click just says what the next one will do. With [HOME] held, all four change on the first click. On the other screens it does nothing, so a stray click can't take your pattern away. While you hold a step, it chooses a [condition](#cond). |
 | [SELECT] | The [filter](#filter) over everything. With [HOME] held, the tempo. In SETUP, the line. While you hold a step, how often it plays. |
 
 ## More knobs than four {banks}
@@ -96,9 +98,13 @@ On STEPS, SOUND, EDIT and MUTES the black keys choose or mute drums. On PUNCH-IN
 |---|---|
 | [B1] to [B4] | Mute 303A, 303B, 808 and 909. A tap switches the mute. If you hold the key, it lasts until you let go. |
 | [B5] | FILL. Plays the steps you marked FILL while you hold it. A tap gives you the next bar. A double tap leaves it on. |
-| [B6] to [B9] | Solo 303A, 303B, 808 and 909. |
+| [B6] to [B9] | Solo 303A, 303B, 808 and 909. A tap switches the solo. If you hold the key, it lasts until you let go. |
 | [B10] | Tap the tempo. |
-| [B11] | QUANTISE. Mutes wait for the end of the bar. |
+| [B11] | QUANTISE. Mutes wait for the end of the bar, and so does [HOME] with [SEL]. |
+
+To use them while you write drums, hold [LFO]. The screen then shows which keys are MUTE, FILL, SOLO and TAP. Let go and you're back at your steps. When the keys play a 303, [LFO] makes them slide instead.
+
+!screen lfo-keys | The mixer while LFO is held: MUTE, FILL, SOLO and TAP over the black keys they belong to
 
 ## HOME as a shift key {home-shift}
 Hold [HOME] and:
@@ -106,9 +112,12 @@ Hold [HOME] and:
 - press a white key to switch patterns
 - hold a black key, [B1] to [B4], and press a white key to switch only that part
 - press [REC] to undo, or [PLAY] to redo
+- press [SEL] to [bring everything back](#all-back)
 - turn [SELECT] to set the tempo
+- turn [ALGORITHM] to set the swing
 - tap [SEQ] in time to tap the tempo
 - turn [PRESETS] for the next pattern
+- turn [K1] and [K4] for the 303s' cutoffs, [K2] for PUMP and [K3] to fade between the scenes, as on LIVE
 
 ## Look without leaving {peek}
 Hold any screen's button, and you see that screen for as long as you hold it. Its keys and knobs work too. Let go and you're back where you were.
@@ -122,7 +131,7 @@ Hold a button for a moment and don't press anything else. A card shows where the
 You can also hold [GLO] and press the button. That's the way for [FX], whose keys are for playing, and for [PLAY], [REC], [OCT-] and [OCT+], which act as you press them.
 
 ## What the lights say {lights}
-A bright key is on, or chosen. A dim key is there for you to choose. On STEPS, a dim key is a step that plays and a bright one is accented. The button of the screen you're on is lit.
+A bright key is on, or chosen. A dim key is there for you to choose. On STEPS, a dim key is a step that plays and a bright one is accented. On PUNCH-INS, an effect you're holding is bright, and one you left on blinks. The button of the screen you're on is lit.
 
 # The screen | screen | u303
 The screen is a rack in a wooden case. Each part has its own front: the 303s are silver, the 808 is dark green and the 909 is cream.
@@ -388,7 +397,7 @@ Press [HOME]. The whole rack is in front of you, and the white keys are the patt
 
 You have patterns 1 to 16 first. [OCT+] is 17 to 32, and [OCT-] goes back.
 
-The knobs here are for playing: [K1] is the same [filter](#filter) as [SELECT], [K2] PUMP, [K3] fades from scene A to [scene B](#scenes), and [K4] is the tempo.
+The knobs here are for playing: [K1] is the 303A's CUTOFF and [K4] the 303B's, so you can open and close both bass lines from here. [K2] is PUMP, and [K3] fades from scene A to [scene B](#scenes). [SELECT] is the [filter](#filter) over everything. For the tempo, hold [HOME] and turn [SELECT].
 
 !screen patterns | The pattern card with HOME held: a large 3, the pattern of each part, and which patterns have notes
 Hold [HOME] to see which patterns have notes, and which one each part plays.
@@ -405,7 +414,7 @@ To start from nothing, skip the copy and press the white key of an empty pattern
 A copy takes all four parts, each from the pattern it's playing, with their recorded knobs. If the other pattern already has notes, ReBorn-1 asks first. An empty pattern can't be copied over one with notes. To copy to patterns 17 to 32, press [OCT+] while you hold [SAVE].
 
 ## Switch patterns {switch}
-On LIVE, press a white key or turn [PRESETS]. On any other screen, hold [HOME] and press a white key.
+On LIVE, press a white key, or turn [PRESETS]: the first click only says which pattern comes next, and the second goes there. On any other screen, hold [HOME] and press a white key.
 
 While ReBorn-1 plays, the new pattern starts at the end of the bar, so you can press the key early. While it's stopped, it changes right away.
 
@@ -443,15 +452,17 @@ SAME means the drum is as long as its machine and follows its LENGTH. To go back
 The drum starts again on step 1 when you press [PLAY] or when its pattern changes, not at each bar. Its conditions count its own passes. Accents keep the machine's length, and each pattern has its own drum lengths.
 
 ## Tempo and swing {tempo}
-The swing is on EDIT: press [EDIT] and turn [K4] on a drum machine, or press [OCT+] and turn [K2] on a 303. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
+For the swing, hold [HOME] and turn [ALGORITHM]. It's also on EDIT: [K4] on a drum machine, and on a 303 press [OCT+] and turn [K2]. It delays every second 16th note in all the parts. 50% is straight and 75% is the most. Each pattern has its own swing.
 
-The tempo is [K4] on LIVE. On any screen, hold [HOME] and turn [SELECT]. To tap it, press [B10] on LIVE in time, or hold [HOME] and tap [SEQ]. The third tap sets it, and after that it follows your last four. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
+For the tempo, hold [HOME] and turn [SELECT], on any screen. To tap it, press [B10] on LIVE in time, or hold [HOME] and tap [SEQ]. The third tap sets it, and after that it follows your last four. While ReBorn-1 plays, the beat also moves onto your tap. One or two stray taps change nothing. Tapping does nothing while the FM-1 follows a MIDI clock.
 
 ## Mute {mute}
 !screen mute | LIVE with the 808 muted: its lamp is out and its steps are dark
-On LIVE, press [B1] to [B4] to mute 303A, 303B, 808 or 909, and again to bring it back. The key acts as you press it, and what is sounding stops at once. Hold the key to mute only for as long as you hold it. The same keys work on SPECTRUM, SONG, MIXER, the effects and every other screen where the black keys have nothing else to do.
+On LIVE, press [B1] to [B4] to mute 303A, 303B, 808 or 909, and again to bring it back. The key acts as you press it, and what is sounding stops at once. Hold the key to mute only for as long as you hold it. The same keys work on SPECTRUM, SONG, MIXER, the effects and every other screen where the black keys have nothing else to do. From a drum machine's STEPS, hold [LFO] and press them.
 
-MUTES has the drums and the parts side by side. Press [SEL], or hold it to look in and let go.
+MUTES has the drums and the parts side by side. Press [SEL], or hold it to look in and let go. It always opens in MUTE.
+
+To bring back every mute at once, hold [HOME] and press [SEL]. That ends the effects, the filter and the solos too. See [Bring everything back](#all-back).
 
 A part you mute by hand stays silent until you bring it back, also while a song plays. Bring it back, and from the next bar the song decides again whether it plays.
 
@@ -461,7 +472,7 @@ Mutes aren't saved with the project, but you can write them into a [song](#song)
 !screen solo | LIVE with the 303A soloed and the other parts dark
 On LIVE, press [B6] to [B9] to hear only the 303A, 303B, 808 or 909. For a single drum, use [MUTES](#drum-mute).
 
-Do it again to end that solo. Hold [SEL] and press [HOME] to end them all.
+Do it again to end that solo. Hold the key to solo only for as long as you hold it. To end them all, hold [SAVE] and press [SEL].
 
 - Solos add up, so you can listen to the kick and the 303A together.
 - A muted part or drum plays while it's soloed, and is muted again afterwards.
@@ -673,16 +684,31 @@ Effects to play live. Press [FX], or hold it on any other screen and use the key
 !screen punch | PUNCH-INS while a beat repeats: a picture on every black and white key, in coloured groups
 Hold a key and the effect plays until you let go. The screen shows the keys as they lie under your fingers.
 
-To leave an effect on, tap its key twice quickly. You can leave as many on as you like.
+To leave an effect on, tap its key twice quickly. You can leave as many on as you like. Their keys blink.
+
+From another screen, hold [FX] and press the effect. You can then let go of [FX]: PUNCH-INS and its knobs stay until you lift your finger from the effect, so your other hand is free to turn them. Hold [HOME] or [ENV] if you need that screen's knobs meanwhile.
 
 ## Let go of everything {let-go}
 Press [SEL] once, and every effect you left on stops at the same moment. The filter opens too. So you can pile up effects, and bring the whole beat back on the one.
 
-It works from any screen: hold [FX] and press [SEL]. The light of [FX] blinks for as long as an effect is left on or the filter is turned.
+It works from any screen: hold [FX] and press [SEL]. The light of [FX] blinks for as long as an effect is left on or the filter is turned. The mutes and solos stay. To end those too, see [Bring everything back](#all-back).
 
 DROP and BUILD normally come back at the next bar. [SEL] brings them back at once. An effect you're still holding goes on until you lift your finger.
 
 When nothing is left on, [SEL] is LATCH: now a tap turns an effect on and another tap turns it off. The button on the screen always says which of the two it is, LET GO or LATCH.
+
+## Bring everything back {all-back}
+Hold [HOME] and press [SEL], on any screen. This lets go of more than [SEL] alone:
+
+- every effect you left on
+- the filter
+- every mute, of parts and of single drums
+- every solo
+- a FILL you left on, and a held arpeggio
+
+So you can take the music apart, and bring the whole band back on the one. Your sounds and your scenes stay as they are. Parts you muted on purpose come back too.
+
+If QUANTISE is on, it happens as the next bar starts, and the muted parts' lights blink until then. Press [SEL] again to have it at once. An effect you're still holding goes on until you lift your finger.
 
 ## The filter {filter}
 Turn [SELECT] on any screen. To the left it takes the highs away, to the right the lows. In the middle it's OFF, and the knob stops there for a moment so you can't miss it.
@@ -748,7 +774,9 @@ The song keeps counting underneath. When you let go, it carries on where it woul
 ## Aim an effect {punch-aim}
 [ALGORITHM] chooses which parts the effects hit: ALL, DRUMS, BASSES, or a single part.
 
-[K1] sets how long REPEAT's loop is, and [K2] and [K3] how strong the effect you're holding is. Not every effect has a strength. [K4] is the [filter](#filter).
+[K1] sets how long REPEAT's loop is, and [K2] and [K3] how strong the effect you're holding is. Not every effect has a strength.
+
+[K4], ECHO, is the delay's feedback: turn it up and the echoes go on for longer. You hear it on parts that go to the delay, or together with THROW. It goes back to where it was when you let go of the effect or of [FX]. If you turn it with nothing held, it goes back when you press [SEL] or leave PUNCH-INS. The FEEDBACK you set on DELAY stays as it is.
 
 TAPE STOP, REVERSE, FREEZE and SCRATCH work on the whole mix. While one of them plays, the delay pauses.
 
@@ -760,6 +788,8 @@ A scene is the sound of everything at one moment. Keep two and fade between them
 2. Change what you like: filters, levels, effects.
 3. Press [W5] to [W8], KEEP B.
 4. Turn [K1] to fade from A to B. On LIVE it's [K3].
+
+To replace a scene you've kept, hold its key for half a second. A short press leaves it as it is. [K2] and [K4] are the 303A's and 303B's CUTOFF here, and [K3] is PUMP.
 
 RELOAD, [W9] to [W12], turns every punch-in, mute and solo off, brings back the sound you last saved, and makes ONE-SHOT steps ready again. REC MOVES, [W13] to [W16], writes your mutes and pattern changes into the song.
 
@@ -775,7 +805,7 @@ Sends to the effects and to Bus B are taken after the strip, so they follow the 
 !screen parts | MIXER: a fader and a level meter for each part, with a green lamp that says it's playing
 Each knob is one part: [K1] is 303A, [K2] 303B, [K3] 808 and [K4] 909. [OCT+] turns all four into PAN, then REVERB, DELAY, SEND C and SEND D.
 
-The black keys [B1] to [B4] mute, [B6] to [B9] solo.
+The black keys [B1] to [B4] mute, [B6] to [B9] solo. If you hold [LFO], the screen shows where they are.
 
 The white keys choose a part, four keys each. Press them again to open its channel.
 

@@ -1,0 +1,97 @@
+# Effects with two hands (BETA 16): FX let go while a finger is on an effect, and PUNCH-INS stays, its knobs too, until
+# shortly after the finger is lifted. KNOB 4 there is the echo's feedback, and goes back as the last finger comes off.
+wait 300
+listen
+page STEPS
+press FX
+wait 100
+key b0 down
+wait 400
+release FX
+wait 500
+expect view PUNCH
+expect perfon 1
+turn K1 1
+expect view PUNCH
+key b0 up
+wait 100
+expect view PUNCH
+wait 400
+expect view STEPS
+expect perfon 0
+# ---- the second press of a double tap still finds the effect, and writes no step
+press FX
+wait 100
+key b0 down
+wait 400
+release FX
+key b0 up
+tapkey b0
+wait 500
+expect view STEPS
+expect perfon 0
+# ---- FX again meanwhile: as if it had never come up; a tap of it stays there
+press FX
+key w10 down
+wait 400
+release FX
+wait 100
+press FX
+wait 500
+key w10 up
+wait 500
+expect view PUNCH
+release FX
+wait 50
+expect view STEPS
+# ---- another button meanwhile: tapped, its screen stays; held, PUNCH comes back
+press FX
+key w10 down
+wait 400
+release FX
+press ENV
+wait 500
+expect view SOUND
+release ENV
+wait 50
+expect view PUNCH
+tap ENV
+wait 50
+key w10 up
+wait 500
+expect view SOUND
+# ---- nothing held as FX comes up: back at once
+page STEPS
+press FX
+wait 400
+tapkey w10
+release FX
+wait 50
+expect view STEPS
+# ---- KNOB 4: the echo's feedback while a finger is there; the sound's own is not touched
+param 4 0 9 40
+page LIVE
+press FX
+key w7 down
+turn K4 5 100
+expect readval 45
+expect sound4.0.9 40
+wait 200
+release FX
+wait 100
+turn K4 2 100
+expect readval 47
+key w7 up
+wait 100
+page DELAY
+bank 0
+expect sound4.0.9 40
+# ---- turned with nothing held it stays, SEL lets it go
+page PUNCH
+turn K4 5 100
+expect readval 45
+wait 100
+tap SEL
+said ALL LET GO
+turn K4 1 100
+expect readval 41

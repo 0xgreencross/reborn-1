@@ -83,7 +83,7 @@ ok(await says(0, 0) === ",,,,25%,,,,,,,,,,,", "undo takes the run's back");
 await p.click("#redo"); await p.click("#redo");
 ok(await says(0, 0) === ",,,,25%,,,,2:4,,,,2:4,,,", "redo");
 shots && await p.screenshot({ path: shots + "/cond.png" });
-// solo and mute: the buttons here, and the FM-1's own, with SEL held by Shift
+// solo and mute: the buttons here, and the FM-1's own, with SAVE held by Shift
 const quiet = () => p.evaluate(() => [...document.querySelectorAll(".part:not(.fx)")].map((e) => [...e.querySelectorAll(".row")].map((r) => +r.classList.contains("quiet")).join("")).map((r) => (/^0+$/.test(r) ? "on" : /^1+$/.test(r) ? "off" : r)).join(" "));
 const fm = (n) => p.getByRole("button", { name: n, exact: true });
 ok(await quiet() === "on on on off", "the 303B is still muted, and dimmed: " + await quiet());
@@ -93,10 +93,10 @@ ok(await quiet() === "101111111110 off off off", "a drum's solo: " + await quiet
 await p.locator(".p2 .side button", { hasText: "Solo" }).click(); await p.waitForTimeout(200);
 ok(await quiet() === "101111111110 off on off", "solos add up");
 shots && await p.screenshot({ path: shots + "/solo.png" });
-await fm("SEL").click({ modifiers: ["Shift"] }); await p.waitForTimeout(200);
-await fm("HOME").click(); await p.waitForTimeout(200);
-await fm("SEL").click(); await p.waitForTimeout(300);
-ok(await quiet() === "on on on on", "SEL held + HOME ends them");
+await fm("SAVE").click({ modifiers: ["Shift"] }); await p.waitForTimeout(200);
+await fm("SEL").click(); await p.waitForTimeout(200);
+await fm("SAVE").click(); await p.waitForTimeout(300);
+ok(await quiet() === "on on on on", "SAVE held + SEL ends them");
 const screen = () => p.evaluate(() => document.querySelector("#fm1 canvas").toDataURL());
 await fm("HOME").click(); await p.waitForTimeout(300); await fm("Black key 7").click(); await p.waitForTimeout(400);
 ok(await quiet() === "off off off on", "LIVE's black key 7 solos the 303B");

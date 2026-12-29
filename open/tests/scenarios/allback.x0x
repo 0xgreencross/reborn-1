@@ -1,0 +1,233 @@
+# The control layout (BETA 16). HOME + SEL brings everything back from any screen, in either order: effects left on, the
+# filter, mutes, solos, FILL, a held arpeggio; with QUANTISE as the next bar starts, on its first hit. SAVE + SEL ends
+# the solos only.
+wait 300
+listen
+page SOUND
+tapkey b0
+tapkey w0
+tap PLAY
+wait 300
+# ---- a drum muted, a part muted, a part soloed, an effect left on, the filter turned
+page MUTES
+tapkey b1
+expect vmute 2
+page LIVE
+tapkey b1
+expect mute 8388608
+tapkey b5
+expect solo 4194304
+page PUNCH
+tapkey w10
+tapkey w10
+wait 350
+expect perfon 33554432
+page LIVE
+turn SELECT 12
+expect sound6.0.13 76
+press HOME
+wait 50
+tap SEL
+said ALL BACK
+release HOME
+wait 100
+expect mute 0
+expect vmute 0
+expect solo 0
+expect perfon 0
+expect perflatched 0
+expect sound6.0.13 64
+expect view LIVE
+expect over 0
+# ---- SEL first, then HOME, on another screen: the screen comes back
+part 909
+page STEPS
+press SEL
+wait 100
+tapkey w0
+expect mute 4194304
+tap HOME
+said ALL BACK
+release SEL
+wait 50
+expect mute 0
+expect view STEPS
+# ---- a mute key still down: letting it go changes nothing
+page LIVE
+key b3 down
+wait 500
+expect mute 2047
+press HOME
+tap SEL
+release HOME
+wait 50
+expect mute 0
+key b3 up
+wait 50
+expect mute 0
+# ---- with DROP left on: its mutes go, and no earlier ones come back
+tapkey b0
+expect mute 4194304
+page PUNCH
+tapkey w15
+tapkey w15
+wait 350
+press HOME
+tap SEL
+release HOME
+wait 50
+expect mute 0
+expect vmute 0
+expect perfon 0
+# ---- QUANTISE: at the bar; the kick on the one is heard (its machine muted until then)
+page LIVE
+tapkey b10
+tapkey b3
+wait 2300
+expect mute 2047
+tap PLAY
+wait 500
+tap PLAY
+wait 600
+press HOME
+tap SEL
+said ALL BACK AT THE BAR
+release HOME
+wait 100
+expect mute 2047
+wait 900
+expect mute 2047
+peakreset
+wait 500
+expect mute 0
+expect peak_db_min -30
+# pressed twice: at once
+wait 400
+tapkey b3
+wait 2300
+tap PLAY
+wait 500
+tap PLAY
+wait 600
+press HOME
+tap SEL
+tap SEL
+release HOME
+wait 50
+expect mute 0
+# a little after the bar began: at once
+tap PLAY
+wait 500
+tapkey b0
+expect mute 4194304
+tap PLAY
+wait 60
+press HOME
+tap SEL
+release HOME
+wait 40
+expect mute 0
+tapkey b10
+# ---- FILL latched; an arpeggio held
+tapkey b4
+tapkey b4
+said FILL LATCHED
+part 303A
+page ARP
+tap SEL
+said HOLD ON
+press HOME
+tap SEL
+release HOME
+wait 50
+tap SEL
+said HOLD ON
+press HOME
+tap SEL
+release HOME
+tap PLAY
+wait 200
+# ---- SAVE + SEL: only the solos; nothing is saved
+page LIVE
+tapkey b0
+tapkey b6
+expect solo 8388608
+press SAVE
+tap SEL
+release SAVE
+said ALL SOLOS OFF
+expect solo 0
+expect mute 4194304
+expect view LIVE
+tapkey b0
+# ---- a solo key held: only for as long; a tap stays. On MUTES too
+key b6 down
+wait 600
+expect solo 8388608
+key b6 up
+wait 50
+expect solo 0
+tapkey b6
+expect solo 8388608
+page MUTES
+tapkey w6
+expect solo 0
+key w2 down
+wait 600
+expect solo 4194304
+key w2 up
+wait 50
+expect solo 0
+# ---- MUTES always opens in MUTE
+tap OCT+
+page LIVE
+page MUTES
+tapkey b1
+expect vmute 4096
+tapkey b1
+# ---- LIVE's knobs: the two cutoffs; with HOME held from the first click; the tempo is HOME + SELECT, the swing HOME +
+# ALGORITHM
+page LIVE
+param 2 0 0 64
+param 2 1 0 64
+expect sound2.0.0 64
+turn K1 5 100
+expect sound2.0.0 69
+turn K4 -4 100
+expect sound2.1.0 60
+page EDIT
+part 909
+expect swing 0
+press HOME
+turn K4 -1
+turn ALGO 6 100
+release HOME
+wait 50
+expect sound2.1.0 59
+expect swing 6
+expect part 0
+expect view EDIT
+# ---- PRESETS on LIVE: the first click only says it
+page LIVE
+turn PRESET 1
+said TURN ON: ALL TO 2
+expect ppat0 1
+turn PRESET 1
+expect ppat0 2
+wait 1700
+turn PRESET -1
+expect ppat0 2
+turn PRESET -1
+expect ppat0 1
+# ---- a scene that is kept: a tap leaves it, half a second replaces it
+page SCENES
+tapkey w0
+said SCENE A STORED
+tapkey w0
+said HOLD: REPLACE A
+wait 700
+said_none
+key w1 down
+wait 600
+said SCENE A STORED
+key w1 up

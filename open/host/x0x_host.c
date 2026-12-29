@@ -692,6 +692,7 @@ static void boot(void)
     }
 }
 
+static float gr_most;                               /* the most the master took back, dB, since peakreset */
 static void run_ms(uint32_t ms)
 {
     static int32_t blk[512];
@@ -712,6 +713,7 @@ static void run_ms(uint32_t ms)
             if (cc_block > cc_block_max)
                 cc_block_max = cc_block;
             engine_volume(blk, 256);
+            gr_most = fmaxf(gr_most, fabsf(engine_gr_db()));
 #ifdef X0X_WEB
             web_audio(blk, 256);                         /* the browser build: to the AudioWorklet */
 #endif
@@ -1039,6 +1041,12 @@ static int expect(const char *what, const char *val)
         got = ui.over;
     else if (!strcmp(what, "overlay"))              /* 0 none, 2 a question */
         got = ui.overlay == O_ASK ? 2 : 0;
+    else if (!strcmp(what, "readout"))              /* the knob just turned is over the page, large */
+        got = showing();
+    else if (!strcmp(what, "readval"))              /* the value it shows, before it is put in words */
+        got = pref_shown(ui.show);
+    else if (!strcmp(what, "filtline"))             /* the filter as the pictures of it draw it (64: off) */
+        got = filter_drawn();
     else if (!strcmp(what, "held"))                 /* the held step on the screen, 1-16.., 0 none */
         got = held_on() ? held_any_step() + 1 : 0;
     else if (!strcmp(what, "page"))                 /* the view's page, 0 the first */
@@ -1054,6 +1062,8 @@ static int expect(const char *what, const char *val)
         got = (int)(seq.bpm + 0.5f);
     else if (!strcmp(what, "clocks_out"))
         got = (int)clock_out_count;
+    else if (!strcmp(what, "ducked"))               /* the master's compressor and PUMP: the most taken back, whole dB */
+        got = (int)(gr_most + 0.5f);
     else if (!strcmp(what, "noteons"))
         got = (int)note_ons;
     else if (!strncmp(what, "notevel", 7))         /* the last note's velocity on channel CH (1-16) */
@@ -1443,7 +1453,7 @@ int main(int argc, char **argv)
         } else if (!strcmp(cmd, "load"))              /* load N: every block costs N% (the guard's input) */
             load_force = atoi(a);
         else if (!strcmp(cmd, "peakreset")) {
-            peak_out = 0.0f;
+            peak_out = gr_most = 0.0f;
             peak_fx[0] = peak_fx[1] = 0.0f;
         } else if (!strcmp(cmd, "wavstop"))
             wav_close();

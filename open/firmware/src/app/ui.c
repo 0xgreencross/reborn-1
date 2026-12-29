@@ -92,6 +92,7 @@ typedef struct {
     int8_t touched;                    /* knob cell being turned (4 and up: another), -1 none */
     pref_t show;                       /* what it turns: the readout */
     uint32_t touch_until;
+    int8_t show_step;                                 /* what is shown is the held step's (-1: no step was held) */
     uint8_t overlay;
     uint8_t list_sel;                  /* SETUP's line */
     uint8_t ask_act;
@@ -103,6 +104,9 @@ typedef struct {
     uint32_t saved_t;                  /* the last autosave */
     uint8_t last_autosave;             /* AUTOSAVE was just switched off: one more, which keeps that */
     uint8_t spring;                    /* the filter was turned with FX held: OFF as FX comes up */
+    uint8_t fx_stay, fx_back;          /* FX came up under a finger on an effect: PUNCH stays until that is lifted; then where */
+    uint32_t fx_t;                     /* the last time one was down */
+    uint8_t lfo_keys;                  /* LFO held: what the black keys do is on the screen */
     uint32_t go_t;                     /* SEL let go of everything then */
     uint32_t notch_t;                  /* SELECT came to rest at OFF then */
     uint8_t help;                      /* the help card on screen: its button + 1, 0 none */
@@ -262,7 +266,7 @@ enum { R_NONE, R_ENG, R_SWING, R_DLEN, R_DRATE, R_BLEN, R_BRATE, R_BDIR, R_BTRAN
                                               * ST_*); R_XF: the crossfader; R_LIVE: the punch-ins' (a: LV_*); R_PART: SONG's part;
                                               * R_ARP: 303 a's arpeggiator (c: A_*) */
 enum { ST_NOTE, ST_LEN, ST_SLIDE, ST_ACC, ST_VEL, ST_COND, ST_HITS, ST_MICRO, ST_RAMP, ST_RPITCH, NST };
-enum { LV_REPLEN, LV_AMT, LV_AMT2 };
+enum { LV_REPLEN, LV_AMT, LV_AMT2, LV_ECHO };
 enum { RC_MODE, RC_QUANT, RC_KEYS, RC_COUNT, RC_KNOBS, RC_STEP, RC_LEN };   /* (the first five: kept, proj.set.rec) */
 enum { RM_NORMAL, RM_OVERDUB, RM_ADD };
 #define PR(k, a, b, c) ((pref_t){(k), (a), (b), (c)})
@@ -812,6 +816,8 @@ static const char *pref_name(pref_t r)
         return n;
     if ((r.a == T_909 || r.a == T_808) && r.b == NDRUM)
         return r.a == T_909 && r.c == 1 ? "VELOCITY" : "ACCENT";   /* how much accents, and velocities, count */
+    if (r.a == T_303 && r.c == BASS303_CUTOFF && (ui.over == OV_PAT || ui.view <= V_SPEC || ui.view == V_MUTES || ui.view == V_SCENES))
+        return r.b ? "303B CUT" : "303A CUT";          /* (both basses' under the hands) */
     if (r.a == T_MIX && r.b < NPARTS) {
         if (ui.view == V_MIX && ui.over != OV_PAT)     /* the mixer: a channel a knob */
             return PART_T[r.b];
@@ -1298,10 +1304,10 @@ static void build_pages(void)
         break;
     }
     case V_PUNCH:
-        add_page("", PR(R_LIVE, LV_REPLEN, 0, 0), PR(R_LIVE, LV_AMT, 0, 0), PR(R_LIVE, LV_AMT2, 0, 0), PR(R_ENG, T_MST, 0, MST_DJF));
+        add_page("", PR(R_LIVE, LV_REPLEN, 0, 0), PR(R_LIVE, LV_AMT, 0, 0), PR(R_LIVE, LV_AMT2, 0, 0), PR(R_LIVE, LV_ECHO, 0, 0));
         break;
     case V_SCENES:
-        add_page("", PR(R_XF, 0, 0, 0), PR(R_ENG, T_MST, 0, MST_DJF), PR(R_ENG, T_MST, 0, MST_PUMP), PR(R_TEMPO, 0, 0, 0));
+        add_page("", PR(R_XF, 0, 0, 0), PR(R_ENG, T_303, 0, BASS303_CUTOFF), PR(R_ENG, T_MST, 0, MST_PUMP), PR(R_ENG, T_303, 1, BASS303_CUTOFF));
         break;
     case V_SONG:
         add_page("", PR(R_SBAR, 0, 0, 0), PR(R_PART, 0, 0, 0), PR(R_SPAT, p, 0, 0), PR(R_SREP, 0, 0, 0));
@@ -1314,7 +1320,7 @@ static void build_pages(void)
         add_page("", NONE, NONE, NONE, NONE);
         break;
     default:
-        add_page("", PR(R_ENG, T_MST, 0, MST_DJF), PR(R_ENG, T_MST, 0, MST_PUMP), PR(R_XF, 0, 0, 0), PR(R_TEMPO, 0, 0, 0));
+        add_page("", PR(R_ENG, T_303, 0, BASS303_CUTOFF), PR(R_ENG, T_MST, 0, MST_PUMP), PR(R_XF, 0, 0, 0), PR(R_ENG, T_303, 1, BASS303_CUTOFF));
         break;
     }
     if (*page_of(ui.view) >= pg.n)
@@ -1940,16 +1946,22 @@ static void show(pref_t r, int k)
 {
     ui.show = r;
     ui.touched = (int8_t)k;
+    ui.show_step = (int8_t)held_any_step();
     ui.touch_until = plat_ms() + 1100u;
     ui.msg_until = 0;
 }
-static int showing(void) { return ui.touched >= 0 && (int32_t)(ui.touch_until - plat_ms()) > 0; }
+static int showing(void)                              /* (a held step's value goes with the step: without it there is none to read) */
+{
+    return ui.touched >= 0 && (int32_t)(ui.touch_until - plat_ms()) > 0 && (ui.show_step < 0 || ui.show_step == held_any_step());
+}
 
 static void set_view(int v)
 {
     preview_off();
     if (v != ui.view)
         ui.touched = -1;
+    if (v == V_MUTES && v != ui.view)
+        ui.dsol = 0;                                  /* (always opens in MUTE) */
     ui.view = (uint8_t)v;
     ui.held_step = -1;
     ui.hold_step = -1;
@@ -3019,6 +3031,7 @@ static void solo_changed(void)                       /* song recording: this bar
             b->mute = (uint8_t)((seq.solo ? seq_part_silent(&seq, p) : part_muted(p)) ? b->mute | 1u << p : b->mute & ~(1u << p));
     }
 }
+static uint32_t solo_t[NPARTS] X0X_POOL;             /* a solo key's press, 0 none (a long hold is momentary) */
 static void solo_part(int p)                         /* a whole part's solo on / off; solos add up */
 {
     seq.solo ^= part_solo_bit(p);
@@ -3031,8 +3044,23 @@ static void solo_track(int km, int v)                /* one drum's */
     solo_changed();
     say(track_soloed(km, v) ? "SOLO " : "SOLO OFF: ", engine_voice_name(km ? T_808 : T_909, v));
 }
+static void solo_key(int p, int down)                /* at once, on the press; held on: only for as long */
+{
+    const uint32_t now = plat_ms();
+    if (down) {
+        solo_part(p);
+        solo_t[p] = now | 1u;
+        return;
+    }
+    if (solo_t[p] && now - solo_t[p] >= 400u)
+        solo_part(p);
+    solo_t[p] = 0;
+}
 static void solo_clear(void)
 {
+    int p;
+    for (p = 0; p < NPARTS; p++)
+        solo_t[p] = 0;
     seq.solo = 0;
     solo_changed();
     say("ALL SOLOS OFF", 0);
@@ -3040,6 +3068,8 @@ static void solo_clear(void)
 
 #define FILTER PR(R_ENG, T_MST, 0, MST_DJF)
 #define FILTER_OFF 64
+static float seq_phase01(void) { return (float)seq_phase(&seq, TRK_DRUM) * (1.0f / 48.0f); }
+static int fx_fingers(void);
 #include "perform.c"
 
 /* the punch-ins as they lie on the keys (OCT- and OCT+ have the other two) */
@@ -3050,8 +3080,35 @@ static const uint8_t PUNCH_W[16] = {PF_LPF, PF_HPF, PF_BAND, PF_ACID, PF_KILLLO,
 
 /* What each key's press did, for its release: that ends it whatever screen, part, bank or question shows by
  * then (a note, an effect or a mute whose release went to another screen stayed on for good) */
-enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE, KC_SDRUM, KC_ERASE, KC_ROLL, KC_ARP, KC_SCALE };
+enum { KC_NONE, KC_FX, KC_LIVE, KC_CHAIN, KC_DSTEP, KC_KBD, KC_BSTEP, KC_DMUTE, KC_SDRUM, KC_ERASE, KC_ROLL, KC_ARP, KC_SCALE, KC_SOLO, KC_SCENE };
 static uint8_t key_ctx[NKEYS] X0X_POOL, key_arg[NKEYS] X0X_POOL, key_pat[NKEYS] X0X_POOL;   /* key_pat: part, pattern */
+
+static int fx_keys(void)                              /* a finger is on an effect */
+{
+    int k;
+    for (k = 0; k < NKEYS; k++)
+        if (key_ctx[k] == KC_FX)
+            return 1;
+    return (live.on & ~live.latched & (1u << PF_SHUFFLE | 1u << PF_SWINGKILL)) && ui.btn & (1u << B_OCTUP | 1u << B_OCTDN);
+}
+static int fx_fingers(void) { return (ui.btn >> B_FX & 1u) || fx_keys(); }
+static void set_view(int v);
+#define FX_STAY 300u                                  /* (a double tap's second press still finds PUNCH) */
+static void fx_tick(void)
+{
+    if (live.echo_on && (live.echo_hold ? !fx_fingers() : ui.view != V_PUNCH && ui.hb < 0))
+        echo_home();
+    if (!ui.fx_stay || ui.hb >= 0)
+        return;
+    if (ui.view != V_PUNCH)
+        ui.fx_stay = 0;
+    else if (fx_keys())
+        ui.fx_t = plat_ms();
+    else if (plat_ms() - ui.fx_t >= FX_STAY) {
+        ui.fx_stay = 0;
+        set_view(ui.fx_back);
+    }
+}
 
 static int black_held(int n)                          /* the lowest of black keys 1..n that is down, -1 none */
 {
@@ -3140,6 +3197,8 @@ static void key_up(int k)
     switch (c) {
     case KC_FX: live_up(a); break;
     case KC_LIVE: live_black(a, 0); break;
+    case KC_SOLO: solo_key(a, 0); break;
+    case KC_SCENE: live.scene_key = 0; break;
     case KC_CHAIN:
         if (ui.chain_first == a)
             ui.chain_first = -1;
@@ -3238,8 +3297,8 @@ static int live_key(int b, int *arg)
 {
     static const uint8_t TO[11] = {PART_303A, PART_303B, PART_808, PART_909, 5, 0, 0, 0, 0, 0, 6};
     if (b >= 5 && b < 9) {
-        solo_part(ORDER[b - 5]);
-        return KC_NONE;
+        solo_key(*arg = ORDER[b - 5], 1);
+        return KC_SOLO;
     }
     if (b == 9) {
         tap_tempo();
@@ -3456,10 +3515,11 @@ static int key_down(int k, int *arg)
     }
     if (ui.view == V_MUTES) {
         if (w >= 0) {
-            if (w & 2)
-                solo_part(ORDER[w >> 2]);
-            else
-                live_mute(ORDER[w >> 2]);
+            if (w & 2) {
+                solo_key(*arg = ORDER[w >> 2], 1);
+                return KC_SOLO;
+            }
+            live_mute(ORDER[w >> 2]);
             return KC_NONE;
         }
         if (bl >= NDRUM)
@@ -3526,6 +3586,12 @@ static int key_down(int k, int *arg)
             return KC_NONE;
         *arg = wp;
         return KC_CHAIN;
+    }
+    if (ui.view == V_SCENES && w < 8 && live.scene_ok[w >> 2]) {   /* over one that is kept: only held */
+        live.scene_key = (uint8_t)((w >> 2) + 1);
+        live.scene_t = plat_ms();
+        say("HOLD: REPLACE ", w > 3 ? "B" : "A");
+        return KC_SCENE;
     }
     quad(w >> 2);
     return KC_NONE;
@@ -3664,9 +3730,21 @@ static void btn_down(int b)
         tap_tempo();
         return;
     }
-    if (b == B_HOME && (ui.btn & (1u << B_SEL))) {    /* SEL + HOME: every solo off */
-        ui.btn_used |= m | 1u << B_SEL;
+    if ((b == B_SEL && (ui.btn & (1u << B_HOME))) || (b == B_HOME && (ui.btn & (1u << B_SEL)))) {
+        ui.btn_used |= 1u << B_HOME | 1u << B_SEL;    /* HOME + SEL, either first: everything back */
+        live_all_back();
+        return;
+    }
+    if (b == B_SEL && (ui.btn & (1u << B_SAVE))) {    /* SAVE + SEL: every solo off */
+        ui.btn_used |= m | 1u << B_SAVE;
         solo_clear();
+        return;
+    }
+    if (b == B_FX && ui.fx_stay) {                    /* PUNCH stayed under an effect's key: as if FX had never come up */
+        ui.fx_stay = 0;
+        ui.hb = (int8_t)b;
+        ui.was = 0;
+        ui.prev_view = ui.fx_back;
         return;
     }
     if (b == B_SEL && ui.over == OV_REC) {            /* REC + SEL: the whole part erased, while it is held */
@@ -3705,7 +3783,7 @@ static void btn_down(int b)
         ui.touched = -1;
         return;
     }
-    if (b == B_SEL && step_rec() && !(ui.btn & (1u << B_SAVE))) {   /* step recording: a rest */
+    if (b == B_SEL && step_rec()) {   /* step recording: a rest */
         ui.btn_used |= m;
         step_rest();
         return;
@@ -3743,8 +3821,14 @@ static void btn_up(int b)
         set_view(GROUP[b].v + (ui.view - GROUP[b].v + 1) % GROUP[b].n);
     else if (tap && b == B_HOME)
         set_view(V_LIVE);
-    else if (!tap && !ui.was && b != B_HOME && ui.overlay == O_NONE && ui.view != V_PERF)
-        set_view(ui.prev_view);
+    else if (!tap && !ui.was && b != B_HOME && ui.overlay == O_NONE && ui.view != V_PERF) {
+        if (b == B_FX && ui.view == V_PUNCH && fx_keys()) {   /* a finger is on an effect: its screen and knobs stay */
+            ui.fx_stay = 1;
+            ui.fx_back = ui.prev_view;
+            ui.fx_t = plat_ms();
+        } else
+            set_view(ui.prev_view);
+    }
     build_pages();
 }
 
@@ -3753,6 +3837,8 @@ static void hold_tick(uint32_t btn)
 {
     const uint32_t now = plat_ms();
     int i;
+    ui.lfo_keys = (btn >> B_LFO & 1u) && ui.view == V_MIX && ui.hb == B_LFO && now - ui.down_t[B_LFO] >= 200u && !ui.help &&
+                  !(kbd_on() && (ui.prev_view == V_STEPS || ui.prev_view == V_SOUND));
     if (ui.skins && (!(btn >> B_GLO & 1u) || (int32_t)(ui.turn_t - ui.down_t[B_GLO]) > 0 || ui.overlay == O_ASK))
         ui.skins = 0;
     if (ui.help) {
@@ -3823,8 +3909,9 @@ static void tap_tempo(void)
 }
 
 /* PRESETS: the next pattern. It sits beside the four knobs, so one stray click must never take the pattern away under
- * someone's hands: only LIVE and SPECTRUM, or HOME held, follow it at once (all four parts). On a part's screens it
- * moves that part, and there the first click only says what it will do; a second one the same way, soon after, does it.
+ * someone's hands: only HOME held follows it at once (all four parts). On LIVE and SPECTRUM it moves all four, on a
+ * part's screens that part, and there the first click only says what it will do; a second one the same way, soon after,
+ * does it.
  * On the others it moves nothing. */
 #define PRESET_ARM 1500u
 static uint32_t preset_t X0X_POOL;                     /* the last click that counted */
@@ -3835,6 +3922,7 @@ static void preset_turn(int32_t e)
     const int home = (ui.btn & (1u << B_HOME)) != 0, dir = e > 0 ? 1 : -1, own = !home && part_view();
     const int part = own ? ui.part : PART_909, c = seq_cue_of(&seq, part);
     const int from = c >= 0 ? c : seq.ppat[part];
+    const uint8_t who = own ? (uint8_t)part : 255;
     int p = from + dir, i, used;
     char t[40], *q = t;
     p = p < 0 ? 0 : p >= NPAT ? NPAT - 1 : p;
@@ -3842,14 +3930,14 @@ static void preset_turn(int32_t e)
         say("HOLD HOME + PRESETS: PATTERN", 0);
         return;
     }
-    if (own) {
+    if (!home) {
         const int32_t n = e < 0 ? -e : e;
-        const int armed = preset_dir == dir && preset_part == part && plat_ms() - preset_t < PRESET_ARM;
+        const int armed = preset_dir == dir && preset_part == who && plat_ms() - preset_t < PRESET_ARM;
         preset_t = plat_ms();
         preset_dir = (int8_t)dir;
-        preset_part = (uint8_t)part;
+        preset_part = who;
         if (!armed && n < 2) {
-            q = put_s(put_s(put_s(q, "TURN ON: "), PART_N[part]), " TO ");
+            q = put_s(put_s(put_s(q, "TURN ON: "), own ? PART_N[part] : "ALL"), " TO ");
             put_i(q, p + 1);
             say(t, 0);
             return;
@@ -3887,6 +3975,11 @@ static void preset_turn(int32_t e)
 static void knob_reset(pref_t r)
 {
     const x0x_param_t *d = pref_desc(r);
+    if (r.kind == R_LIVE && r.a == LV_ECHO) {
+        echo_home();
+        show(r, 5);
+        return;
+    }
     if (!d || motion_forget(r))
         return;
     cc_hand = 1;
@@ -3942,6 +4035,10 @@ static void knob_turn(int i, int e)
         else if (i == 3)
             turn_ref(SETUP[ui.list_sel], e, EN_K1 + 3);
         return;
+    }
+    if ((ui.btn & (1u << B_HOME)) && !ui.over && held_any_step() < 0) {   /* HOME held: LIVE's knobs, from the first click */
+        ui.over = OV_PAT;
+        build_pages();
     }
     held_show();
     r = pg.r[cur_page()][i];
@@ -4014,6 +4111,7 @@ static void input(void)
     if (lock_heard && lock_step() < 0)
         lock_release();                               /* (the screen or the part changed under the step) */
     dmute_tick();
+    fx_tick();
     live_tick();
     for (i = 0; i < NE; i++) {
         if ((e = enc((int)i)) == 0)
@@ -4038,7 +4136,10 @@ static void input(void)
                 ui.spring |= (uint8_t)(ui.btn >> B_FX & 1u);
             }
         } else if (i == EN_ALGO) {                    /* ALGORITHM: the part; a held step: its micro-timing */
-            if (held_any_step() >= 0) {
+            if (ui.btn & (1u << B_HOME)) {            /* HOME held: the swing, beside the tempo */
+                turn_ref(PR(R_SWING, 0, 0, 0), e, EN_ALGO);
+                show(PR(R_SWING, 0, 0, 0), 4);
+            } else if (held_any_step() >= 0) {
                 step_turn(ST_MICRO, e, EN_ALGO);
                 show(PR(R_STEP, ST_MICRO, 0, 0), 4);
             } else if (setup_on())
@@ -4079,7 +4180,7 @@ static void leds(void)
             b |= 1u << i;
     if (seq.solo && blink)                            /* blinking: a solo is on */
         b |= 1u << B_SEL;
-    if (live.latched || filter_on())                  /* blinking: something stays on, FX + SEL lets go of it */
+    if (live.latched || filter_on() || live.echo_on)                  /* blinking: something stays on, FX + SEL lets go of it */
         b = blink ? b | 1u << B_FX : b & ~(1u << B_FX);
     if (ui.view == V_STEPS ? ui.spage : ui.over == OV_REC ? ui.rpage : ui.over || ui.view <= V_SPEC ? ui.pbank : ui.view == V_MUTES && ui.dsol)
         b |= 1u << B_OCTUP;
@@ -4124,9 +4225,9 @@ static void leds(void)
                 B(i, ui.keys >> BLACK_KEY[i] & 1u);
         else if (ui.view == V_PUNCH) {
             for (i = 0; i < 16; i++)
-                W(i, live.on >> PUNCH_W[i] & 1u);
+                W(i, (live.on >> PUNCH_W[i] & 1u) && (blink || !(live.latched >> PUNCH_W[i] & 1u)));   /* (left on: blinks) */
             for (i = 0; i < 11; i++)
-                B(i, live.on >> PUNCH_B[i] & 1u);
+                B(i, (live.on >> PUNCH_B[i] & 1u) && (blink || !(live.latched >> PUNCH_B[i] & 1u)));
         } else if (ui.view == V_MUTES) {
             for (i = 0; i < NDRUM && i < 11u; i++)
                 B(i, !track_silent(ui.lastdrum, (int)i));
@@ -4157,7 +4258,7 @@ static void leds(void)
                 }
             else if (ui.view != V_PERF) {             /* mutes, FILL, solos, the beat, QUANTISE */
                 for (i = 0; i < NPARTS; i++) {
-                    if (live.mute_pending && ((live.mute_pend ^ seq.mute) & MUTE_MASK[ORDER[i]])) {
+                    if ((engine_unmuting() && part_muted(ORDER[i])) || (live.mute_pending && ((live.mute_pend ^ seq.mute) & MUTE_MASK[ORDER[i]]))) {
                         if (blink)
                             B(i, 1);
                     } else

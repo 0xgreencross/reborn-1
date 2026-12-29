@@ -4,7 +4,7 @@
 wait 300
 said_none
 listen
-said LIVE: FILTER OFF, PUMP 0 dB, A TO B A, TEMPO 125 bpm
+said LIVE: 303A CUT 48, PUMP 0 dB, A TO B A, 303B CUT 48
 page SOUND
 wait 400
 said 909 SOUND. BD: TUNE 64, DECAY 127, ATTACK 64, DEPTH 0
@@ -50,4 +50,4 @@ said CLEAR 303A
 tapkey w0
 wait 300
 where
-said LIVE: FILTER OFF
+said LIVE: 303A CUT 48

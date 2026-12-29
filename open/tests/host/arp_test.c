@@ -40,7 +40,7 @@ static void s_step(void *x, int t, int p)
     if (t >= TRK_BASS0 && bstep_gate(&P[0].bass[t - TRK_BASS0].step[p]) == G_REST)
         arp_step(t - TRK_BASS0, -1, 0);
 }
-static const seq_sink_t SINK = {s_drum, s_on, s_off, 0, s_step, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static const seq_sink_t SINK = {s_drum, s_on, s_off, 0, s_step, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 static void run(uint32_t samples)                    /* as engine_render: blocks of 256, cut at the events */
 {

@@ -776,6 +776,7 @@ typedef struct {
     uint8_t fill_arm, fill_bar;
     volatile uint32_t bars;
     volatile uint8_t drop, drop_rel, let_go;
+    volatile uint8_t unmute;                 /* every mute and solo off: at the bar, or with let_go now */
     uint32_t drop_mute, drop_vmute;
     volatile uint32_t gate_mask, crush_mask, oct_mask;
     volatile uint8_t gate_amt, crush_amt;
@@ -816,6 +817,7 @@ static const uint8_t *s_dlens(void *x, int kit)   /* seq_sink_t.dlens: the patte
     (void)x;
     return k < 0 ? 0 : mot.lane[k].val;
 }
+int engine_master_pot(int i) { return *(volatile uint8_t *)&mst.pot[i]; }
 int engine_drum_len(int kit, int v) { return seq_dlen(s_dlens(0, kit), v); }
 int engine_drum_step(int kit, int v)
 {
@@ -1243,8 +1245,16 @@ static void s_bass_raw(void *x, int p, int note, int acc, int sl)
     }
     bass_on(p, note + (pf.oct_mask >> (PART_303A + p) & 1u ? 12 : 0), acc, sl);
 }
+static int s_key(void *x, int kit, float vel, int again)         /* a kick that is muted, or soloed away: it still pumps */
+{
+    (void)x;
+    if (!again && prob_skip(kit, 0))
+        return 0;
+    master_key(&mst, kit, vel);
+    return 1;
+}
 static const seq_sink_t SINK = {s_drum_seq, s_bon, s_boff, s_midi, s_step, 0, s_steptime, s_early, s_drum_x,
-                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_arped, s_dlens};
+                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_arped, s_dlens, s_key};
 
 /* ------------------------------------------------------------- MIDI CC --- */
 /* The fixed CC map (engine.h). A part's CCs on its own channel, the mixer's, the FX's and the master's on
@@ -1939,6 +1949,25 @@ static void perf_let_go(void)                /* DROP and BUILD, let go: at the b
         master_details(T_MST, 0, MST_DJF);
     }
 }
+/* every mute and solo off. While DROP is on its own stay, and nothing comes back after them; a song's bar that has just
+ * begun (bar) keeps the parts it is silent in */
+static void perf_unmute(int bar)
+{
+    const int drop = pf.drop || pf.drop_rel;
+    uint32_t m = 0;
+    int p;
+    if (bar && seq.song_on && seq.song && !seq.song_rec && seq.song_pos < seq.song->len)
+        for (p = 0; p < NPARTS; p++)
+            if (seq.song->bar[seq.song_pos].mute >> p & 1u)
+                m |= seq_part_mask(p);
+    pf.drop_mute = m;
+    pf.drop_vmute = 0;
+    seq.mute_hand = 0;
+    seq.mute = m | (drop ? seq.mute & DROP_MUTE : 0u);
+    seq.vmute = drop ? seq.vmute & DROP_VMUTE : 0u;
+    seq.solo = 0;
+    pf.unmute = 0;
+}
 static void s_bar(void *x)                   /* the bar starts: FILL for a bar, DROP and BUILD let go */
 {
     (void)x;
@@ -1951,6 +1980,8 @@ static void s_bar(void *x)                   /* the bar starts: FILL for a bar, 
         pf.fill_bar = 0;
         pf.fill_arm = 0;
     }
+    if (pf.unmute)
+        perf_unmute(1);                      /* (before the bar's first hits) */
     perf_let_go();
 }
 void engine_fill_next_bar(void) { pf.fill_arm = 1; }
@@ -2007,6 +2038,13 @@ void engine_perf_clear(void)
     pf.let_go = 1;
 }
 void engine_perf_now(void) { pf.let_go = 1; }  /* (what is let go already does not wait for the bar) */
+void engine_perf_unmute(int now)
+{
+    pf.unmute = 1;
+    if (now)
+        pf.let_go = 1;
+}
+int engine_unmuting(void) { return pf.unmute; }
 static void build_step(void)                 /* the 909's step: BUILD's snare roll and its rising filter */
 {
     int st = pf.build_steps++, base = mot_base_snd ? mot_base_snd->v[T_MST][0][MST_DJF] : 64, f;
@@ -2790,6 +2828,8 @@ void engine_render(int32_t *out_lr, uint32_t n)
         motion_release(&mot);
     if (!seq.playing || pf.let_go) {
         pf.let_go = 0;
+        if (pf.unmute)
+            perf_unmute(0);
         perf_let_go();                                   /* (no bar comes: DROP and BUILD end now) */
     }
     mot_playing = seq.playing;

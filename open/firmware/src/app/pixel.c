@@ -411,7 +411,7 @@ static int nextpat(int p) { const int n = seq_cue_of(&seq, p); return n >= 0 ? n
 static int otherpat(int p) { return seq.ppat[p] != seq.ppat[ui.part] || (seq_cue_of(&seq, p) >= 0 && nextpat(p) != nextpat(ui.part)); }   /* it goes its own way */
 static int patlit(int p) { return seq_cue_of(&seq, p) < 0 || ws.blink; }
 static int beat4(void) { return seq.playing ? ws.step[TRK_DRUM] >> 2 & 3 : -1; }
-static int filterv(void) { return pref_shown(PR(R_ENG, T_MST, 0, MST_DJF)); }
+static int filterv(void) { return filter_drawn(); }
 static const char *pname(int p) { return PART_N[p]; }
 static float specq(int i, int n, int mx)                              /* the spectrum in n columns: how high, 0..1; mx: its highest */
 {
@@ -861,7 +861,14 @@ static void pp_mix(void)
     const int k = cur_page();
     int i;
     char v[16], u[8];
-    pbank("MIXER");
+    if (ui.lfo_keys) {                                                /* LFO held: what the black keys do, over where they lie */
+        pr(0, 0, 120, 20, pc[PC_HDR]);
+        for (i = 0; i < 4; i++)
+            pt(LFO_X[i], 0, LFO_N[i], FL_NAR, pc[PC_HDRINK], PT(26, AC, 10));
+        for (i = 0; i < 10; i++)
+            pr(2 + BLACK_X[i] * 7, 11, 5, 7, pc[i == 4 || i == 9 ? PC_HOT : PC_KEY]);
+    } else
+        pbank("MIXER");
     pr(0, 20, 120, 100, pc[PC_BG]);
     for (i = 0; i < NPARTS; i++) {
         const pref_t r = pg.r[k][i];

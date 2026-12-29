@@ -49,6 +49,9 @@ static uint16_t dig_dim(void) { return wmix(K_GLASS, dig(), 17); }
 static uint16_t dig_lo(void) { return wmix(K_GLASS, dig(), 7); }
 static const char *const PART_SHORT[NPARTS] = {"909", "808", "A", "B"};
 
+/* the master's filter for its pictures: as it plays, whoever set it (the knob, a scene, an effect) */
+static int filter_drawn(void) { return engine_master_pot(MST_DJF); }
+static int filter_reso_drawn(void) { return engine_master_pot(MST_RESO); }
 #include "spectrum.c"
 
 /* what moves by itself, noted once a frame: every run of a page draws the same moment */
@@ -835,8 +838,8 @@ static float sg(float x) { return x > 20.0f ? 0.0f : x < -20.0f ? 1.0f : 1.0f / 
 static float bell(float x) { return x > 5.0f || x < -5.0f ? 0.0f : fm_expf(-x * x); }
 static float filt(float q)                                            /* the master's filter */
 {
-    const int f = pref_shown(PR(R_ENG, T_MST, 0, MST_DJF));
-    const float r = (float)proj.sound.v[T_MST][0][MST_RESO] * (1.0f / 400.0f), c = f < 62 ? 0.15f + 0.85f * (float)f / 62.0f : 9.0f,
+    const int f = filter_drawn();
+    const float r = (float)filter_reso_drawn() * (1.0f / 400.0f), c = f < 62 ? 0.15f + 0.85f * (float)f / 62.0f : 9.0f,
                 l = f > 66 ? (float)(f - 66) / 61.0f * 0.8f : -9.0f;
     return 0.75f * fm_minf(1.0f, sg((q - c) * 24.0f) + r * bell((q - c) * 14.0f)) * (sg((l - q) * 24.0f) + r * bell((q - l) * 14.0f));
 }
@@ -872,7 +875,7 @@ static void live_head(int spec)
     else if (spec)
         spec_bars(133, 7, 56, 25, 12);
     else
-        g_curve(133, 9, 54, 24, filt, WH2(pref_shown(PR(R_ENG, T_MST, 0, MST_DJF)), proj.sound.v[T_MST][0][MST_RESO]), dig(), dig_lo());
+        g_curve(133, 9, 54, 24, filt, WH2(filter_drawn(), filter_reso_drawn()), dig(), dig_lo());
     pat_cap();
 }
 static void slab(int p, int32_t y)                                    /* a machine of the rack */
@@ -1440,12 +1443,22 @@ static void pg_punch(void)
 }
 
 /* ------------------------------------------------------------------ MIXER, CHANNEL, MASTER */
+/* the live keys: over black keys 1-4, 5, 6-9 and 10 (in the pixel skins' 120) */
+static const char *const LFO_N[4] = {"MUTE", "FILL", "SOLO", "TAP"};
+static const uint8_t LFO_X[4] = {24, 47, 74, 96};
 static void pg_mix(void)
 {
     const int k = cur_page();
     int i;
     char v[16], u[8];
-    bank_header(K_OLIVE, "", K_WHITE);
+    if (ui.lfo_keys) {                                                /* LFO held: what the black keys do, over where they lie */
+        g_top();
+        for (i = 0; i < 4; i++)
+            g_text(LFO_X[i] * 2 - 2, 5, LFO_N[i], 12, K_WHITE, AC);
+        for (i = 0; i < 10; i++)
+            g_rr(3 + BLACK_X[i] * 14, 21, 10, 16, i < 4 ? K_GREEN : i == 4 ? K_CREAM : i < 9 ? K_AMBER : K_RED);
+    } else
+        bank_header(K_OLIVE, "", K_WHITE);
     for (i = 0; i < NPARTS; i++) {
         const int p = ORDER[i];
         const int32_t x = 8 + i * 56;
@@ -1974,10 +1987,10 @@ static void pg_perf(void)
 static const char *const BTN_LABEL[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
                                           "PLAY", "REC", "OCT-", "OCT+"};
 static const char *const HELP[NB][5] = {                              /* the page, the black keys, the white, the knobs, pressed again */
-    [B_FX] = {"PUNCH-INS", "HOLD ONE", "HOLD ONE", "AMOUNT", "WIRES, FX"}, [B_SEL] = {"MUTES", "DRUMS", "MUTE SOLO", "FILTER", "SCENES"},
-    [B_ENV] = {"SOUND", "PICK DRUM", "ACCENTS", "SOUND", 0}, [B_LFO] = {"MIXER", "MUTES", "PICK PART", "FADERS", "CHANNEL"},
+    [B_FX] = {"PUNCH-INS", "HOLD ONE", "HOLD ONE", "AMOUNT", "WIRES, FX"}, [B_SEL] = {"MUTES", "DRUMS", "MUTE SOLO", "303 CUTOFFS", "SCENES"},
+    [B_ENV] = {"SOUND", "PICK DRUM", "ACCENTS", "SOUND", 0}, [B_LFO] = {"MIXER", "MUTE, SOLO", "PICK PART", "FADERS", "CHANNEL"},
     [B_EDIT] = {"EDIT", "PICK DRUM", "UNDO COPY", "LENGTH", 0}, [B_GLO] = {"SETUP", "MUTES", "DO IT", "CHANGE", 0},
-    [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "FILTER", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
+    [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "303 CUTOFFS", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
     [B_ARP] = {"ARPEGGIO", "PLAY", "PLAY", "PATTERN", "SCALE, LINES"}, [B_SEQ] = {"STEPS", "PICK DRUM", "STEPS", "SOUND", 0},
     [B_PLAY] = {"PLAY, STOP", 0, 0, 0, 0}, [B_REC] = {"RECORD", "ERASE", "MODES", "RECORDED", 0},
     [B_OCTDN] = {"PAGE BACK", 0, "303: LOWER", 0, 0}, [B_OCTUP] = {"PAGE ON", 0, "303: HIGHER", 0, 0}};
