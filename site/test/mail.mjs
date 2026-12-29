@@ -61,7 +61,7 @@ ok(n === 110 && post.every((m) => m.subject === post[0].subject), "110 testers, 
 // the news
 const offIn = (m) => /\/unsubscribe\/#([\w-]{64})(?:\n|$)/.exec(m.text)?.[1], off = (v, q = "") => fetch(s.url + "/api/unsubscribe" + q, { method: "POST", body: typeof v === "string" ? v : JSON.stringify(v) });
 const kinds = [post[0], post[109]];
-ok(kinds.every((m) => offIn(m) && m.text.includes("printed skins") && !/^List-Unsub/mi.test(m.head)), "every email says what comes later, with a link to unsubscribe");
+ok(kinds.every((m) => offIn(m) && m.text.includes("printed skins") && m.text.includes("new betas, important notices") && !/^List-Unsub/mi.test(m.head)), "every email says what comes later, with a link to unsubscribe");
 for (const v of (await owner({ do: "list" })).people.slice(12)) await owner({ do: "forget", email: v.email });
 const news = (v) => owner({ do: "news", id: "final", subject: "The final version", text: "It's ready.", ...v }), all = async (id) => { const n = post.length, skip = []; for (;;) { const v = await news({ id, skip }); skip.push(...v.failed); if (v.left <= skip.length || v.full || !(v.sent + v.failed.length)) return { v, got: post.slice(n), skip }; } };
 const { people } = await owner({ do: "list" }), [one, two] = people;

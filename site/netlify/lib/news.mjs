@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// News for everyone who signed up: the final version, the printed skins. Nothing here sends by itself, the owner does
+// News for everyone who signed up: new betas, important notices, the final version, the printed skins. Nothing here sends by itself, the owner does
 // (tools/beta.mjs news). Unsubscribing stops the news only: a tester keeps their link and the email that brings it.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { people, sha } from "./beta.mjs";

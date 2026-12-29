@@ -30,9 +30,12 @@ label { display: block; margin: 12px 0 4px; font-weight: 700; }
 input, textarea { width: 100%; padding: 10px; border: 2px solid #14151a; border-radius: 4px; background: #fff; color: inherit; font: inherit; }
 textarea { min-height: 200px; resize: vertical; }
 form button { margin-top: 12px; }
+#door { margin: 0 24px; padding-top: 4px; border: 0; }
+#pass { margin: 0; padding: 0 24px 12px; }
 #back { display: none; margin-bottom: 12px; }
 @media (max-width: 760px) {
-  header, #says { padding-inline: 16px; }
+  header, #says, #pass { padding-inline: 16px; }
+  #door { margin-inline: 16px; }
   main { display: block; padding: 8px 0 40px; }
   #mail:not(:empty) { padding: 16px; }
   main.one #list { display: none; }
