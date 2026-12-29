@@ -20,6 +20,7 @@ static void (*const volatile input_frame_far)(void) = fm1__frame;   /* (the time
 static inline __attribute__((always_inline)) void flash_erase_hook(void);   /* below, after usb.c */
 #define FL_ERASE_HOOK() flash_erase_hook()
 #include "fm1_flash.h"
+#include "fm1_clock.h"      /* 360 MHz, whichever boot loader started us */
 #include "fm1_flash_ok.h"   /* the flash parts the storage may use (FM1B_FLASH_JEDEC_OK) */
 #include "fm1_xip.h"
 #include "fm1_perf.h"

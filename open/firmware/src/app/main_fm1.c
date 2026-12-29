@@ -472,6 +472,8 @@ static void fm1_main(void)
         plat_vdc14_level = (uint8_t)fm1_vdc14();
         plat_sysvdd_level = (uint8_t)fm1_sysvdd();
         plat_power_regs = fm1_power_regs();
+        if (!bootguard.failed)                      /* V16's boot loader leaves 320 MHz (fm1_clock.h). After a start that */
+            (void)fm1_clock_stock();                /* failed, the clock as it was: the change could be why */
         flash_ok = FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());   /* a known 1 MiB part, else RAM only */
         irq_restore(f);
         if (flash_ok) {
