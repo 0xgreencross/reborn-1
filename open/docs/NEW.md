@@ -5,6 +5,7 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **The 303's second model is called RB-2** (BETA 17). Only the name on the screen changes: it sounds the same, and so do your projects.
 - **One press brings everything back** (BETA 16). Hold HOME and press SEL, on any screen. The effects you left on, the filter,
   every mute and solo, a FILL and a held arpeggio let go together. With QUANTISE on it happens as the next bar starts. To end
   the solos only, hold SAVE and press SEL (it was SEL and HOME).
