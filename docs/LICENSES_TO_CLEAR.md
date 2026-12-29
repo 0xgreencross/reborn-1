@@ -195,3 +195,10 @@ Publishing it is distribution to everyone: the page runs the firmware itself, co
 |---|---|---|
 | SECOND SUMMER's smiley | our own drawing; smiley marks are registered in many countries (The Smiley Company and others) | **OPEN: check before publishing** |
 | SIXTEEN TEETH, a homage to Aphex Twin's artwork | our own drawing; no logo, photo, likeness or name on the screen | Do not market it with the artist's name |
+
+## The system clock after V16's boot loader (open/firmware/hal/fm1_clock.h, 2026-12-29)
+
+| Item | Terms | Status |
+|---|---|---|
+| felucca-bsp's `chip/fm1_clock.h` (Charles Vestal) | MPL-2.0 | Notice kept in the file |
+| m-bootloader's order of steps and register values (jvitkauskas) | MIT | Credited in the file |
