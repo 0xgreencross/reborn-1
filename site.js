@@ -314,26 +314,6 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && scene && scene !=
 
 const verb = "Join the beta";
 places();                                                 // counts the visit (api.js source()); the beta is open to everyone, so the answer doesn't matter
-// The sign-up function still has a limit (netlify/lib/beta.mjs) and the owner keeps it from being reached. If it ever is, the link comes by email
-function waits(key, mailed) {
-  if (mailed) $("waited").textContent += " We've emailed you a confirmation.";
-  $("signup").hidden = true;
-  $("waits").hidden = false;
-  $("waits").focus();
-  $("leave").onclick = async () => {
-    $("leave").disabled = true;
-    try {
-      if (!(await ask("forget", { key })).ok) throw new Error();
-      $("waits").firstElementChild.textContent = "You're off the list.";
-      $("waited").textContent = "Your email is deleted.";
-      $("leave").hidden = true;
-    } catch { $("waited").textContent = "That didn't go through. Check your connection and press it again."; }
-    $("leave").disabled = false;
-  };
-}
-// from that function's email to someone past the limit
-const off = /^#waiting=([\w-]{32})$/.exec(location.hash);
-if (off) { waits(off[1]); $("beta").scrollIntoView(); }
 $("signup").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
@@ -345,8 +325,7 @@ $("signup").addEventListener("submit", async (e) => {
     else if (r.status === 429) $("signed").textContent = `Too many tries from here. Wait a minute and press ${verb} again.`;
     else if (!r.ok) throw new Error();
     else {
-      const { link, waiting, mailed } = await r.json();
-      if (waiting) return waits(waiting, mailed);
+      const { link, mailed } = await r.json();
       if (!link) throw new Error();
       const url = new URL(link, location.href).href, here = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
       $("mine").href = url;
