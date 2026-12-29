@@ -1,8 +1,8 @@
-# ReBorn-1 licensing
+# X0X licensing
 
-ReBorn-1 is free software under the GNU General Public License, version 3 only
-(`GPL-3.0-only`, full text in `LICENSE`). It builds on Felucca and keeps Felucca's
-licence. If you distribute ReBorn-1, or firmware derived from it, you must give your
+X0X is free software under the GNU General Public License, version 3 only
+(`GPL-3.0-only`, full text in `LICENSE`). It is a fork of Felucca and keeps Felucca's
+licence. If you distribute X0X, or firmware derived from it, you must give your
 recipients its complete corresponding source under the same licence.
 
 ## Where the code comes from
@@ -22,7 +22,7 @@ recipients its complete corresponding source under the same licence.
 | The screen reader's firmware side: `firmware/src/announce.c`, `tools/gen_words.py` | [fm1-base](https://github.com/charlesvestal/fm1-base) (`device/announce.c`, `tools/gen_words.py`), Copyright (C) 2026 Charles Vestal, copied by [fm1-reader](https://github.com/charlesvestal/fm1-reader)'s `tools/sync_announce.sh` | MPL-2.0 (compatible with the GPL: MPL-2.0 section 3.3) |
 | The flash parts the storage may use: `firmware/hal/fm1_flash_ok.h`, `tests/host/flash_ok_test.c` | [fm1-base](https://github.com/charlesvestal/fm1-base) (`device/fm1_flash_ok.h`, `tests/flash_ok_test.c`, fm1-base#35), Copyright (C) 2026 Laurens (@profikid) | MPL-2.0 (compatible with the GPL: MPL-2.0 section 3.3) |
 | The update handshake's tests: `tests/ota_hs_test.c`, `tests/host/installer_hs_test.mjs` | [felucca-bsp](https://github.com/hugelton/felucca-bsp)'s `tests/ota_test.c` and [fm1-base](https://github.com/charlesvestal/fm1-base)'s `tests/installer_hs_test.mjs`, Copyright (C) 2026 Charles Vestal | MPL-2.0 (compatible with the GPL: MPL-2.0 section 3.3) |
-| Everything else in `firmware/src/{app,dsp,seq}`, `host/`, `tests/` | [X0X](https://github.com/charlesvestal/fm1-x0x), Copyright (C) 2026 Charles Vestal, with ReBorn-1's changes | GPL-3.0-only |
+| Everything else in `firmware/src/{app,dsp,seq}`, `host/`, `tests/` | X0X | GPL-3.0-only |
 
 ## Felucca Assets
 
@@ -43,12 +43,13 @@ permission concerns those assets only, so it is not needed here.
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments. "M-VAVE" and
 "FM-1" are trademarks of their respective owners. TR-808, TR-909 and TB-303 are
-trademarks of Roland Corporation, used only to describe what the parts emulate. ReBorn-1 is
+trademarks of Roland Corporation, used only to describe what the parts emulate. X0X is
 independent firmware; it is not affiliated with, endorsed by or supported by any of them.
 
 ## Radio
 
-ReBorn-1 turns on the hardware's 2.4 GHz radio for Bluetooth LE MIDI (GLO > BLUETOOTH turns it off). There is no Wi-Fi. The device's radio certification was made with its maker's firmware.
+ReBorn-1 turns on the hardware's 2.4 GHz radio for Bluetooth LE MIDI (GLO > BLUETOOTH turns it off; X0X never uses
+it). There is no Wi-Fi. The device's radio certification was made with its maker's firmware.
 
 | Part | From | Licence |
 |---|---|---|

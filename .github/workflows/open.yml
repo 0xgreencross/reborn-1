@@ -1,4 +1,5 @@
-# Builds and tests the groovebox firmware on the open platform (open/) on a GitHub Linux runner with JieLi's Linux toolchain.
+# Builds and tests the groovebox firmware on the open platform (open/: X0X,
+# a Felucca fork) on a GitHub Linux runner with JieLi's Linux toolchain.
 name: open-firmware
 
 on:

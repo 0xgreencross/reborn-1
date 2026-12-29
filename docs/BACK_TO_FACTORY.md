@@ -1,6 +1,7 @@
 # Putting your FM-1 back to factory firmware
 
-ReBorn-1 comes with its own installer and recovery tools. The installer replaces only the app area of
+ReBorn-1 is built on X0X, an open firmware for the FM-1. It uses X0X's installer and X0X's
+recovery tools, which many FM-1 owners have used. The installer replaces only the app area of
 the memory. The FM-1's bootloader is never touched, so there is always a way back.
 
 Saved patterns and sounds: any firmware change erases the other firmware's saved data. Your
@@ -8,15 +9,14 @@ stock patterns are lost when ReBorn-1 goes on, and ReBorn-1's are lost when stoc
 
 ## The normal way (the FM-1 starts)
 
-1. In the download from the [releases page](https://github.com/0xgreencross/reborn-1/releases), open Install ReBorn-1.html in
-   Chrome or Edge.
+1. Open the X0X web installer in Chrome: https://charlesvestal.github.io/fm1-x0x/install/
 2. Plug in the FM-1 and go to "Back to the stock firmware" at the bottom of the page.
 3. Download the FM-1 file from the link there, choose it, and press the button. If the FM-1
    doesn't take it, use the V15 file from the second link.
 
 M-VAVE's own updater, M-UPGRADE 3.11, also works.
 
-The SHA-256 sums of both stock files, as the rescue script uses them:
+The SHA-256 sums of both stock files, as X0X's rescue script uses them:
 
 - V16: `d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5`
 - V15: `db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a`
@@ -32,7 +32,7 @@ The SHA-256 sums of both stock files, as the rescue script uses them:
 This is the chip's own update mode. It can happen if an install is cut off, for example by a
 pulled cable or a sleeping Mac. On the Mac, open Terminal, paste this line and press Return:
 
-    bash -c "$(curl -fsSL https://raw.githubusercontent.com/0xgreencross/reborn-1/main/open/tools/fm1_rescue.sh)"
+    bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"
 
 The script backs up the FM-1's memory to the `fm1-rescue` folder in your home folder first. It
 asks before it writes anything (type yes), writes only the firmware area, and checks what it
