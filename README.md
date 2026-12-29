@@ -11,7 +11,7 @@ USB audio channel, a mixer with effects, and four skins to choose from, each wit
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
-> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 hasn't been tested on it yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and we haven't tested ReBorn-1 on it ourselves yet. One tester had no sound after installing it on an FM-1 with the new chip. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
 
 ## Install it
 

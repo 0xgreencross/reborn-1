@@ -1175,7 +1175,7 @@ We also email you when the final version is ready and when printed skins for the
 ## Which FM-1 do you have? {which}
 There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
 
-> ReBorn-1 includes support for both, but it hasn't been tested on a newer FM-1 yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> ReBorn-1 includes support for both, but we haven't tested ReBorn-1 on a newer FM-1 ourselves yet. One tester had no sound after installing it on an FM-1 with the new chip. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
 
 If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock) from the install page. If the FM-1 won't start, see [Recovering an FM-1 that won't start](#recover). Either way, please tell us through [the feedback page](../feedback/).
 
