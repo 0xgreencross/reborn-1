@@ -1168,7 +1168,7 @@ Your pattern stays in that browser, on that device, and it's there when you come
 # Installing | install | uinstall
 ReBorn-1 is in beta testing, and the final version is coming soon. Until then, things can still break or change from one beta to the next.
 
-You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta has 100 places. When they're taken, you can join the waiting list on the same page. When a place opens up, the next one in line gets an email with an install link.
+You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta is open to everyone who owns an FM-1. You get the link right on the page, and by email too.
 
 We also email you when the final version is ready and when printed skins for the FM-1 are for sale. Every email from us has a link to unsubscribe from those. You keep your place and your install link.
 

@@ -55,7 +55,7 @@ async function download(file) {
 
 async function open() {
   if (!key) {
-    lead("You need an install link.", "The first 100 people who join the beta on the front page get one straight away.");
+    lead("You need an install link.", "Join the beta on the front page and you get one straight away.");
     const a = document.createElement("a");
     a.className = "alt"; a.href = "../#beta"; a.textContent = "Join the beta";
     $("acts").append(a);
