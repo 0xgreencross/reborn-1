@@ -409,7 +409,7 @@ Press ENV. The picture is the filter: where it sits, how sharp it is, and how fa
 - CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.
 - ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).
 - SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.
-- MODEL, which switches between two versions of the 303.
+- MODEL, which switches between two versions of the 303, RB-1 and RB-2.
 - LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn KNOB 4 all the way down.
 
 DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.
