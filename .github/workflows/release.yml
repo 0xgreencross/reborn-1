@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Kerem Kilic (Ellic Studio)
+# Shared-builder integration follows keremimo/melodee commit 4f5fb6d, by way of X0X's release.yml.
+#
+# Publishes a beta on GitHub Releases with GitHub's signed proof of which code it was built from.
+# Push a tag named like the firmware's version (BETA 16: beta-16), on the commit to release. See open/BUILDING.md.
+# The shared builder makes the files from that commit and signs them; "verify" checks them as anyone could and publishes.
+# A change to this file on a claude/ branch builds and signs too, without a release.
+name: release
+
+on:
+  push:
+    tags: ['beta-[0-9]*']
+    branches: ['claude/**']
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Prepare a draft without replacing a public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
+          [[ "$GITHUB_REF_NAME" =~ ^beta-[0-9]+$ ]]
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            [[ "$draft" == true ]] || { echo '::error::This release is public already. Use a new tag.'; exit 1; }
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
+              --title "ReBorn-1 BETA ${GITHUB_REF_NAME#beta-}" --notes "Being built."
+          fi
+
+  firmware:
+    needs: prepare
+    # The Firmware Hub recognises attestations from this reviewed builder tag.
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      tests-block: true
+      build: |
+        set -euo pipefail
+        export X0X_JOBS=2
+        # the fonts' tabular figures (tools/gen_font.py, OpenType tnum): Pillow's raqm, which loads the system's FriBiDi
+        sudo apt-get install -y -qq libfribidi0
+        python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without raqm'"
+        test "$(git -C "$AC79_SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
+        name=$(sed -n 's/^#define X0X_VERSION "\(BETA [0-9]*\)"$/\1/p' open/firmware/src/app/x0x.h | tr 'A-Z ' 'a-z-')
+        test -n "$name"
+        if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$name" ]]; then
+          echo "::error::The tag is $GITHUB_REF_NAME, the firmware says $name"; exit 1
+        fi
+        # not --release: the package has to be the very file that was tested on an FM-1
+        ./open/build.sh
+        got=$(sha256sum open/build/x0x.fwsc | cut -d' ' -f1) want=$(cut -d' ' -f1 builds/SHA256SUMS)
+        if [[ "$got" != "$want" ]]; then
+          echo "::error::This build is $got, the tested one (builds/SHA256SUMS) is $want"; exit 1
+        fi
+        cp open/build/x0x.fwsc "ReBorn-1-$name.fwsc"
+        # the same firmware with its installer, manual and source, to unzip and open
+        python3 open/tools/make_beta.py "ReBorn-1-$name.fwsc" open/build/package
+        cp "open/build/package/ReBorn-1-$name.zip" .
+      test: |
+        set -euo pipefail
+        cd open
+        # The engine comparison tests need the original sources, at fixed commits (as in open.yml).
+        fetch_ref() {
+          local dir="build/refs/$1" sha="$2" repo="$3"
+          git init -q "$dir"
+          git -C "$dir" fetch -q --depth 1 "https://github.com/$repo.git" "$sha"
+          git -C "$dir" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+        }
+        fetch_ref schwung-9W9 10cbe5c1e1c9e65b0818bb34644ab1a13092082c charlesvestal/schwung-9W9
+        fetch_ref schwung-303 7680578cdecd91e512cfddb9c9eb07b287fb64f4 charlesvestal/schwung-303
+        fetch_ref schwung-tb3po f49d81d05d1e29ae37728a08e30f193892be3bc9 charlesvestal/schwung-tb3po
+        export NINEW9_DIR="$PWD/build/refs/schwung-9W9" SCHWUNG303="$PWD/build/refs/schwung-303"
+        export TB3PO_REF="$PWD/build/refs/schwung-tb3po/src/dsp/tb3po.c"
+        test -f "$TB3PO_REF"
+        sh tests/run_tests.sh
+      packages: ReBorn-1-beta-*
+
+  verify:
+    needs: firmware
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - name: Check the files and GitHub's signature, as anyone can
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          for f in ReBorn-1-beta-*; do
+            gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          done
+          # the firmware inside the .zip is the .fwsc beside it
+          unzip -p ReBorn-1-beta-*.zip '*/more/*.fwsc' | cmp - ReBorn-1-beta-*.fwsc
+      - name: Write the release's text and publish it
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sum=$(sha256sum packages/ReBorn-1-beta-*.fwsc | cut -d' ' -f1)
+          sed -e "s/@TAG@/$GITHUB_REF_NAME/g" -e "s/@COMMIT@/$GITHUB_SHA/g" -e "s/@SHA256@/$sum/g" .github/release-notes.md > notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false

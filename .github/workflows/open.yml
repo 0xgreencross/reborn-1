@@ -133,9 +133,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish the firmware into builds/ on this branch
-        # Finished firmware is handed out by the website (README.md), so here it is encrypted to builds/firmware.crt:
-        #   openssl cms -decrypt -binary -inform DER -inkey KEY -in builds/reborn-1-SHA.fwsc.cms -out reborn-1-SHA.fwsc
-        # The key and the script that uses it are in the project's private repository. Anyone can build their own: open/BUILDING.md
+        # A test build: it passed the tests, nobody has tried it on an FM-1 yet. Betas are on GitHub Releases (release.yml).
         # Builds are fetched over git; builds/ is outside this workflow's paths, so the commit does not start another run
         if: success() && github.event_name == 'push' && startsWith(github.ref_name, 'claude/')
         working-directory: .
@@ -147,8 +145,8 @@ jobs:
           git checkout -q -B "${GITHUB_REF_NAME}" "origin/${GITHUB_REF_NAME}"
           mkdir -p builds
           rm -rf builds/parts builds/*.fwsc builds/*.fwsc.cms
-          openssl cms -encrypt -binary -aes256 -outform DER -in /tmp/build.fwsc -out "builds/reborn-1-$sha.fwsc.cms" builds/firmware.crt
-          (cd /tmp && cp build.fwsc "reborn-1-$sha.fwsc" && sha256sum "reborn-1-$sha.fwsc") > builds/SHA256SUMS
+          cp /tmp/build.fwsc "builds/reborn-1-$sha.fwsc"
+          (cd builds && sha256sum "reborn-1-$sha.fwsc") > SHA256SUMS && mv SHA256SUMS builds/
           (cd builds && printf 'Built by CI from %s\n' "$GITHUB_SHA" > SOURCE)
           git add -A builds
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "builds: ReBorn-1 firmware from $sha"
