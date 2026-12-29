@@ -16,7 +16,7 @@ and an audio input with ten channels, with no driver needed.
 > playing rather than drop out. Installing it is at your own risk. The install page can put M-VAVE's firmware back, an FM-1
 > that keeps crashing starts in a safe mode, and the manual's Troubleshooting chapter covers the rest.
 
-> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and we haven't tested ReBorn-1 on it ourselves yet. One tester had no sound after installing it on an FM-1 with the new chip. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 may not work on it yet. One person with a newer FM-1 has told us there was no sound after installing. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've fixed or confirmed it.
 
 It is built on [X0X](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal. Below, and in the code, X0X is the name of
 that base.
