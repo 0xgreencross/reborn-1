@@ -35,7 +35,7 @@ h3 { font: 600 23px/1.25 Barlow, sans-serif; }
 
 /* what state the firmware is in, above every page */
 .phase { max-width: none; background: var(--yellow); color: var(--ink); padding: 11px var(--g); font: 600 19px/1.25 Barlow, sans-serif; position: relative; z-index: 2; }
-.phase span { display: inline-block; }
+.phase > span { display: inline-block; white-space: normal; }
 .top nav { display: flex; gap: clamp(16px, 2.4vw, 36px); padding: 18px var(--g) 0; font-weight: 600; font-size: 18px; }
 .top a { text-decoration: none; padding: 6px 0; }
 .top a:hover { text-decoration: underline; }

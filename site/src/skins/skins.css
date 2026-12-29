@@ -413,7 +413,7 @@
   [data-skin=gr] { .unit h2 { font-size: 168px; } h2 { font-size: 60px; } .inserts p { font-size: 24px; } .pads { padding: 8px; min-height: 0; align-items: stretch; } .pad, .pad:nth-child(n) { height: 104px; justify-content: space-between; } .pad.on { height: 104px; } .home .top nav { gap: 14px; padding-top: 12px; } .home .top { min-height: calc(var(--u) * 58); } .hero > .fm1 { margin-bottom: 24px !important; } }
 }
 @media (prefers-reduced-motion: reduce) { [data-skin] .go.on::before { animation: none; } }
-@media (max-width: 500px) { [data-skin] .top a { font: 600 16px/1 Barlow, sans-serif; text-transform: none; } }
+@media (max-width: 500px) { [data-skin] .top a { font: 600 16px/1 Barlow, sans-serif; text-transform: none; } [data-skin] .phase { font: 600 17px/1.25 Barlow, sans-serif; text-transform: none; } }
 /* the drawings are whole pixels wide and some headings stand askew: neither makes the page wider */
 :root:not([data-skin=ww]), :root:not([data-skin=ww]) body { overflow-x: clip; }
 @media (max-width: 700px) {
