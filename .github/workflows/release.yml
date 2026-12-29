@@ -3,17 +3,15 @@
 # Shared-builder integration follows keremimo/melodee commit 4f5fb6d, by way of X0X's release.yml.
 #
 # Publishes a beta on GitHub Releases with GitHub's signed proof of which code it was built from.
-# Push a tag named like the firmware's version (BETA 16: beta-16), on the commit to release. See open/BUILDING.md.
+# To release, put the firmware's version (BETA 16: beta-16) in .github/release-tag on main. See open/BUILDING.md.
 # The shared builder makes the files from that commit and signs them; "verify" checks them as anyone could and publishes.
 # A change to this file on a claude/ branch builds and signs too, without a release.
 name: release
 
 on:
   push:
-    tags: ['beta-[0-9]*']
-    branches: ['claude/**']
-    paths: ['.github/workflows/release.yml']
-  workflow_dispatch:
+    branches: [main, 'claude/**']
+    paths: ['.github/release-tag', '.github/workflows/release.yml']
 
 permissions:
   contents: read
@@ -26,25 +24,29 @@ jobs:
   prepare:
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: write        # (to see drafts too)
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      new: ${{ steps.tag.outputs.new }}
     steps:
-      - name: Prepare a draft without replacing a public release
+      - uses: actions/checkout@v4
+      - name: Which beta, and is it public already? A public release is never replaced
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
-          [[ "$GITHUB_REF_NAME" =~ ^beta-[0-9]+$ ]]
-          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
-            [[ "$draft" == true ]] || { echo '::error::This release is public already. Use a new tag.'; exit 1; }
-          else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
-              --title "ReBorn-1 BETA ${GITHUB_REF_NAME#beta-}" --notes "Being built."
-          fi
+          tag=$(cat .github/release-tag)
+          [[ "$tag" =~ ^beta-[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name' > tags
+          if grep -qx "$tag" tags; then new=false; else new=true; fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
 
   firmware:
     needs: prepare
+    if: needs.prepare.outputs.new == 'true' || github.ref != 'refs/heads/main'
     # The Firmware Hub recognises attestations from this reviewed builder tag.
     uses: zvenson/fm1-build/.github/workflows/build.yml@v1
     permissions:
@@ -63,8 +65,8 @@ jobs:
         test "$(git -C "$AC79_SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
         name=$(sed -n 's/^#define X0X_VERSION "\(BETA [0-9]*\)"$/\1/p' open/firmware/src/app/x0x.h | tr 'A-Z ' 'a-z-')
         test -n "$name"
-        if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$name" ]]; then
-          echo "::error::The tag is $GITHUB_REF_NAME, the firmware says $name"; exit 1
+        if [[ "$(cat .github/release-tag)" != "$name" ]]; then
+          echo "::error::.github/release-tag is $(cat .github/release-tag), the firmware says $name"; exit 1
         fi
         # not --release: the package has to be the very file that was tested on an FM-1
         ./open/build.sh
@@ -97,7 +99,7 @@ jobs:
       packages: ReBorn-1-beta-*
 
   verify:
-    needs: firmware
+    needs: [prepare, firmware]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -123,12 +125,14 @@ jobs:
           # the firmware inside the .zip is the .fwsc beside it
           unzip -p ReBorn-1-beta-*.zip '*/more/*.fwsc' | cmp - ReBorn-1-beta-*.fwsc
       - name: Write the release's text and publish it
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
           sum=$(sha256sum packages/ReBorn-1-beta-*.fwsc | cut -d' ' -f1)
-          sed -e "s/@TAG@/$GITHUB_REF_NAME/g" -e "s/@COMMIT@/$GITHUB_SHA/g" -e "s/@SHA256@/$sum/g" .github/release-notes.md > notes.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false
+          sed -e "s/@TAG@/$TAG/g" -e "s/@COMMIT@/$GITHUB_SHA/g" -e "s/@SHA256@/$sum/g" .github/release-notes.md > notes.md
+          gh release create "$TAG" packages/ReBorn-1-beta-* packages/SHA256SUMS --target "$GITHUB_SHA" --prerelease \
+            --title "ReBorn-1 BETA ${TAG#beta-}" --notes-file notes.md
