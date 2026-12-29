@@ -101,7 +101,7 @@ Troubleshooting); otherwise recovery needs [FM-1-transporter](https://github.com
 
 Releases are at <https://github.com/0xgreencross/reborn-1/releases>. To publish one, put the firmware's
 version (`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) in `.github/release-tag` and merge that to
-main. That runs `.github/workflows/release.yml`, which also creates the tag. It calls
+main. That runs `.github/workflows/release.yml`, which creates the tag and runs again on it. It calls
 [`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that X0X and
 [Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) use too. It builds the package,
 runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
@@ -112,7 +112,7 @@ runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
 The package has to be the very file that was tested on an FM-1: its SHA-256 must be the one in `builds/SHA256SUMS`, or nothing
 is signed or published. So it's a plain `./build.sh`, not `--release`. Failing tests stop the release as well.
 
-The workflow checks the files' checksums and signatures against the shared builder and the commit, then publishes them as a
+The workflow checks the files' checksums and signatures against the shared builder, the tag and the commit, then publishes them as a
 prerelease with the text from `.github/release-notes.md`. A public release is never replaced: use a new version. On a
 `claude/` branch it builds and signs without publishing.
 
@@ -125,7 +125,7 @@ gh release download "$tag" --repo "$repo" --dir build/verify --pattern '*.fwsc'
 git fetch origin "refs/tags/$tag:refs/tags/$tag"
 gh attestation verify "build/verify/ReBorn-1-$tag.fwsc" --repo "$repo" \
   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
-  --source-ref refs/heads/main --source-digest "$(git rev-parse "$tag^{commit}")"
+  --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "$tag^{commit}")"
 ```
 
 The website is published separately (`site/`). It serves the same package.
