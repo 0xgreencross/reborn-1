@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ReBorn-1 dashboard</title>
+<meta name="apple-mobile-web-app-title" content="ReBorn">
+<meta name="theme-color" content="#e2b32c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<header>
+  <h1>ReBorn-1</h1>
+  <p id="says" role="status">Reading the numbers</p>
+  <nav><a href="../mail/">Mail<b id="unread" hidden></b></a><button id="again">Refresh</button></nav>
+</header>
+<form id="door" hidden>
+  <label for="paste">Your sign-in link</label>
+  <input id="paste" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+  <button class="go">Sign in</button>
+</form>
+<main id="main" hidden>
+  <section id="hero" aria-labelledby="h-sign">
+    <div class="total"><h2 id="h-sign">Sign-ups</h2><p class="huge" id="n-sign"></p><p id="d-sign"></p></div>
+    <div class="last"><h3>Latest</h3><ol id="latest"></ol></div>
+    <figure>
+      <figcaption><span id="c-says"></span><span class="pick"><button data-span="hours" aria-pressed="true">24 hours</button><button data-span="days" aria-pressed="false">14 days</button></span></figcaption>
+      <div id="bars" role="img"></div>
+      <div id="ticks" aria-hidden="true"></div>
+    </figure>
+  </section>
+  <ul id="look" aria-label="Needs a look"></ul>
+  <div class="grid">
+    <section class="small"><h2>Public beta</h2><p class="big" id="n-pub"></p><p id="d-pub"></p></section>
+    <section class="small"><h2>In development</h2><p class="big" id="n-next"></p><p id="c-next"></p></section>
+    <section class="small"><h2>Downloads</h2><ul class="two"><li><b class="big" id="n-links"></b> install links opened<span id="s-links"></span></li><li><b class="big" id="n-git"></b> from GitHub</li></ul></section>
+    <section class="small"><h2>Feedback</h2><p class="big" id="n-said"></p><p id="c-said"></p></section>
+    <section class="third"><h2>Latest feedback</h2><ul class="rows" id="l-said"></ul><p class="note" id="d-said"></p></section>
+    <section class="third"><h2>For the next beta</h2><ul class="rows" id="l-next"></ul><p class="note" id="d-next"></p></section>
+    <section class="third"><h2>Visits by source</h2><p class="big" id="n-visits"></p><ul class="meter" id="l-visits"></ul><p class="note" id="d-visits"></p></section>
+    <section class="posts"><h2>Posts</h2><div class="pair" id="nets"></div><ul class="rows" id="l-posts"></ul><p class="note" id="d-posts"></p></section>
+    <section class="third"><h2>Coming up</h2><ul class="rows" id="l-plan"></ul></section>
+    <section class="third"><h2>Testers' computers</h2><ul class="meter" id="l-os"></ul><p class="note" id="d-who"></p></section>
+    <p class="note all" id="d-down"></p>
+  </div>
+</main>
+<script type="module" src="dash.js"></script>
+</body>
+</html>

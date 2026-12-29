@@ -7,9 +7,10 @@ body { margin: 0; min-height: 100vh; background: #bec2cc; color: #14151a; font: 
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 12px 24px; background: #e2b32c; }
 h1 { margin: 0; font-size: 24px; }
 nav { display: flex; flex-wrap: wrap; gap: 8px; }
-button { min-height: 44px; padding: 0 14px; border: 2px solid #14151a; border-radius: 4px; background: #f6f4ec; color: inherit; font: inherit; cursor: pointer; }
+button, nav a { min-height: 44px; padding: 0 14px; border: 2px solid #14151a; border-radius: 4px; background: #f6f4ec; color: inherit; font: inherit; cursor: pointer; }
 button[aria-pressed=true], button.go { background: #14151a; color: #fff; }
 button:disabled { opacity: .5; cursor: default; }
+nav a { display: inline-flex; align-items: center; text-decoration: none; }
 :focus-visible { outline: 3px solid #d8230d; outline-offset: 2px; }
 #says { margin: 0; padding: 12px 24px; overflow-wrap: anywhere; }
 #says:empty { display: none; }
