@@ -202,7 +202,7 @@ static void spx_seg(int32_t x, int32_t a, int32_t b, int32_t t, uint16_t c)   /*
 }
 static void spx_glass(void)                       /* eight columns at a time: only where it moved is sent */
 {
-    const int v = pref_shown(PR(R_ENG, T_MST, 0, MST_DJF)), rs = pref_shown(PR(R_ENG, T_MST, 0, MST_RESO)), f = v < 60 || v > 68;
+    const int v = filter_drawn(), rs = filter_reso_drawn(), f = v < 60 || v > 68;
     int32_t x, i, k, d;
     if (f) {
         uint8_t cu;

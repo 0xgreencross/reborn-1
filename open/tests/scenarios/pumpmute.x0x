@@ -1,0 +1,87 @@
+# PUMP ducks the mix to the kick, heard or not: with the 909's kick muted on its own, with the whole 909 muted, soloed
+# away, and in a beat repeat. A kick on 1 and 9 only; a 303 plays, so that there is something to duck.
+wait 300
+page SOUND 909
+tapkey b0
+tapkey w0
+tapkey w8
+page SOUND 303A
+tapkey w0
+param 6 0 6 127
+page SETUP
+setup NOTESOUT
+turn ALGO 1
+page MUTES
+expect silent 0
+tap PLAY
+wait 1200
+peakreset
+wait 1500
+expect ducked >15
+expect noteons 3
+# ---- the kick alone muted: still ducked, and nothing of it out on MIDI
+tapkey b0
+expect vmute 1
+wait 300
+peakreset
+wait 1500
+expect ducked >15
+expect noteons 3
+tapkey b0
+expect vmute 0
+# ---- the whole 909 muted
+page LIVE
+tapkey b3
+expect mute 2047
+wait 300
+peakreset
+wait 1500
+expect ducked >15
+# ---- in a repeated bar
+page PUNCH
+turn K1 -5
+key b0 down
+wait 4200
+peakreset
+wait 1500
+expect ducked >15
+key b0 up
+page LIVE
+tapkey b3
+expect mute 0
+# ---- the 303 soloed: the 909 is not heard, the 303 still pumps
+page LIVE
+tapkey b5
+wait 300
+peakreset
+wait 1500
+expect ducked >15
+tapkey b5
+expect solo 0
+# ---- PUMP off: no ducking
+param 6 0 6 0
+wait 600
+peakreset
+wait 1500
+expect ducked 0
+# ---- a mute made while a beat repeats is heard at once (the repeat used to play on), the 909's and a 303's
+param 6 0 6 127
+page PUNCH
+key b0 down
+wait 4200
+wait 2200
+expect noteons 13
+rack 53 0 127 1
+rack 53 2 127 1
+wait 300
+peakreset
+wait 2200
+expect noteons 13
+expect ducked >15
+expect peak_db_max -60
+rack 53 0 127 0
+rack 53 2 127 0
+wait 2200
+expect noteons >13
+key b0 up
+expect mute 0

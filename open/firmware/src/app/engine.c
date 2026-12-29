@@ -816,6 +816,7 @@ static const uint8_t *s_dlens(void *x, int kit)   /* seq_sink_t.dlens: the patte
     (void)x;
     return k < 0 ? 0 : mot.lane[k].val;
 }
+int engine_master_pot(int i) { return *(volatile uint8_t *)&mst.pot[i]; }
 int engine_drum_len(int kit, int v) { return seq_dlen(s_dlens(0, kit), v); }
 int engine_drum_step(int kit, int v)
 {
@@ -1243,8 +1244,16 @@ static void s_bass_raw(void *x, int p, int note, int acc, int sl)
     }
     bass_on(p, note + (pf.oct_mask >> (PART_303A + p) & 1u ? 12 : 0), acc, sl);
 }
+static int s_key(void *x, int kit, float vel, int again)         /* a kick that is muted, or soloed away: it still pumps */
+{
+    (void)x;
+    if (!again && prob_skip(kit, 0))
+        return 0;
+    master_key(&mst, kit, vel);
+    return 1;
+}
 static const seq_sink_t SINK = {s_drum_seq, s_bon, s_boff, s_midi, s_step, 0, s_steptime, s_early, s_drum_x,
-                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_arped, s_dlens};
+                                s_cond_ok, s_hit, s_bass_raw, s_bar, s_arped, s_dlens, s_key};
 
 /* ------------------------------------------------------------- MIDI CC --- */
 /* The fixed CC map (engine.h). A part's CCs on its own channel, the mixer's, the FX's and the master's on

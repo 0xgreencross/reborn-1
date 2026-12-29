@@ -92,6 +92,7 @@ typedef struct {
     int8_t touched;                    /* knob cell being turned (4 and up: another), -1 none */
     pref_t show;                       /* what it turns: the readout */
     uint32_t touch_until;
+    int8_t show_step;                                 /* what is shown is the held step's (-1: no step was held) */
     uint8_t overlay;
     uint8_t list_sel;                  /* SETUP's line */
     uint8_t ask_act;
@@ -1940,10 +1941,14 @@ static void show(pref_t r, int k)
 {
     ui.show = r;
     ui.touched = (int8_t)k;
+    ui.show_step = (int8_t)held_any_step();
     ui.touch_until = plat_ms() + 1100u;
     ui.msg_until = 0;
 }
-static int showing(void) { return ui.touched >= 0 && (int32_t)(ui.touch_until - plat_ms()) > 0; }
+static int showing(void)                              /* (a held step's value goes with the step: without it there is none to read) */
+{
+    return ui.touched >= 0 && (int32_t)(ui.touch_until - plat_ms()) > 0 && (ui.show_step < 0 || ui.show_step == held_any_step());
+}
 
 static void set_view(int v)
 {
