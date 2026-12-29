@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The private mail page's only door (public/mail), and the owner's (tools/mail.mjs): no answer has any mail in it unless the asker is let in.
 import { address, body, isOwner, store } from "../lib/beta.mjs";
-import { dropDevice, dropDevices, isDevice, letDeviceIn, list, newLink, read, write } from "../lib/inbox.mjs";
+import { cookie, dropDevice, dropDevices, isDevice, letDeviceIn, newLink, tokenOf } from "../lib/devices.mjs";
+import { list, read, write } from "../lib/inbox.mjs";
 import { canMail } from "../lib/mail.mjs";
 
-const NAME = "__Host-reborn-mail";
 const answer = (status, v, headers = {}) => Response.json(v, { status, headers: { "cache-control": "no-store", ...headers } });
-const cookie = (token, seconds) => ({ "set-cookie": `${NAME}=${token}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Strict` });
 
 export default async (req, context) => {
   const owner = isOwner(req, Netlify.env.get("BETA_OWNER_KEY")), here = new URL(req.url).origin;
@@ -16,7 +15,7 @@ export default async (req, context) => {
     const in_ = await letDeviceIn(st, b.key);
     return in_ ? answer(200, { ok: true }, cookie(in_.token, in_.seconds)) : answer(403, { error: "link" });
   }
-  const token = new RegExp(`(?:^|; )${NAME}=([\\w-]+)`).exec(req.headers.get("cookie") ?? "")?.[1];
+  const token = tokenOf(req);
   if (!owner && !(await isDevice(st, token))) return answer(403, { error: "device" });
   if (b?.do === "leave" && token) { await dropDevice(st, token); return answer(200, { ok: true }, cookie("", 0)); }
   if (b?.do === "link") return answer(200, { link: `${here}/mail/#${await newLink(st)}` });

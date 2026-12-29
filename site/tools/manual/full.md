@@ -1170,7 +1170,7 @@ ReBorn-1 is in beta testing, and the final version is coming soon. Until then, t
 
 You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta is open to everyone who owns an FM-1. You get the link right on the page, and by email too.
 
-We also email you when the final version is ready and when printed skins for the FM-1 are for sale. Every email from us has a link to unsubscribe from those. You keep your place and your install link.
+We also email you about new betas, important notices, the final version and printed skins for the FM-1. Every email from us has a link to unsubscribe from those. You keep your install link.
 
 ## Which FM-1 do you have? {which}
 There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.

@@ -10,7 +10,7 @@ const env = (k) => Netlify.env.get(k);
 export const canMail = () => !!env("MAIL_PASSWORD");
 
 const mistake = `You didn't sign up? Then somebody typed your address by mistake. Open your install link and press Delete my email, and you won't hear from us again.`;
-const later = (to) => `We'll write again when the final version is ready, and when printed skins for the FM-1 are for sale. To unsubscribe from those emails:
+const later = (to) => `We'll write again about new betas, important notices, the final version and printed skins for the FM-1. To unsubscribe from those emails:
 ${PAGES}/unsubscribe/#${offKey(to)}`;
 const install = (key, to) => `You're in the ReBorn-1 beta.
 

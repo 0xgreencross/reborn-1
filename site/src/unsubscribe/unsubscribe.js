@@ -16,7 +16,7 @@ $("go").addEventListener("click", async () => {
     else if (!r.ok) throw new Error(r.status);
     else {
       $("lead").textContent = back ? "You're subscribed again." : "You're unsubscribed.";
-      $("more").textContent = back ? "We'll email you when the final version is ready and when printed skins are for sale." : "You keep your place in the beta and your install link.";
+      $("more").textContent = back ? "We'll email you about new betas, important notices, the final version and printed skins." : "You keep your install link.";
       back = !back;
       $("go").classList.toggle("plain", back);
       $("go").firstElementChild.textContent = back ? "Subscribe again" : "Unsubscribe";

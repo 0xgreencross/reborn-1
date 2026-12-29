@@ -29,7 +29,7 @@ await new Promise((r) => smtp.listen(0, r));
 const extra = { MAIL_SERVER: `localhost:${smtp.address().port}`, IMAP_SERVER: `localhost:${imap.server.address().port}` };
 const s = await serve(0, undefined, extra), PUB = new URL("../netlify/public/mail/", import.meta.url);
 // the page and the function on one address, as at Netlify
-const KIND = { html: "text/html", css: "text/css", js: "text/javascript", woff2: "font/woff2" }, csp = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL("../_headers", PUB), "utf8"))[1];
+const KIND = { html: "text/html", css: "text/css", js: "text/javascript", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png" }, csp = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL("../_headers", PUB), "utf8"))[1];
 const web = http.createServer((q, r) => {
   if (q.url.startsWith("/api/")) { const p = http.request(s.url + q.url, { method: q.method, headers: q.headers }, (a) => { r.writeHead(a.statusCode, a.headers); a.pipe(r); }); q.pipe(p); return; }
   const f = q.url.replace(/^\/mail\//, "").split("?")[0] || "index.html";
@@ -58,7 +58,7 @@ const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200
 const shot = (n) => shots && p.screenshot({ path: `${shots}/mail-${n}.png` });
 await p.exposeFunction("boom", () => errors.push("a script from an email ran"));
 p.on("pageerror", (e) => errors.push(e.message)); p.on("request", (r) => { if (!r.url().startsWith(at)) out.push(r.url()); });
-await p.goto(`${at}/mail/`); await p.waitForFunction(() => /isn't signed in/.test(document.getElementById("says").textContent));
+await p.goto(`${at}/mail/`); await p.waitForFunction(() => /^Not signed in/.test(document.getElementById("says").textContent));
 ok(!(await p.locator("main").isVisible()), "without a link the page shows nothing"); await shot("closed");
 await p.goto("about:blank"); await p.goto(`${at}/mail/#${key}`); await p.locator("#list button").first().waitFor();
 ok(!p.url().includes(key), "a link lets this device in, and leaves the address bar"); await shot("list");
@@ -80,6 +80,14 @@ ok((await call({ do: "write", to: "x@example.com", subject: "a\r\nBcc: y@example
 await p.setViewportSize({ width: 390, height: 800 }); await p.click('[data-box="inbox"]'); await p.locator("#list button").nth(1).click(); await p.locator("#mail .text").waitFor(); await shot("phone");
 ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await p.locator("#back").isVisible() && !(await p.locator("#list").isVisible()), "on a phone, one thing at a time");
 await p.click("#device"); await p.waitForFunction(() => /#[\w-]{32}$/.test(document.getElementById("says").textContent)); ok(true, "a link for another device");
-await p.click("#leave"); await p.waitForFunction(() => /isn't signed in/.test(document.getElementById("says").textContent)); ok((await call({ do: "list" }, { cookie: `${ck.name}=${ck.value}`, origin: at })).status === 403, "signed out: the old sign-in is dead");
+const app = await b.newContext({ viewport: { width: 390, height: 800 } }), h = await app.newPage(), given = (await p.textContent("#says")).split(": ").pop();
+await h.goto(`${at}/mail/`); await h.locator("#door").waitFor(); shots && await h.screenshot({ path: `${shots}/mail-door.png` }); shots && await p.screenshot({ path: `${shots}/mail-pass.png` });
+await h.fill("#paste", "nonsense"); await h.click("#door button"); await h.waitForFunction(() => /used already/.test(document.getElementById("says").textContent)); ok(true, "nonsense pasted: refused");
+await h.fill("#paste", ` ${given}\n`); await h.click("#door button"); await h.locator("#list button").first().waitFor();
+ok(!(await h.locator("#door").isVisible()), "the Home Screen app has its own sign-in, and takes a pasted link");
+await h.reload(); await h.locator("#list button").first().waitFor(); await h.goto("about:blank"); await h.goto(`${at}/mail/#${given.split("#")[1]}`); await h.locator("#list button").first().waitFor(); ok(true, "it stays signed in, also with the used link");
+for (const i of await h.locator('link[rel*="icon"]').all()) ok((await h.request.get(`${at}/mail/${await i.getAttribute("href")}`)).ok(), `the icon ${await i.getAttribute("href")}`);
+await app.close();
+await p.click("#leave"); await p.waitForFunction(() => /^Not signed in/.test(document.getElementById("says").textContent)); ok((await call({ do: "list" }, { cookie: `${ck.name}=${ck.value}`, origin: at })).status === 403, "signed out: the old sign-in is dead");
 ok(!errors.length && !out.length, `no errors, and nothing asked of anyone else ${errors} ${out}`);
 await b.close(); web.close(); web.closeAllConnections(); smtp.close(); await s.close(); console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0);
