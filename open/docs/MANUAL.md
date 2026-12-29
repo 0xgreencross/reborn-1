@@ -4,6 +4,9 @@ ReBorn-1 turns your M-VAVE FM-1 into a groovebox. It has a 909, an 808 and two 3
 and they all play at once, in stereo. You write patterns, switch between them as you play,
 and put them in order to make a song.
 
+**ReBorn-1 is in beta testing, and the final version is coming soon.** Until then, things can still break or change
+from one beta to the next.
+
 New to ReBorn-1? Start with [the FM-1 in front of you](#s3), then write [a beat](#beat). If you want to do one
 particular thing, look it up in [Find it fast](#s2).
 

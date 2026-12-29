@@ -54,6 +54,8 @@
   body { background: var(--p0); color: var(--p3); }
   ::selection { background: var(--p3); color: var(--p0); }
   .top a, .alt { font: 18px/1.2 LvBold, monospace; text-transform: uppercase; }
+  .top .join { background: var(--p0); }      /* it hangs over the moon */
+  .phase { background: var(--p3); color: var(--p0); font: 18px/1.2 LvBold, monospace; text-transform: uppercase; }
   .hero h1 { margin-bottom: calc(var(--u) * 20); }
   .lead { font: 27px/1.25 LvBold, monospace; text-transform: uppercase; }
   h2 { font: 52px/1.15 LvFat, monospace; }
@@ -113,6 +115,7 @@
   /* the words are stickers on the flyer */
   .lead, .says > p, .head > p:not(.acts), .usb > .small, .sign > p, .know, .note, .skins, form { background: #fff; padding: 14px 18px; box-shadow: 0 0 0 4px var(--k), 8px 8px 0 4px var(--k); max-width: 35em; }
   .top a { background: #fff; padding: 8px 12px; font: 600 18px/1 Barlow, sans-serif; box-shadow: 0 0 0 3px var(--k); }
+  .phase { background: var(--k); color: var(--y); }
   .top a:hover { background: var(--y); text-decoration: none; }
   .top .join { background: var(--y); }
   .intro { gap: 26px; }
@@ -188,6 +191,7 @@
   .home .top nav { justify-content: center; gap: 20px; padding-top: calc(var(--u) * 5); }
   .home .top .join { margin-left: 0; }
   .top a { font: 24px/1 Teeth, monospace; padding: 6px 0; }
+  .phase { background: var(--gd); color: var(--bone); font: 24px/1 Teeth, monospace; text-transform: lowercase; }
   .lead { font: 36px/1.05 Teeth, monospace; text-transform: lowercase; }
   .alt { font: 24px/1 Teeth, monospace; }
   h2 { font: 84px/.86 Teeth, monospace; text-transform: lowercase; }
