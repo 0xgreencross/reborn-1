@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Kerem Kilic (Ellic Studio)
-# Shared-builder integration follows keremimo/melodee commit 4f5fb6d.
+# Shared-builder integration follows keremimo/melodee commit 4f5fb6d, by way of X0X's release.yml.
 #
 # Publishes a beta on GitHub Releases with GitHub's signed proof of which code it was built from.
 # To release, put the firmware's version (BETA 16: beta-16) in .github/release-tag on main. See open/BUILDING.md.

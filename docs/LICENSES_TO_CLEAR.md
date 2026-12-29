@@ -43,7 +43,7 @@ or the repository. "Reference only" = used inside the cloud bench, never shipped
 | What | Owner | Notes | Your action |
 |---|---|---|---|
 | "ReBorn-1" | (yours) | close to "ReBirth" (Reason Studios trademark) | consider a trademark search |
-| TB-303, TR-808, TR-909 | Roland | used only descriptively; the USB channel names say "808 L", "909 R" | decide whether descriptive use is fine for ReBorn-1 |
+| TB-303, TR-808, TR-909 | Roland | X0X uses them only descriptively; the USB channel names say "808 L", "909 R" | decide whether descriptive use is fine for ReBorn-1 |
 | ReBirth, RB-338 | Reason Studios (Propellerhead) | not in the firmware's name or screens; the manual's credits name ReBirth as the source of the 808 and 909 | none, as long as it stays out |
 | M-VAVE, FM-1 | their owners | the hardware we run on | none for personal use; check before selling |
 | SSL, Binson Echorec and other gear names (planned effects and mixer) | their owners | listed in section F4 | see F4 |
@@ -179,13 +179,13 @@ Publishing it is distribution to everyone: the page runs the firmware itself, co
 
 | In the site | Terms | Status |
 |---|---|---|
-| The ReBorn-1 firmware as `fm1.wasm`, with Felucca and other GPL parts | GPL-3.0-only | The public page needs a link to the matching source; the repo is private today |
+| The ReBorn-1 firmware as `fm1.wasm`, with X0X and Felucca parts | GPL-3.0-only | The public page needs a link to the matching source; the repo is private today |
 | Everything marked OPEN in section H (ReBirth's drum samples, the engines after openrb-338) | as in section H | **OPEN: the same material is inside `fm1.wasm`** |
 | Barlow Semi Condensed (web font) | SIL OFL 1.1 | Ship the OFL text with the site |
 | ReBorn Black (web font, made from our own `reborn-tall-xb.bdf`) | own work | None |
 | The drawing of the FM-1 and the names M-VAVE and FM-1 | M-VAVE's design and names | Drawn by us; the footer says the project is independent |
 | Emscripten runtime code in `fm1.wasm`'s loader | MIT / NCSA | Keep the notice |
-| The install page's update code (`fm1ota.js`, `fm1pkg.js`), Felucca's | GPL-3.0-only | Credited in the page's footer |
+| The install page's update code (`fm1ota.js`, `fm1pkg.js`), Felucca's by way of X0X | GPL-3.0-only | Credited in the page's footer |
 | `@netlify/blobs` (stores the sign-ups) | MIT | None |
 | `nodemailer` 10.6.7 (sends the website's emails) | MIT-0 | None |
 
