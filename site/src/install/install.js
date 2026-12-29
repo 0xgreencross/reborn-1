@@ -90,7 +90,7 @@ async function run({ image, product }, isStock) {
   $("keys").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const done = () => {
     busy = false; progress(1);
-    says(isStock ? "Done. The FM-1 has restarted with M-VAVE's firmware." : "Done. The FM-1 has restarted as ReBorn-1. Press PLAY.");
+    says(isStock ? "Done. The FM-1 has restarted with M-VAVE's firmware." : "Done. The FM-1 has restarted as ReBorn-1. It starts empty, so PLAY is silent until you add a beat: press SEQ, black key 1, then white keys 1, 5, 9 and 13. Now press PLAY.");
   };
   const part = (n) => progress((VERIFY + n) / (VERIFY + WRITE));
   try {

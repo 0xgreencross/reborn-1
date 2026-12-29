@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Back up X0X's project to a file, and put it back, over USB-MIDI (after Polly's tools/polly_backup.py).
+"""Back up ReBorn-1's project to a file, and put it back, over USB-MIDI (after Polly's tools/polly_backup.py).
 
-    python3 tools/x0x_backup.py backup FILE [--port NAME]
-    python3 tools/x0x_backup.py restore FILE [--yes] [--port NAME]
-    python3 tools/x0x_backup.py info FILE
+    python3 tools/fm1_backup.py backup FILE [--port NAME]
+    python3 tools/fm1_backup.py restore FILE [--yes] [--port NAME]
+    python3 tools/fm1_backup.py info FILE
 
 A backup (.x0b) holds the project: the sounds, the 32 patterns, the song, the knob motion, the tempo and the
-settings. Not the panel's calibration. X0X can play on while it is backed up (changes not saved yet are left out
+settings. Not the panel's calibration. ReBorn-1 can play on while it is backed up (changes not saved yet are left out
 then: stop first to have them).
 
-A restore replaces the project. X0X must be stopped ("STOP FIRST" otherwise). It receives the whole backup and
+A restore replaces the project. ReBorn-1 must be stopped ("STOP FIRST" otherwise). It receives the whole backup and
 checks it (every part's CRC-32, the whole file's) before anything changes, then asks on its screen: RESTORE FROM
 USB? SEL yes, HOME no. A cut cable, a damaged file or HOME changes nothing (firmware/src/backup.c). A backup of a
-project an older X0X saved loads as that project would at power-on.
+project an older ReBorn-1 saved loads as that project would at power-on.
 
 Needs mido with python-rtmidi (as tools/fm1_install.py). Exit codes: 0 done, 1 cancelled or failed, 2 bad arguments
-or file, 3 FM-1 not found, 4 connection lost or the FM-1 stopped answering, 5 playing (stop it first), 6 not X0X.
+or file, 3 FM-1 not found, 4 connection lost or the FM-1 stopped answering, 5 playing (stop it first), 6 not ReBorn-1.
 """
 import argparse
 import os
@@ -38,9 +38,9 @@ PLAYING, DECLINED = 10, 11
 ERRORS = {1: "the file's size", 2: "the transfer (a read request unanswered)", 3: "the file's head",
           4: "a part's header", 5: "a part's CRC-32 (a byte changed on the way)", 6: "the whole file's CRC-32",
           7: "a flash erase", 8: "a flash write", 9: "the read-back (the flash does not hold what was written)",
-          10: "X0X is playing: STOP FIRST, then restore", 11: "answered HOME (no) on the FM-1",
+          10: "ReBorn-1 is playing: STOP FIRST, then restore", 11: "answered HOME (no) on the FM-1",
           12: "writing the headers (the FM-1 finishes it when switched on again)"}
-X0X = "FM-1_9"                    # X0X's package identity (tools/build.py PRODUCT)
+PRODUCT = "FM-1_9"                    # ReBorn-1's package identity (tools/build.py PRODUCT)
 DELAY = {"poll": 0.5, "idle": 10.0, "ask": 75.0, "first": 3.0}
 EXIT = dict(I.EXIT, playing=5)
 
@@ -76,15 +76,15 @@ def parse_frame(pkt):
 def parse(image):
     """check a backup file whole -> (flags, [(obj, payload)]); BackupError if it is not one or is damaged"""
     if len(image) >= 4 and image[:4] == b"PLYB":
-        raise BackupError("a Polly backup, not X0X's")
+        raise BackupError("a Polly backup, not ReBorn-1's")
     if len(image) < HEAD + NOBJ * REC + 4:
-        raise BackupError("too short for an X0X backup")
+        raise BackupError("too short for a ReBorn-1 backup")
     magic, ver, n, flags, hcrc = struct.unpack_from("<4sHHII", image)
     if magic != MAGIC:
-        raise BackupError("not an X0X backup")
+        raise BackupError("not a ReBorn-1 backup")
     if ver != VERSION or n != NOBJ:
-        raise BackupError(f"a backup from another version of X0X (version {ver}, {n} parts): "
-                          f"this X0X cannot restore it" + (" (update X0X)" if ver > VERSION else ""))
+        raise BackupError(f"a backup from another version of ReBorn-1 (version {ver}, {n} parts): "
+                          f"this ReBorn-1 cannot restore it" + (" (update ReBorn-1)" if ver > VERSION else ""))
     if hcrc != zlib.crc32(image[:12]):
         raise BackupError("its head is damaged")
     objs, pos = [], HEAD
@@ -106,7 +106,7 @@ def parse(image):
 
 
 def build(objs, flags=0):
-    """a backup file from [(obj, payload)] in OBJ_IDS order (the tests' simulated X0X)"""
+    """a backup file from [(obj, payload)] in OBJ_IDS order (the tests' simulated ReBorn-1)"""
     head = MAGIC + struct.pack("<HHI", VERSION, NOBJ, flags)
     out = bytearray(head + struct.pack("<I", zlib.crc32(head)))
     for obj, data in objs:
@@ -122,13 +122,13 @@ def summary(objs):
 
 
 def find(backend, port):
-    up = I.Updater(backend, port or "X0X")
-    dev = up.find(only_port=bool(port))           # ports named "X0X" first, then any FM-1
+    up = I.Updater(backend, port or "ReBorn")
+    dev = up.find(only_port=bool(port))           # ports named "ReBorn-1" first, then any FM-1
     if not dev:
         raise I.not_found(up)
-    if not dev.id.text.startswith(X0X):
+    if not dev.id.text.startswith(PRODUCT):
         dev.link.close()
-        raise I.InstallError("model", f"the FM-1 runs {dev.id.text}, not X0X ({X0X}xx)")
+        raise I.InstallError("model", f"the FM-1 runs {dev.id.text}, not ReBorn-1 ({PRODUCT}xx)")
     return dev
 
 
@@ -142,7 +142,7 @@ def receive(link, out):
             if link.lost:
                 raise I.InstallError("lost", "the FM-1 was disconnected: run this again")
             if time.monotonic() - last > (DELAY["first"] if first else DELAY["idle"]):
-                raise I.InstallError("stopped", "the FM-1 does not answer (an older X0X, without backup?)"
+                raise I.InstallError("stopped", "the FM-1 does not answer (an older ReBorn-1, without backup?)"
                                      if first else "the FM-1 stopped sending")
             continue
         f = parse_frame(pkt)
@@ -184,7 +184,7 @@ def backup(backend, path, port=None, out=sys.stdout):
         f.write(image)
     print(f"done: {path}  ({summary(objs)})", file=out)
     if flags & 1:
-        print("note: X0X had changes it had not saved yet (it was playing), so they are not in it (stop, then back "
+        print("note: ReBorn-1 had changes it had not saved yet (it was playing), so they are not in it (stop, then back "
               "up again to have them)", file=out)
     return 0
 
@@ -199,7 +199,7 @@ def serve(link, image, out):
                 raise I.InstallError("lost", "the FM-1 was disconnected: nothing was changed unless it said so")
             if time.monotonic() - last > idle:
                 raise I.InstallError("stopped", "the FM-1 stopped asking: nothing changed" if asked else
-                                     "the FM-1 does not answer (an older X0X, without restore?)")
+                                     "the FM-1 does not answer (an older ReBorn-1, without restore?)")
             continue
         r = I.parse_request(pkt)
         if not r:
@@ -235,7 +235,7 @@ def restore(backend, path, port=None, yes=False, ask=I.ask_tty, out=sys.stdout):
     print(f"backup: {summary(objs)}", file=out)
     dev = find(backend, port)
     print(f"device: {dev.id.text}  ({dev.name})", file=out)
-    if not yes and not ask("Replace the project on X0X with this backup? (X0X asks too) [y/N] "):
+    if not yes and not ask("Replace the project on ReBorn-1 with this backup? (ReBorn-1 asks too) [y/N] "):
         dev.link.close()
         print("cancelled", file=out)
         return 1
@@ -247,7 +247,7 @@ def restore(backend, path, port=None, yes=False, ask=I.ask_tty, out=sys.stdout):
         print(file=out)
         dev.link.close()
     if code == PLAYING:
-        print("STOP FIRST: X0X is playing. Stop it, then restore again.", file=sys.stderr)
+        print("STOP FIRST: ReBorn-1 is playing. Stop it, then restore again.", file=sys.stderr)
         return EXIT["playing"]
     if code == DECLINED:
         print("not restored: answered no on the FM-1. Nothing changed.", file=out)
@@ -256,7 +256,7 @@ def restore(backend, path, port=None, yes=False, ask=I.ask_tty, out=sys.stdout):
         print(f"error: not restored: {ERRORS.get(code, 'code %d' % code)}." +
               ("" if code == 12 else " Nothing changed."), file=sys.stderr)
         return 1
-    print("done: restored (X0X loaded the project again)", file=out)
+    print("done: restored (ReBorn-1 loaded the project again)", file=out)
     return 0
 
 
@@ -264,14 +264,14 @@ def main(argv=None, backend=None, out=sys.stdout, ask=I.ask_tty):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["backup", "restore", "info"])
     ap.add_argument("file", help="the backup file")
-    ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name; default: X0X's)")
-    ap.add_argument("--yes", action="store_true", help="restore: do not ask here (X0X still asks)")
+    ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name; default: ReBorn-1's)")
+    ap.add_argument("--yes", action="store_true", help="restore: do not ask here (ReBorn-1 still asks)")
     a = ap.parse_args(argv)
     try:
         if a.command == "info":
             with open(a.file, "rb") as f:
                 flags, objs = parse(f.read())
-            print(f"{a.file}: an X0X backup, {summary(objs)}" + (" (changes not saved left out)" if flags & 1 else ""),
+            print(f"{a.file}: a ReBorn-1 backup, {summary(objs)}" + (" (changes not saved left out)" if flags & 1 else ""),
                   file=out)
             for o, d in objs:
                 print(f"  {name_of(o):10s} {len(d):5d} bytes" if d else f"  {name_of(o):10s}     -", file=out)

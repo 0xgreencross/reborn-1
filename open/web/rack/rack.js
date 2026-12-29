@@ -856,8 +856,8 @@ async function connect() {
   if (!navigator.requestMIDIAccess) { lab.textContent = 'No USB here'; return; }
   try {
     const m = await navigator.requestMIDIAccess({ sysex: true });
-    const out = [...m.outputs.values()].find(o => /FM-?1|ReBorn|X0X/i.test(o.name));
-    const inp = [...m.inputs.values()].find(o => /FM-?1|ReBorn|X0X/i.test(o.name));
+    const out = [...m.outputs.values()].find(o => /FM-?1|ReBorn/i.test(o.name));
+    const inp = [...m.inputs.values()].find(o => /FM-?1|ReBorn/i.test(o.name));
     if (!out || !inp) { lab.textContent = 'FM-1 not found'; return; }
     inp.onmidimessage = e => onMidi(e.data);
     const air = /ReBorn-1 [0-9A-F]{4}/i.test(out.name);      // the computer's own Bluetooth MIDI port: slower replies

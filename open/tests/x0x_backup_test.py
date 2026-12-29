@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""tools/x0x_backup.py against a simulated X0X (no hardware, no mido; after Polly's test). Its stored project is the
+"""tools/fm1_backup.py against a simulated X0X (no hardware, no mido; after Polly's test). Its stored project is the
 image the device's code made in tests/backup_test.c (firmware/src/backup.c's format, read by the tool's parser); it
 streams a backup in backup.c's frames (128 bytes, then the end frame) and pulls a restore as restore_rx() does (the
 head, each record, its payload in 512s, the tail, then the question and the result). Checked: the backup written
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import fm1_install as I  # noqa: E402
-import x0x_backup as B  # noqa: E402
+import fm1_backup as B  # noqa: E402
 
 I.DELAY.update(open=0, hs=0.1, hs_full=0.1, retry=0.02)
 B.DELAY.update(poll=0.02, idle=0.3, ask=0.5, first=0.3)

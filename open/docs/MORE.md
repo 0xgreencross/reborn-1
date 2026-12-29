@@ -63,11 +63,11 @@ You can restore a backup from an earlier version in a later one. While the FM-1 
 With the FM-1 connected, run:
 
 ```
-python3 tools/x0x_backup.py backup my-song.x0b
-python3 tools/x0x_backup.py restore my-song.x0b
+python3 tools/fm1_backup.py backup my-song.x0b
+python3 tools/fm1_backup.py restore my-song.x0b
 ```
 
-`python3 tools/x0x_backup.py info my-song.x0b` shows what a backup holds. The files are the same
+`python3 tools/fm1_backup.py info my-song.x0b` shows what a backup holds. The files are the same
 as the ones the backup page makes.
 
 </details>

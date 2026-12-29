@@ -15,7 +15,7 @@ const ok = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) b
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] }), c = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const before = JSON.stringify(JSON.parse(readFileSync(new URL("groove.json", import.meta.url), "utf8")).saved);     // the pattern from last time
 const lastTime = (c) => c.addInitScript((d) => { try { if (!localStorage.getItem("reborn-1-groove-draft")) localStorage.setItem("reborn-1-groove-draft", d); } catch { /* not a page yet */ } }, before);
-const wasm = readFileSync(new URL("../dist/x0x.wasm", import.meta.url));
+const wasm = readFileSync(new URL("../dist/reborn-1.wasm", import.meta.url));
 const taken = async (p) => { await p.waitForTimeout(900); return capture(wasm, unpack(JSON.parse(await p.evaluate(() => localStorage.getItem("reborn-1-groove-draft"))))); };
 await lastTime(c);
 const errors = [];

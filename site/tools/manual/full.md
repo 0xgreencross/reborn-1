@@ -279,7 +279,7 @@ Press [ENV]. The picture is the filter: where it sits, how sharp it is, and how 
 - CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.
 - ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).
 - SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.
-- MODEL, which switches between two versions of the 303, RB-1 and X0X.
+- MODEL, which switches between two versions of the 303.
 - LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn [K4] all the way down.
 
 DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.
@@ -1175,7 +1175,7 @@ We also email you when the final version is ready and when printed skins for the
 ## Which FM-1 do you have? {which}
 There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
 
-> ReBorn-1 includes support for both, but it hasn't been tested on a newer FM-1 yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> ReBorn-1 includes support for both, but it may not work on a newer FM-1 yet. One person with a newer FM-1 told us there was no sound after installing, and we don't know yet if the hardware is the cause. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
 
 If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock) from the install page. If the FM-1 won't start, see [Recovering an FM-1 that won't start](#recover). Either way, please tell us through [the feedback page](../feedback/).
 
@@ -1220,9 +1220,9 @@ Hold [OCT-] and [OCT+] together for five seconds. A countdown appears. Let go be
 ## Recovering an FM-1 that won't start {recover}
 Try the install page first. If the FM-1 says SAFE MODE, that will fix it.
 
-If the screen stays blank and only the red charging light is on, the FM-1 may be waiting in its chip's own update mode. This can happen when an install was cut short. The install page can't see it then. On a Mac, a script from X0X, the project ReBorn-1 is built on, can put M-VAVE's firmware back over your normal USB cable. Open Terminal, paste this line and press Return:
+If the screen stays blank and only the red charging light is on, the FM-1 may be waiting in its chip's own update mode. This can happen when an install was cut short. The install page can't see it then. On a Mac, a script can put M-VAVE's firmware back over your normal USB cable. Open Terminal, paste this line and press Return:
 
-`bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"`
+`bash -c "$(curl -fsSL https://raw.githubusercontent.com/0xgreencross/reborn-1/main/open/tools/fm1_rescue.sh)"`
 
 1. If a window asks you to install the command line developer tools, click Install. When that's finished, paste the line again.
 2. If it asks for a password, type your Mac password. Nothing shows as you type.
@@ -1274,12 +1274,12 @@ Every drum also has Drive, Dist, a reverb send and a delay send, and a Pan unles
 | DrvTyp | Off, Soft or RAT |
 | Slide | 2 to 360 ms |
 | AccDec | 30 to 3000 ms |
-| Model | RB-1 or X0X |
+| Model | Two versions of the 303 |
 
 ## Credits {credits}
 ReBorn-1 is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code.
 
-It's built on X0X by Charles Vestal, and on Felucca by Leo Kuroshita of Hügelton Instruments, which provides the hardware layer, USB, the update loader and the installer.
+It's built on Felucca by Leo Kuroshita of Hügelton Instruments, which provides the hardware layer, USB, the update loader and the installer, and on other open-source projects. [Credits and licences](https://github.com/0xgreencross/reborn-1/blob/main/open/LICENSING.md) names every project it uses.
 
 - The drum machines come from OpenRB-338 by pingw33n.
 - The 303s come from OpenRB-338 and from schwung-303, which is built on Open303 by Robin Schmidt.

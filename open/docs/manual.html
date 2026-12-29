@@ -101,7 +101,7 @@ nav.contents li { break-inside: avoid; }
 <h2 id="s1"><span class="num">1</span>Install</h2>
 <h3 id="which-fm-1-do-you-have">Which FM-1 do you have?</h3>
 <p>There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.</p>
-<div class="callout"><p>ReBorn-1 includes support for both, but it hasn't been tested on a newer FM-1 yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.</p></div>
+<div class="callout"><p>ReBorn-1 includes support for both, but it may not work on a newer FM-1 yet. One person with a newer FM-1 told us there was no sound after installing, and we don't know yet if the hardware is the cause. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.</p></div>
 <p>If your screen looks wrong after installing, put M-VAVE's firmware back, as described <a href="#go-back-to-m-vave-s-firmware">below</a>. If the FM-1 won't start, see <a href="#recovering-an-fm-1-that-won-t-start">Recovering an FM-1 that won't start</a>. Either way, please tell us through <a href="https://reborn.greencross.art/feedback/">the feedback page</a>.</p>
 <h3 id="install-or-update">Install or update</h3>
 <p>You install ReBorn-1 from your web browser. Open your install link from <a href="https://reborn.greencross.art/#beta">reborn.greencross.art</a> in Chrome or Edge, on a computer. If you were given the testers' folder, open "Install ReBorn-1.html" in it instead.</p>
@@ -228,7 +228,7 @@ nav.contents li { break-inside: avoid; }
 <h3 id="bass-sound">Shape the sound</h3>
 <div class="figs"><figure class="shot"><img src="img/ww/303a.png" alt="SOUND of the 303A: CUTOFF, RESO, ENV and DECAY over a drawing of its filter" loading="lazy"><figcaption>SOUND of the 303A: CUTOFF, RESO, ENV and DECAY over a drawing of its filter</figcaption></figure></div>
 <p>Press ENV. The picture is the filter: where it sits, how sharp it is, and how far each note opens it. OCT+ goes on:</p>
-<ul><li>CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.</li><li>ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).</li><li>SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.</li><li>MODEL, which switches between two versions of the 303, RB-1 and X0X.</li><li>LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn KNOB 4 all the way down.</li></ul>
+<ul><li>CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.</li><li>ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).</li><li>SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.</li><li>MODEL, which switches between two versions of the 303.</li><li>LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn KNOB 4 all the way down.</li></ul>
 <p>DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.</p>
 <h3 id="bass-seq">Length, speed and key</h3>
 <div class="figs"><figure class="shot"><img src="img/ww/lengths.png" alt="EDIT of the 303A with a length of 12: the lamps after step 12 are out" loading="lazy"><figcaption>EDIT of the 303A with a length of 12: the lamps after step 12 are out</figcaption></figure></div>
@@ -569,9 +569,9 @@ nav.contents li { break-inside: avoid; }
 <p>You can restore a backup from an earlier version in a later one. While the FM-1 plays, a backup doesn't have the changes you haven't saved yet.</p>
 <p><strong>From the command line.</strong></p>
 <p>With the FM-1 connected, run:</p>
-<pre tabindex="0" aria-label="Commands"><code>python3 tools/x0x_backup.py backup my-song.x0b
-python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
-<p><code>python3 tools/x0x_backup.py info my-song.x0b</code> shows what a backup holds. The files are the same as the ones the backup page makes.</p>
+<pre tabindex="0" aria-label="Commands"><code>python3 tools/fm1_backup.py backup my-song.x0b
+python3 tools/fm1_backup.py restore my-song.x0b</code></pre>
+<p><code>python3 tools/fm1_backup.py info my-song.x0b</code> shows what a backup holds. The files are the same as the ones the backup page makes.</p>
 </details>
 <hr>
 <h2 id="s17"><span class="num">17</span>Control it from another screen</h2>
@@ -650,7 +650,7 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 <p>Record it in any audio app, or listen to it live through one. It stays in time with the computer, so it doesn't drift. Start recording two seconds before you press PLAY: while the computer opens the input, very short sounds can lose their end. It has worked on a Mac and on an iPhone. Windows, Linux, iPad and Android aren't tested yet. Use a USB cable that carries data. With one that only charges, there is no sound over USB. You may hear a click when an app first opens the input.</p>
 <p>The MASTER knob changes the level you record. To record at full level whatever the knob says, press GLO and set USB AUDIO to FULL.</p>
 <h3 id="screen-reader">Screen reader</h3>
-<p>ReBorn-1 can send its screen to a screen reader page made for X0X, the project it is built on. We've only tested the FM-1's side of it, not the page itself with this version. Connect the FM-1 by USB, open the <a href="https://charlesvestal.github.io/fm1-reader/">FM-1 Screen Reader</a> in Chrome or Edge and click Connect.</p>
+<p>ReBorn-1 can send its screen to a screen reader page on the web. We've only tested the FM-1's side of it, not the page itself with this version. Connect the FM-1 by USB, open the <a href="https://charlesvestal.github.io/fm1-reader/">FM-1 Screen Reader</a> in Chrome or Edge and click Connect.</p>
 <p>It reads the page you're on, its knobs and their values as you turn them. It also reads the settings, help cards, questions, messages, the steps you turn on or off, and play and stop. In SETUP, it says where you are, for example "clock out on, 1 of 26". It uses whole words: "bass drum tune 37", not "BD TUNE 37".</p>
 <p>The page can speak with its own voice, and you can set the speed and pitch. Or it can pass everything to your own screen reader, such as VoiceOver, NVDA, JAWS or TalkBack. Press W to hear the whole screen again.</p>
 <p>The FM-1 sends nothing until the page connects, so this doesn't get in the way of a DAW on the same cable.</p>
@@ -670,9 +670,9 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 <p>Hold OCT- and OCT+ together for five seconds. A countdown appears. Let go before it ends to cancel.</p>
 <h3 id="recovering-an-fm-1-that-won-t-start">Recovering an FM-1 that won't start</h3>
 <p>Try the web installer first. If ReBorn-1 says SAFE MODE, the installer can fix it.</p>
-<p>If the screen stays blank and only the red charging light is on, the FM-1 may be in its chip's own update mode. This can happen if an install was cut short, for example because the cable came out or the computer went to sleep. The web installer and M-VAVE's updater can't see an FM-1 in this state. On a Mac, you can use a script to put M-VAVE's firmware back, with your normal USB cable. The script comes from X0X, the project ReBorn-1 is built on.</p>
+<p>If the screen stays blank and only the red charging light is on, the FM-1 may be in its chip's own update mode. This can happen if an install was cut short, for example because the cable came out or the computer went to sleep. The web installer and M-VAVE's updater can't see an FM-1 in this state. On a Mac, you can use a script to put M-VAVE's firmware back, with your normal USB cable.</p>
 <p>Open Terminal, paste this line and press Return:</p>
-<pre tabindex="0" aria-label="Command"><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/charlesvestal/fm1-x0x/main/tools/fm1_rescue.sh)"</code></pre>
+<pre tabindex="0" aria-label="Command"><code>bash -c "$(curl -fsSL https://raw.githubusercontent.com/0xgreencross/reborn-1/main/open/tools/fm1_rescue.sh)"</code></pre>
 <ol><li>If a window asks you to install the command line developer tools, click Install. When it has finished, paste the line again.</li><li>If it asks for a password, type your Mac password and press Return. Nothing shows as you type.</li><li>When it says it's waiting, plug the FM-1 in and switch it on. It crashes and goes blank, and the script finds it. If ReBorn-1 starts normally instead, hold OCT- and OCT+ until the countdown ends and the screen goes black.</li><li>The script checks the chip and saves a backup of the FM-1's memory in the <code>fm1-rescue</code> folder in your home folder. Then it asks before it writes anything. Type <strong>yes</strong> and press Return.</li><li>Leave everything plugged in until it says it's restarting the FM-1. The FM-1 starts with M-VAVE's firmware, and you can install ReBorn-1 again from there.</li></ol>
 <p>You can run the script again as often as you need. If it fails, copy everything in the Terminal window and send it with your report.</p>
 <p>If the FM-1 never shows up at all, Felucca's <a href="https://github.com/kurogedelic/FM-1-transporter">FM-1-transporter</a> can still reach it. It's a small RP2040 board that you wire to the USB lines.</p>
@@ -693,7 +693,7 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 </details>
 <h3 id="303-settings">303</h3>
 <details><summary>303 settings</summary>
-<div class="table"><table><thead><tr><th>303 setting</th><th>Range</th></tr></thead><tbody><tr><td>Cutoff, Reso, EnvMod</td><td>0–127</td></tr><tr><td>Decay</td><td>200–2000 ms</td></tr><tr><td>Accent</td><td>0–127</td></tr><tr><td>Wave</td><td>Saw or square</td></tr><tr><td>Tune</td><td>A from 400 to 480 Hz; the middle is 440 Hz</td></tr><tr><td>Volume</td><td>0–127</td></tr><tr><td>Drive, Drive type</td><td>Off, soft or RAT</td></tr><tr><td>Slide</td><td>2–360 ms</td></tr><tr><td>Accent decay</td><td>30–3000 ms</td></tr><tr><td>Model</td><td>RB-1 or X0X</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>303 setting</th><th>Range</th></tr></thead><tbody><tr><td>Cutoff, Reso, EnvMod</td><td>0–127</td></tr><tr><td>Decay</td><td>200–2000 ms</td></tr><tr><td>Accent</td><td>0–127</td></tr><tr><td>Wave</td><td>Saw or square</td></tr><tr><td>Tune</td><td>A from 400 to 480 Hz; the middle is 440 Hz</td></tr><tr><td>Volume</td><td>0–127</td></tr><tr><td>Drive, Drive type</td><td>Off, soft or RAT</td></tr><tr><td>Slide</td><td>2–360 ms</td></tr><tr><td>Accent decay</td><td>30–3000 ms</td></tr><tr><td>Model</td><td>Two versions of the 303</td></tr></tbody></table></div>
 </details>
 <h3 id="fx-settings">Effects and master</h3>
 <details><summary>Effects and master settings</summary>
@@ -702,7 +702,7 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 </details>
 <hr>
 <h2 id="s22"><span class="num">22</span>Credits</h2>
-<p>ReBorn-1 is built on <strong>X0X</strong> by Charles Vestal. It is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code.</p>
+<p>ReBorn-1 is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code. <a href="https://github.com/0xgreencross/reborn-1/blob/main/open/LICENSING.md">Credits and licences</a> names every project it uses.</p>
 <ul><li>The platform (hardware layer, USB, update loader, installer and storage) comes from <strong>Felucca</strong> by Leo Kuroshita, Hügelton Instruments.</li><li>The 909 and the 808 are ReBirth RB-338's, ported from <strong>OpenRB-338</strong> by pingw33n, with ReBirth's drum samples by Propellerhead Software.</li><li>The effects and the drive come from <strong>9W9</strong> by athousanddetails, which is based on <strong>ER-99</strong> by Matthew Cieplak.</li><li>The reverb is by <strong>luchak</strong>.</li><li>The 303 comes from <strong>OpenRB-338</strong> too, and from <strong>schwung-303</strong>, built on Open303 by Robin Schmidt (MIT license), with extensions based on jc303 and dm-Rat.</li><li>LINE, which writes the bass, is TB-3PO from <strong>schwung-tb3po</strong>, which is a port from the Phazerville Hemisphere Suite.</li><li>Bluetooth uses the <strong>Optimist</strong> project's Bluetooth stack, by way of <strong>fm1-base</strong>.</li><li>The screen's lettering was drawn for this firmware.</li></ul>
 <p>M-VAVE and FM-1 are trademarks of their owners, and TR-808, TR-909 and TB-303 are Roland trademarks. ReBorn-1 is not affiliated with M-VAVE, Roland or Hügelton Instruments.</p>
 </main>

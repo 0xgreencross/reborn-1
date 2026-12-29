@@ -136,7 +136,7 @@ WORDS = {
     "en": {"contents": "Contents", "command": "Command", "commands": "Commands", "table": "Table", "skip": "Skip to content",
            "title": "Manual · ReBorn-1", "about": "The manual for ReBorn-1, groovebox firmware for the M-VAVE FM-1."},
     "ja": {"contents": "目次", "command": "コマンド", "commands": "コマンド", "table": "表", "skip": "本文へスキップ",
-           "title": "マニュアル · X0X", "about": "X0X のマニュアル。M-VAVE FM-1 用グルーヴボックスファームウェアです。"},
+           "title": "マニュアル · ReBorn-1", "about": "ReBorn-1 のマニュアル。M-VAVE FM-1 用グルーヴボックスファームウェアです。"},
 }
 W = WORDS["en"]
 CSS_JA = """body { font-family: "Barlow", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI",
@@ -218,14 +218,14 @@ def convert(md):
                 i += 1
             out.append(f'<div class="callout"><p>{inline(" ".join(para))}</p></div>')
             continue
-        if ln.startswith("# "):                         # the title; X0X's own a way home (the site's root)
+        if ln.startswith("# "):                         # the title; the site's own a way home (the site's root)
             t = ln[2:].strip()
             if t == "ReBorn-1":
                 out.append("<h1>ReBorn-1</h1>")
             elif t == "X0X":
-                out.append('<h1><a class="home" href="../">X0X</a></h1>')
+                out.append('<h1><a class="home" href="../">ReBorn-1</a></h1>')
             else:
-                out.append(f'<a class="home" href="../">X0X</a>\n<h1>{inline(t)}</h1>')
+                out.append(f'<a class="home" href="../">ReBorn-1</a>\n<h1>{inline(t)}</h1>')
         elif ln.startswith("## "):
             t = ln[3:].strip()
             m = re.match(r"(\d+)\. (.+)", t)
@@ -298,7 +298,7 @@ def main():
     lang = "ja" if src.stem.endswith("-ja") else "en"
     W = WORDS[lang]
     h1 = re.search(r"^# (.+)$", md, re.M)
-    title, what = (W["title"], W["about"]) if not h1 or h1.group(1) in ("X0X", "ReBorn-1") else (f"{h1.group(1)} · X0X", f"{h1.group(1)} for X0X, groovebox firmware for the M-VAVE FM-1.")
+    title, what = (W["title"], W["about"]) if not h1 or h1.group(1) in ("ReBorn-1",) else (f"{h1.group(1)} · ReBorn-1", f"{h1.group(1)} for ReBorn-1, groovebox firmware for the M-VAVE FM-1.")
     body = convert(md)
     page = (f"<title>{html.escape(title)}</title>\n"
             f'<meta name="description" content="{html.escape(what)}">\n'

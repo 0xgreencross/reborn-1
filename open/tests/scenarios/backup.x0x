@@ -1,4 +1,4 @@
-# Backup and restore over USB (tools/x0x_backup.py, web/backup; the device's side, a cut cable, a power cut and the
+# Backup and restore over USB (tools/fm1_backup.py, web/backup; the device's side, a cut cable, a power cut and the
 # question: tests/backup_test.c). A backup of a project; the project changed and saved; the backup put back as the
 # device does once SEL answers RESTORE FROM USB?: everything as it was, at once and after a reboot. Refused while
 # playing (STOP FIRST), when the file is damaged and when it is Polly's: nothing changes. A backup of a project an

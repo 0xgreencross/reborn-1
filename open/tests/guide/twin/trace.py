@@ -87,7 +87,7 @@ class Twin(run.Sim):
 
 
 def objs_of(path):
-    sys.path.insert(0, os.path.join(run.OPEN, "tools")); import x0x_backup; return x0x_backup.parse(open(path, "rb").read())[1]
+    sys.path.insert(0, os.path.join(run.OPEN, "tools")); import fm1_backup; return fm1_backup.parse(open(path, "rb").read())[1]
 
 
 def extra(s, id, k):

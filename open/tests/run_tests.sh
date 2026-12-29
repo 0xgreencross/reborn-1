@@ -76,10 +76,10 @@ run storage sh -c "$CC -O2 -o $OUT/storage_test tests/storage_test.c && $OUT/sto
 run flash-ok sh -c "$CC -std=c99 -Wall -Wextra -Werror -o $OUT/flash_ok_test tests/host/flash_ok_test.c && $OUT/flash_ok_test"   # firmware/hal/fm1_flash_ok.h: the flash parts the storage may use
 # backup and restore over USB (firmware/src/backup.c) on storage.c over a simulated flash: the stream's frames, a
 # restore refused, cut or damaged changing nothing, SEL restoring it all, a power cut at each write: the old project
-# or the new, whole. Then tools/x0x_backup.py against a simulated X0X, on that image
+# or the new, whole. Then tools/fm1_backup.py against a simulated X0X, on that image
 run backup sh -c "$CC -std=c99 -Wall -Wextra -Werror -Wno-unused-function -O2 -o $OUT/backup_test tests/backup_test.c && $OUT/backup_test $OUT/backup.x0b"
 run x0x-backup python3 tests/x0x_backup_test.py $OUT/backup.x0b
-# the web backup page (web/backup/index.html): the same bytes as x0x_backup.py's on that conversation, replayed;
+# the web backup page (web/backup/index.html): the same bytes as fm1_backup.py's on that conversation, replayed;
 # then a simulated X0X: a backup and a restore byte for byte, STOP FIRST, HOME, a damaged or another firmware's file
 # not sent
 if command -v node >/dev/null 2>&1; then

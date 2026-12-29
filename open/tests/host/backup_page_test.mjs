@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The web backup page (web/backup/index.html, the part between its "backup protocol" markers; after Polly's test):
-//  1. against tools/x0x_backup.py's own conversation with a simulated X0X (tests/x0x_backup_record.py): X0X's side
+//  1. against tools/fm1_backup.py's own conversation with a simulated X0X (tests/x0x_backup_record.py): X0X's side
 //     replayed, every message the page sends checked byte for byte against the tool's (a backup, a restore, a restore
 //     while playing);
 //  2. against a simulated X0X in JS (backup.c's 128-byte frames and end frame, restore_rx()'s reads: the head, each
@@ -48,13 +48,13 @@ class ReplayLink {
   close() {}
   get done() { return this.i === this.log.length; }
 }
-const access1 = { inputs: new Map([["i", { name: "X0X FM-1", state: "connected", open: async () => {} }]]),
-                  outputs: new Map([["o", { name: "X0X FM-1", state: "connected", open: async () => {} }]]) };
+const access1 = { inputs: new Map([["i", { name: "ReBorn-1", state: "connected", open: async () => {} }]]),
+                  outputs: new Map([["o", { name: "ReBorn-1", state: "connected", open: async () => {} }]]) };
 {
   const link = new ReplayLink(tr.runs.backup);
   const dev = await PB.find(access1, () => link);
   const r = await PB.backup(dev.link);
-  check(!link.bad && link.done, `backup: every message as x0x_backup.py's (${tr.runs.backup.length})` + (link.bad ? ": " + link.bad : ""));
+  check(!link.bad && link.done, `backup: every message as fm1_backup.py's (${tr.runs.backup.length})` + (link.bad ? ": " + link.bad : ""));
   check(same(r.image, img) && r.flags === 0, "backup: the file byte for byte as the tool's");
 }
 {
@@ -62,7 +62,7 @@ const access1 = { inputs: new Map([["i", { name: "X0X FM-1", state: "connected",
   let asked = 0;
   const dev = await PB.find(access1, () => link);
   const code = await PB.restore(dev.link, img, (w) => { if (w === "ask") asked++; });
-  check(!link.bad && link.done, `restore: every message as x0x_backup.py's (${tr.runs.restore.length})` + (link.bad ? ": " + link.bad : ""));
+  check(!link.bad && link.done, `restore: every message as fm1_backup.py's (${tr.runs.restore.length})` + (link.bad ? ": " + link.bad : ""));
   check(code === 0 && asked === 1, "restore: done, the FM-1's question passed on once");
 }
 {
@@ -162,8 +162,8 @@ class FakeX0X {
     }
   }
 }
-const accessOf = (dev) => ({ inputs: new Map([["i", { name: "X0X FM-1", state: "connected", open: async () => {} }]]),
-                             outputs: new Map([["o", { name: "X0X FM-1", state: "connected", open: async () => {} }]]), dev });
+const accessOf = (dev) => ({ inputs: new Map([["i", { name: "ReBorn-1", state: "connected", open: async () => {} }]]),
+                             outputs: new Map([["o", { name: "ReBorn-1", state: "connected", open: async () => {} }]]), dev });
 const connect = (dev) => PB.find(accessOf(dev), () => dev);
 const err = async (p) => { try { await p; return null; } catch (e) { return e; } };
 
@@ -194,7 +194,7 @@ const err = async (p) => { try { await p; return null; } catch (e) { return e; }
   const e2 = await err(PB.restore((await connect(dev)).link, bad));
   check(e2 && dev.req === null && same(dev.image, other), "... nothing sent");
 }
-for (const [what, magic, ver, want] of [["another version (2)", PB.MAGIC, 2, /another version of X0X/],
+for (const [what, magic, ver, want] of [["another version (2)", PB.MAGIC, 2, /another version of ReBorn-1/],
                                         ["Polly's backup", [0x50, 0x4C, 0x59, 0x42], 2, /Polly backup/]]) {
   const old = img.slice();                                     // its CRCs right
   old.set(magic, 0);
@@ -210,12 +210,12 @@ for (const [what, magic, ver, want] of [["another version (2)", PB.MAGIC, 2, /an
 check(PB.VERSION === 1 && (img[4] | img[5] << 8) === 1, "the device's backups: version 1");
 {
   let e = null; try { PB.parse(Uint8Array.from(Buffer.from("not a backup at all".repeat(20)))); } catch (x) { e = x; }
-  check(e && /not an X0X backup/.test(e.message), "another file: not an X0X backup");
+  check(e && /not a ReBorn-1 backup/.test(e.message), "another file: not a ReBorn-1 backup");
 }
 {
   const dev = new FakeX0X(other, { identity: "FM-1_3000401" });
   const e = await err(connect(dev));
-  check(e && e.code === "model" && /not X0X/.test(e.message), "not X0X (Polly's identity): refused");
+  check(e && e.code === "model" && /not ReBorn-1/.test(e.message), "not X0X (Polly's identity): refused");
 }
 {
   const dev = new FakeX0X(img, { identity: "FM-1_9010200", newOta: true });
