@@ -206,6 +206,8 @@ void engine_perf_crush(uint32_t parts, int amt);            /* CRUSH: bits and r
 void engine_perf_octave(uint32_t parts);                    /* OCTAVE UP on these parts */
 void engine_perf_build(int on);                             /* BUILD: snare roll and rising filter */
 void engine_perf_now(void);                                 /* DROP and BUILD, let go: not at the bar, now */
+void engine_perf_unmute(int now);                           /* every mute and solo off: now, or as the next bar starts */
+int engine_unmuting(void);                                  /* 1: it is still to come */
 void engine_perf_clear(void);                               /* DROP and BUILD over at once (RELOAD) */
 enum { PA_OFF, PA_TAPESTOP, PA_REVERSE, PA_FREEZE, PA_SCRATCH };
 void engine_perf_audio(int mode, int amt);                  /* main mix audio FX (borrows the delay line) */

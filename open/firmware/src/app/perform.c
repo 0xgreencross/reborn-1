@@ -5,10 +5,12 @@
  *   PUNCH        every black and white key and OCT- / OCT+ is a punch-in effect (keys.c's PUNCH_B, PUNCH_W): held = on, a
  *                double tap or LATCH (SEL) keeps it on. SEL lets go of all of it at once, the filter too (live_let_go);
  *                with nothing on it is LATCH. FX held + SELECT: the filter springs back to OFF as FX comes up. KNOB 1 REPEAT's length, KNOB 2 and 3 the last effect's two values,
- *                KNOB 4 the master filter; ALGORITHM which parts they hit: ALL, DRUMS, BASSES, or one
+ *                KNOB 4 the delay's feedback, which goes back as the last finger comes off; ALGORITHM which parts they hit: ALL, DRUMS, BASSES, or one
  *   LIVE         black 1-4 mute (a tap toggles, a hold is momentary), 5 FILL (held while held, a tap for the next bar, a
- *                double tap latches), 6-9 solo, 10 tap tempo, 11 QUANTISE: mutes wait for the bar's end
- *   SCENES       KEEP A, KEEP B: the sound as it is; KNOB 1 crossfades; RELOAD: every effect off, mutes and solos off, the
+ *                double tap latches), 6-9 solo (as the mutes), 10 tap tempo, 11 QUANTISE: mutes wait for the bar's end
+ *   HOME + SEL   everything back, from any screen (live_all_back): effects, filter, mutes, solos, FILL, held arpeggios;
+ *                with QUANTISE as the bar starts
+ *   SCENES       KEEP A, KEEP B: the sound as it is (over one that is kept: held for half a second); KNOB 1 crossfades; RELOAD: every effect off, mutes and solos off, the
  *                sound as last saved, one-shots armed again; REC MOVES: the song records what you mute and cue */
 
 enum { PF_REPEAT, PF_TAPESTOP, PF_REVERSE, PF_FREEZE, PF_HALF, PF_DOUBLE, PF_SEQREV, PF_SHUFFLE,
@@ -47,6 +49,11 @@ typedef struct {
     uint8_t rec_song;                  /* PERFORM REC: whether the song was on before it */
     uint8_t amt[2];                    /* the held effect's two knob values, 0..127 */
     uint8_t last_fx;                   /* the effect the knobs set (the last pressed) */
+    uint8_t echo, echo_on, echo_hold;  /* PUNCH's KNOB 4: the delay's feedback, over the sound's; a finger was on it */
+    uint8_t all_pend, all_wait;        /* HOME + SEL: waits for the bar; the mutes are still to go */
+    uint8_t scene_key;                 /* KEEP A, B held over one that is kept: 1, 2 */
+    uint32_t scene_t;
+    uint32_t all_t;                    /* when everything came back at once: a second press soon after does so too */
 } live_t;
 static live_t live X0X_NOINIT;
 typedef struct {                       /* SCENE A / B: the whole sound; saved with the project (OBJ_SCENES) */
@@ -176,6 +183,8 @@ static void live_pot(int t, int v, int i)         /* the engine's value of a pot
         engine_put(!live.scene_on ? &proj.sound : &live_scene[live.scene_x_last == 127], t, v, i);
         return;
     }
+    if (best < 0 && live.echo_on && t == T_FX && v == 0 && i == FX_DL_FDBK)
+        base = live.echo;
     val = best < 0 ? base : live_over(best, i, base);
     val = val < 0 ? 0 : val > 127 ? 127 : val;
     engine_set(t, v, i, val == proj.sound.v[t][v][i] ? engine_snd(&proj.sound, t, v, i) : val);
@@ -295,6 +304,7 @@ static void live_say_fx(int fx)
 
 static void live_mute(int p);
 static void live_scene_apply(void);
+static void live_scene_store(int s);
 static void live_start(int fx)                     /* an effect on, on the parts it is aimed at */
 {
     uint32_t now = plat_ms();
@@ -332,14 +342,69 @@ static void filter_home(void)
     motion_touch(FILTER);
     show(FILTER, 5);
 }
-/* what SEL would let go of on PUNCH: what is latched; the filter, unless a finger holds an effect (SEL latches that) */
-static int live_loose(void) { return live.latched || (!live.on && filter_on()); }
+/* PUNCH's KNOB 4: the echo's feedback, for as long as it is played */
+static void echo_home(void)
+{
+    if (!live.echo_on)
+        return;
+    live.echo_on = 0;
+    live_pot(T_FX, 0, FX_DL_FDBK);
+}
+/* what SEL would let go of on PUNCH: what is latched; the filter and the echo, unless a finger holds an effect (SEL
+ * latches that) */
+static int live_loose(void) { return live.latched || (!live.on && (filter_on() || live.echo_on)); }
 static void live_let_go(void)
 {
     live_stop(live.latched | live.pend_latch);
     engine_perf_now();                                /* (DROP and BUILD too: the hand says when) */
     filter_home();
+    echo_home();
     say("ALL LET GO", 0);
+}
+/* HOME + SEL: all that makes the band less than whole. What a finger still holds goes on until it is lifted */
+static void live_all_now(void)
+{
+    int b;
+    live.all_pend = 0;
+    live_let_go();
+    if (live.fill_mode == 2)
+        live.fill_mode = 0;
+    for (b = 0; b < NBASS; b++)
+        engine_arp(b, EA_HOLD, 0, 0);
+    say("ALL BACK", 0);
+}
+static void live_all_back(void)
+{
+    /* QUANTISE: at the bar. Pressed again (also when the first press was at once), or a little after the bar began: at once */
+    const int now = !live.quantise || !seq.playing || live.all_pend || seq.t[TRK_DRUM].pos < 2
+        || (live.all_t && plat_ms() - live.all_t < 600u);
+    int p;
+    for (p = 0; p < NPARTS; p++) {                    /* (a mute or solo key still down: its release does nothing) */
+        live.mute_flip[p] = 2;
+        solo_t[p] = 0;
+    }
+    ui.dm_key = -1;
+    ui.dm_solo = 0;
+    ui.latch = 0;
+    ui.go_t = plat_ms() | 1u;
+    live.mute_pending = 0;
+    live.all_wait = 1;
+    engine_perf_unmute(now);
+    if (now) {
+        live.all_t = plat_ms() | 1u;
+        live_all_now();
+        return;
+    }
+    live.all_t = 0;
+    live.all_pend = 1;
+    live_stop((live.latched | live.pend_latch) & (1u << PF_DROP | 1u << PF_BUILD));   /* (these wait for the bar by themselves) */
+    say("ALL BACK AT THE BAR", 0);
+}
+/* just before the bar, so that what bends the pattern (REPEAT..) is gone for its first hits; the mutes go as it starts */
+static int bar_near(void)
+{
+    const seq_track_t *t = &seq.t[TRK_DRUM];
+    return seq_next_step(&seq, TRK_DRUM, t->pos) == 0 && (1.0f - seq_phase01()) * (float)t->step_len < 0.025f * 44100.0f * 256.0f;
 }
 /* a key of the PUNCH screen. Held: on until let go; a double tap (the second press within 300 ms of the first), or any
  * press with LATCH on, keeps it on, and a press stops it. Returns the effect pressed, which its key's release lets go
@@ -384,6 +449,16 @@ static void live_tick(void)
     if (live.fill_mode == 1 && !(ui.keys >> BLACK_KEY[4] & 1u))
         live.fill_mode = 0;
     eng_fill = (uint8_t)(live.fill_mode == 1 || live.fill_mode == 2 || engine_fill_bar());
+    if (live.all_pend && (!seq.playing || !engine_unmuting() || bar_near()))
+        live_all_now();
+    if (live.all_wait && !engine_unmuting()) {        /* (a song being recorded: this bar as it is heard now) */
+        live.all_wait = 0;
+        solo_changed();
+    }
+    if (live.scene_key && plat_ms() - live.scene_t >= 500u) {
+        live_scene_store(live.scene_key - 1);
+        live.scene_key = 0;
+    }
     if (live.mute_pending && engine_bar_wrapped()) {  /* QUANTISE: the bar ended */
         int p;
         live.mute_pending = 0;
@@ -418,8 +493,12 @@ static void live_all_off(void)
     for (fx = 0; fx < NPF; fx++)
         if (on >> fx & 1u)
             live_fx(fx, 0);
-    for (p = 0; p < NPARTS; p++)                      /* (a mute key still down: its release does nothing) */
+    live.all_pend = live.scene_key = 0;
+    for (p = 0; p < NPARTS; p++) {                    /* (a mute key still down: its release does nothing) */
         live.mute_flip[p] = 2;
+        solo_t[p] = 0;
+    }
+    echo_home();
     engine_perf_clear();
     live.fill_mode = 0;
     live.mute_pending = 0;
@@ -531,20 +610,28 @@ static void live_scene_apply(void)
 static int live_fall(void) { return (live.on >> PF_REPEAT & 1u) || live.last_fx == PF_REPEAT; }   /* KNOB 3 is REPEAT's */
 static const x0x_param_t *live_desc(pref_t r)
 {
-    static const x0x_param_t XF = {"A TO B", 127, 0, 0}, D[4] = {
-        {"REPEAT", NREP - 1, REP_BEAT, REP_N}, {"AMOUNT", 127, 64, 0}, {"RESO", 127, 64, 0}, {"FALL", 12, 0, 0}};
-    return r.kind == R_XF ? &XF : r.a == LV_AMT2 && live_fall() ? &D[3] : &D[r.a];
+    static const x0x_param_t XF = {"A TO B", 127, 0, 0}, D[5] = {
+        {"REPEAT", NREP - 1, REP_BEAT, REP_N}, {"AMOUNT", 127, 64, 0}, {"RESO", 127, 64, 0}, {"FALL", 12, 0, 0},
+        {"ECHO", 127, 64, 0}};
+    return r.kind == R_XF ? &XF : r.a == LV_ECHO ? &D[4] : r.a == LV_AMT2 && live_fall() ? &D[3] : &D[r.a];
 }
 static int live_get(pref_t r)
 {
     if (r.kind == R_XF)
         return live.scene_x;
+    if (r.a == LV_ECHO)
+        return live.echo_on ? live.echo : live_base(T_FX, 0, FX_DL_FDBK);
     return r.a == LV_REPLEN ? live.rep_len : r.a == LV_AMT ? live.amt[0] : live_fall() ? live.rep_fall : live.amt[1];
 }
 static void live_put(pref_t r, int v)
 {
     if (r.kind == R_XF) {
         live.scene_x = (uint8_t)v;                    /* (live_scene_apply does it) */
+    } else if (r.a == LV_ECHO) {
+        live.echo = (uint8_t)v;
+        live.echo_on = 1;
+        live.echo_hold = (uint8_t)fx_fingers();
+        live_pot(T_FX, 0, FX_DL_FDBK);
     } else if (r.a == LV_REPLEN) {
         live.rep_len = (uint8_t)v;
         seq_repeat_len(&seq, live.rep_len);

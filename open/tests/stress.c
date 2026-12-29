@@ -286,12 +286,17 @@ static void lean(void)
         if (!rnd(6)) { btn(m == B_SEL ? B_HOME : B_SEL, 1); W(10); btn(m == B_SEL ? B_HOME : B_SEL, 0); }
         btn(m, 0);
         W(rnd(500));
-        if (!rnd(10)) {                                   /* SEL + HOME: whatever was soloed, none is now */
+        if (!rnd(10)) {                                   /* SAVE + SEL: whatever was soloed, none is now. HOME + SEL, twice: at once, nothing is muted or left on either */
+            const int all = (int)rnd(2);
             let_go();
             for (i = 0; i < 6 && ui.overlay; i++) { btn(B_HOME, 1); btn(B_HOME, 0); W(60); }
             if (perf_testing() || rp_hold[0].on || rp_hold[1].on) return;   /* (PANEL still holds a button: GLO + HOME is a card) */
-            btn(B_SEL, 1); W(20); btn(B_HOME, 1); W(20); btn(B_HOME, 0); W(20); btn(B_SEL, 0); W(40);
-            if (seq.solo) bad("SEL + HOME left a solo on: %08X", seq.solo);
+            btn(all ? B_HOME : B_SAVE, 1); W(20); btn(B_SEL, 1); W(20); btn(B_SEL, 0); W(20);
+            if (all) { btn(B_SEL, 1); W(20); btn(B_SEL, 0); W(20); }
+            btn(all ? B_HOME : B_SAVE, 0); W(40);
+            if (seq.solo) bad("%s + SEL left a solo on: %08X", all ? "HOME" : "SAVE", seq.solo);
+            if (all && !seq.song_on && ((seq.mute | seq.vmute) || engine_unmuting())) bad("HOME + SEL left a mute on: %08X %08X, drop %08X", seq.mute, seq.vmute, seq.drop);
+            if (all && (live.latched || live.fill_mode || live.all_pend)) bad("HOME + SEL left on: %08X, FILL %d, waiting %d", live.latched, live.fill_mode, live.all_pend);
             if (seq_silent(&seq) != (seq.mute | seq.vmute | seq.drop)) bad("no solo, yet other than the mutes is silent: %08X, drop %08X, on %08X", seq_silent(&seq), seq.drop, live.on);   /* (DROP, held or latched, silences by design) */
         }
     } else if (mode == 5) {                               /* the arpeggiators: every setting, keys on every screen, HOLD, notes over MIDI */

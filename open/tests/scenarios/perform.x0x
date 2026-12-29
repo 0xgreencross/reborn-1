@@ -67,6 +67,7 @@ key b5 down
 wait 1500
 release FX
 key b5 up
+wait 400
 expect view SOUND
 wait 500
 page PUNCH

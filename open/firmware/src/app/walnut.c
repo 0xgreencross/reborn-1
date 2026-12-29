@@ -1443,12 +1443,22 @@ static void pg_punch(void)
 }
 
 /* ------------------------------------------------------------------ MIXER, CHANNEL, MASTER */
+/* the live keys: over black keys 1-4, 5, 6-9 and 10 (in the pixel skins' 120) */
+static const char *const LFO_N[4] = {"MUTE", "FILL", "SOLO", "TAP"};
+static const uint8_t LFO_X[4] = {24, 47, 74, 96};
 static void pg_mix(void)
 {
     const int k = cur_page();
     int i;
     char v[16], u[8];
-    bank_header(K_OLIVE, "", K_WHITE);
+    if (ui.lfo_keys) {                                                /* LFO held: what the black keys do, over where they lie */
+        g_top();
+        for (i = 0; i < 4; i++)
+            g_text(LFO_X[i] * 2 - 2, 5, LFO_N[i], 12, K_WHITE, AC);
+        for (i = 0; i < 10; i++)
+            g_rr(3 + BLACK_X[i] * 14, 21, 10, 16, i < 4 ? K_GREEN : i == 4 ? K_CREAM : i < 9 ? K_AMBER : K_RED);
+    } else
+        bank_header(K_OLIVE, "", K_WHITE);
     for (i = 0; i < NPARTS; i++) {
         const int p = ORDER[i];
         const int32_t x = 8 + i * 56;
@@ -1977,10 +1987,10 @@ static void pg_perf(void)
 static const char *const BTN_LABEL[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
                                           "PLAY", "REC", "OCT-", "OCT+"};
 static const char *const HELP[NB][5] = {                              /* the page, the black keys, the white, the knobs, pressed again */
-    [B_FX] = {"PUNCH-INS", "HOLD ONE", "HOLD ONE", "AMOUNT", "WIRES, FX"}, [B_SEL] = {"MUTES", "DRUMS", "MUTE SOLO", "FILTER", "SCENES"},
-    [B_ENV] = {"SOUND", "PICK DRUM", "ACCENTS", "SOUND", 0}, [B_LFO] = {"MIXER", "MUTES", "PICK PART", "FADERS", "CHANNEL"},
+    [B_FX] = {"PUNCH-INS", "HOLD ONE", "HOLD ONE", "AMOUNT", "WIRES, FX"}, [B_SEL] = {"MUTES", "DRUMS", "MUTE SOLO", "303 CUTOFFS", "SCENES"},
+    [B_ENV] = {"SOUND", "PICK DRUM", "ACCENTS", "SOUND", 0}, [B_LFO] = {"MIXER", "MUTE, SOLO", "PICK PART", "FADERS", "CHANNEL"},
     [B_EDIT] = {"EDIT", "PICK DRUM", "UNDO COPY", "LENGTH", 0}, [B_GLO] = {"SETUP", "MUTES", "DO IT", "CHANGE", 0},
-    [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "FILTER", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
+    [B_HOME] = {"LIVE", "ONE PART", "PATTERNS", "303 CUTOFFS", "SPECTRUM"}, [B_SAVE] = {"SAVE", 0, "COPY TO", "RESET ONE", 0},
     [B_ARP] = {"ARPEGGIO", "PLAY", "PLAY", "PATTERN", "SCALE, LINES"}, [B_SEQ] = {"STEPS", "PICK DRUM", "STEPS", "SOUND", 0},
     [B_PLAY] = {"PLAY, STOP", 0, 0, 0, 0}, [B_REC] = {"RECORD", "ERASE", "MODES", "RECORDED", 0},
     [B_OCTDN] = {"PAGE BACK", 0, "303: LOWER", 0, 0}, [B_OCTUP] = {"PAGE ON", 0, "303: HIGHER", 0, 0}};

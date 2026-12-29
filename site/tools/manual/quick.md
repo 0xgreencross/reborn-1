@@ -58,7 +58,7 @@ Press [FX] for PUNCH-INS. Every key is an effect, and the screen shows a picture
 
 Hold [B6] for a tape stop. Then try the white keys: they're filters, echoes and distortion.
 
-Tap a key twice and its effect stays on. Press [SEL] to let go of all of them at once.
+Tap a key twice and its effect stays on. Press [SEL] to let go of all of them at once. To bring back muted parts too, hold [HOME] and press [SEL].
 
 !press b1,b6
 
@@ -74,12 +74,13 @@ Press [PLAY] to stop, then [SAVE]. Your work is still there after you switch off
 
 ReBorn-1 also saves by itself, a few seconds after you stop.
 %% after the steps
-# Eighteen moves to remember | moves | plain
+# Nineteen moves to remember | moves | plain
 
 | Do this | Hold | and |
 |---|---|---|
 | Undo | [HOME] | press [REC] |
 | Redo | [HOME] | press [PLAY] |
+| Bring everything back at once | [HOME] | press [SEL]. [More](full.html#all-back) |
 | Change the tempo | [HOME] | turn [SELECT] |
 | Switch pattern from any screen | [HOME] | press a white key |
 | Copy the pattern | [SAVE] | press a white key |
@@ -117,7 +118,7 @@ MIDI goes in and out over the same USB cable, and into the jack. ReBorn-1 also s
 
 | What you see | What to do |
 |---|---|
-| A part makes no sound | Press [HOME]. If its green lamp is out, press its black key. If the light of [SEL] blinks, hold [SEL] and press [HOME] to end the solo. |
+| A part makes no sound | Press [HOME]. If its green lamp is out, press its black key. If the light of [SEL] blinks, hold [SAVE] and press [SEL] to end the solo. |
 | The white keys don't write steps | On LIVE they choose patterns. Press [SEQ] to get back to the steps. |
 | The keys play notes | Recording is on. Press [REC]. |
 | You don't know where you are | Press [HOME]. |

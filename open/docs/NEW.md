@@ -5,15 +5,28 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## Next
 
+- **One press brings everything back** (BETA 16). Hold HOME and press SEL, on any screen. The effects you left on, the filter,
+  every mute and solo, a FILL and a held arpeggio let go together. With QUANTISE on it happens as the next bar starts. To end
+  the solos only, hold SAVE and press SEL (it was SEL and HOME).
+- **LIVE's knobs play both basses** (BETA 16). KNOB 1 is the 303A's cutoff and KNOB 4 the 303B's, also with HOME held. The
+  filter over everything is SELECT, as before. The tempo is HOME and SELECT, and HOME and ALGORITHM is the swing.
+- **An effect keeps its knobs while you hold it** (BETA 16). Hold FX, press an effect and let go of FX: PUNCH-INS stays until
+  you lift your finger, so the other hand can turn the knobs. KNOB 4 there is now ECHO, the delay's feedback, and goes back
+  when you let go.
+- **Fewer accidents on stage** (BETA 16). A solo key you hold ends when you let go. PRESETS on LIVE says where it will go before
+  it goes. A scene you kept is only replaced if you hold its key for half a second. Effects you left on blink. MUTES always
+  opens in MUTE.
+- **Hold LFO to mute while you write drums** (BETA 16). The screen now shows which black keys are MUTE, FILL, SOLO and TAP.
+- **Fixed** (BETA 16): a held step's value stayed on the screen for a moment after you let go, and was wrong there (1 %, 1 or -24). It goes
+  with the step now.
+- **Fixed** (BETA 16): the picture of the filter shows the filter you hear, also when a scene or an effect sets it. After a fade back to
+  SCENE A it used to show the knob.
+- **Fixed** (BETA 16): PUMP ducks to the kick when it is muted, or when another part is soloed, as the manual says.
+  A project with PUMP up and the kick muted will sound different.
+- **Fixed** (BETA 16): a part muted while a beat repeats is silent at once. The repeat used to play it on.
 - **Steadier on an outside MIDI clock** (BETA 15). The steps stay even when the clock comes in unevenly; they play a few
   milliseconds behind it, always by about the same amount.
 - **CLIP no longer hisses** on quiet, low notes that fade out (BETA 15).
-- **Fixed:** a held step's value stayed on the screen for a moment after you let go, and was wrong there (1 %, 1 or -24). It goes
-  with the step now.
-- **Fixed:** the picture of the filter shows the filter you hear, also when a scene or an effect sets it. After a fade back to
-  SCENE A it used to show the knob.
-- **Fixed:** PUMP ducks to the kick when it is muted, or when another part is soloed, as the manual says.
-- **Fixed:** a part muted while a beat repeats is silent at once. The repeat used to play it on.
 - **Step recording.** Stop, press REC on STEPS, and enter a melody one note at a time on the keys, laid out as a piano. Then
   press PLAY. SEL leaves a rest, KNOB 1 goes to another step, KNOB 2 sets how long the notes are, and with SAVE held a note
   lasts as long as you hold its key. On the 909 and the 808 the black keys enter the drums, several at once if you like.

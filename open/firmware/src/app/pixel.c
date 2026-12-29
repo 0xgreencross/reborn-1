@@ -861,7 +861,14 @@ static void pp_mix(void)
     const int k = cur_page();
     int i;
     char v[16], u[8];
-    pbank("MIXER");
+    if (ui.lfo_keys) {                                                /* LFO held: what the black keys do, over where they lie */
+        pr(0, 0, 120, 20, pc[PC_HDR]);
+        for (i = 0; i < 4; i++)
+            pt(LFO_X[i], 0, LFO_N[i], FL_NAR, pc[PC_HDRINK], PT(26, AC, 10));
+        for (i = 0; i < 10; i++)
+            pr(2 + BLACK_X[i] * 7, 11, 5, 7, pc[i == 4 || i == 9 ? PC_HOT : PC_KEY]);
+    } else
+        pbank("MIXER");
     pr(0, 20, 120, 100, pc[PC_BG]);
     for (i = 0; i < NPARTS; i++) {
         const pref_t r = pg.r[k][i];

@@ -1,6 +1,6 @@
 # SOLO: LIVE, black 6-9 a part (the rack's order: 303 A, 303 B, 808, 909); MUTES, a black key held a drum, after OCT+
 # a tap; its white keys 3, 4 of each part's four the part. Solos add up, win over mutes, leave the mutes as they are;
-# SEL + HOME takes them all off.
+# SAVE + SEL takes them all off.
 # "silent" is what is not heard: bits 0-10 the 909's drums, 11-21 the 808's, 22, 23 the 303s.
 wait 300
 listen
@@ -35,9 +35,9 @@ expect silent 12580868
 # a muted drum soloed is heard; the mute is still there once the solos are off
 tapkey b2
 expect silent 12582907
-press SEL
-tap HOME
-release SEL
+press SAVE
+tap SEL
+release SAVE
 said ALL SOLOS OFF
 expect view MUTES
 expect solo 0
@@ -55,9 +55,9 @@ expect mute 0
 tapkey b1
 expect mute 8388608
 expect silent 8388607
-press SEL
-tap HOME
-release SEL
+press SAVE
+tap SEL
+release SAVE
 expect view LIVE
 expect silent 8388608
 tapkey b1
@@ -118,9 +118,9 @@ expect solo 4194304
 expect silent 12582911
 tap PLAY
 wait 100
-press SEL
-tap HOME
-release SEL
+press SAVE
+tap SEL
+release SAVE
 # the external display: SOLO (55) and STATE's last four bytes
 rack 55 2 127 1
 expect solo 4194304
