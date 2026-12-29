@@ -324,7 +324,8 @@ places().then(({ open, left }) => {
   $("signup").querySelector(".go span").textContent = verb;
   $("signed").textContent = "We only use your email for the beta. You can take it off the list again right away.";
 });
-function waits(key) {
+function waits(key, mailed) {
+  if (mailed) $("waited").textContent += " We've emailed you a confirmation.";
   $("signup").hidden = true;
   $("waits").hidden = false;
   $("waits").focus();
@@ -339,6 +340,9 @@ function waits(key) {
     $("leave").disabled = false;
   };
 }
+// from the email that says someone waits
+const off = /^#waiting=([\w-]{32})$/.exec(location.hash);
+if (off) { waits(off[1]); $("beta").scrollIntoView(); }
 $("signup").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
@@ -350,13 +354,13 @@ $("signup").addEventListener("submit", async (e) => {
     else if (r.status === 429) $("signed").textContent = `Too many tries from here. Wait a minute and press ${verb} again.`;
     else if (!r.ok) throw new Error();
     else {
-      const { link, waiting } = await r.json();
-      if (waiting) return waits(waiting);
+      const { link, waiting, mailed } = await r.json();
+      if (waiting) return waits(waiting, mailed);
       if (!link) throw new Error();
       const url = new URL(link, location.href).href, here = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
       $("mine").href = url;
       $("mine").hidden = !here;
-      $("where").textContent = (here ? "Copy it if you want to install later." : "Installing needs Chrome or Edge on a computer. Copy the link and open it there.") + " We don't email it, so keep it somewhere safe.";
+      $("where").textContent = (here ? "Copy it if you want to install later." : "Installing needs Chrome or Edge on a computer. Copy the link and open it there.") + (mailed ? " We've emailed it to you too." : " Keep it somewhere safe.");
       $("keep").onclick = async () => {
         try { await navigator.clipboard.writeText(url); $("keep").firstElementChild.textContent = "Copied"; } catch { $("where").textContent = `Copy this address: ${url}`; }
       };
