@@ -1,6 +1,6 @@
 ReBorn-1 turns the M-VAVE FM-1 into a groovebox: two 303s, an 808 and a 909 that play together, each on its own USB audio channel.
 
-> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 hasn't been tested on it yet. It should work, but the colours could look wrong or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version, and ReBorn-1 may not work on it yet. One person with a newer FM-1 has told us there was no sound after installing. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've fixed or confirmed it.
 
 ## Which file do I need?
 
