@@ -125,7 +125,7 @@ The newest version first. Install it with the [web installer](../install/); the
 - The master's DRIVE works as soon as you turn it up. It did nothing until you chose a type in the list.
 - The EQ shows its gain in dB.
 - **Bluetooth MIDI.** Notes, clock and CCs without a cable, and the rack page over Bluetooth. GLO > BLUETOOTH turns it
-  off. Tried with a Mac so far.
+  off. It has worked with a Mac, an iPhone and an iPad.
 - **The controls answer sooner** when a lot is playing, above all while the computer records.
 - **A clock that begins a moment after Start** no longer puts X0X a step ahead of the sender.
 - A step 1 that plays early (micro-timing) follows its condition: with 1:2 it could play on the wrong passes.

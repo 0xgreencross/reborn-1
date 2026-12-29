@@ -574,7 +574,7 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 <p>Switch the FM-1 on, open <a href="https://reborn.greencross.art/control/">the control page</a> and press Bluetooth. Choose the name that starts with ReBorn-1. You don't have to pair it first.</p>
 <div class="table"><table><thead><tr><th>On</th><th>Do this</th></tr></thead><tbody><tr><td>Computer</td><td>Use Chrome or Edge. With a cable, press USB.</td></tr><tr><td>Android phone or tablet</td><td>Use Chrome or Edge.</td></tr><tr><td>iPhone, iPad</td><td>Open the page in the app Bluefy. Safari, Chrome and Brave can't use Bluetooth there.</td></tr></tbody></table></div>
 <p>If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.</p>
-<div class="callout"><p>So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. <a href="https://reborn.greencross.art/feedback/">Tell us</a> how it goes on yours.</p></div>
+<div class="callout"><p>It has worked on a Mac, and in Bluefy on an iPhone and an iPad. Android, Windows and Linux aren't tested yet. <a href="https://reborn.greencross.art/feedback/">Tell us</a> how it goes on yours.</p></div>
 <p>Until you connect, the page is a demo: you can look around, but you won't hear anything.</p>
 <h3 id="control-use">Knobs, steps and patterns</h3>
 <p>Drag a knob or a fader up or down. Double-tap a knob for its default. M mutes a part and S solos it.</p>
@@ -609,10 +609,10 @@ python3 tools/x0x_backup.py restore my-song.x0b</code></pre>
 <p>The FM-1 also sends and receives MIDI over Bluetooth: notes, clock and CCs, the same as over USB, and at the same time. Audio goes over USB or the jacks, not over Bluetooth.</p>
 <p>Its Bluetooth name is "ReBorn-1" and four more characters. Connect it from the app that uses it, not from the Bluetooth list in your phone's settings:</p>
 <div class="table"><table><thead><tr><th>On</th><th>Do this</th></tr></thead><tbody><tr><td>iPhone or iPad</td><td>In a music app such as GarageBand, open its Bluetooth MIDI Devices list and tap ReBorn-1.</td></tr><tr><td>Android</td><td>In an app that has Bluetooth MIDI, or in Google's MIDI BLE Connect, scan and tap ReBorn-1.</td></tr><tr><td>Mac</td><td>Open Audio MIDI Setup, choose Window &gt; Show MIDI Studio, click the Bluetooth button and connect ReBorn-1.</td></tr><tr><td>Windows</td><td>Pair ReBorn-1 in Settings &gt; Bluetooth, then choose it in an app that supports Bluetooth MIDI. Not every Windows music app does.</td></tr></tbody></table></div>
-<p>To control the FM-1 from a bigger screen, see <a href="#s16">Control it from another screen</a>.</p>
+<p>To control the FM-1 from a bigger screen, see <a href="#s17">Control it from another screen</a>.</p>
 <p>One device can be connected at a time. To connect another, disconnect the first.</p>
 <p>Over Bluetooth, ReBorn-1 keeps the tempo of a clock it follows, also when the radio delays or loses some of it. If the clock goes away without a Stop, ReBorn-1 plays on for about a second. A Stop can come late too, and after a change of tempo single beats can land early or late. When you need tight timing, send the clock over USB.</p>
-<p>So far, only a Mac has been tried. iPhones, iPads, Android and Windows should work as above, but are untested.</p>
+<p>It has worked with a Mac, and with <a href="#s17">the control page</a> on an iPhone and an iPad. Other apps there, Android and Windows should work as above, but are untested.</p>
 <p>BLUETOOTH in SETUP shows what it's doing: ON (waiting for a connection), CONNECTED, or OFF. After you turn it on while ReBorn-1 plays, it says WHEN STOPPED: the radio needs a moment of silence to start. FAILED means that the radio didn't start; everything else still works. Switch the FM-1 off and on to try again.</p>
 <h3 id="record-midi-notes">Record MIDI notes</h3>
 <p>Turn REC on, press PLAY and play the 909, the 808 or a 303 over MIDI. ReBorn-1 writes each note into the pattern its part is playing, on the step where you play it. You can record several parts at once, whatever part is on screen.</p>

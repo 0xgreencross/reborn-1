@@ -1361,7 +1361,7 @@ Switch the FM-1 on, open [the control page](https://reborn.greencross.art/contro
 
 If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
 
-> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. [Tell us](https://reborn.greencross.art/feedback/) how it goes on yours.
+> It has worked on a Mac, and in Bluefy on an iPhone and an iPad. Android, Windows and Linux aren't tested yet. [Tell us](https://reborn.greencross.art/feedback/) how it goes on yours.
 
 Until you connect, the page is a demo: you can look around, but you won't hear anything.
 
@@ -1451,7 +1451,7 @@ Bluetooth list in your phone's settings:
 | Mac | Open Audio MIDI Setup, choose Window > Show MIDI Studio, click the Bluetooth button and connect ReBorn-1. |
 | Windows | Pair ReBorn-1 in Settings > Bluetooth, then choose it in an app that supports Bluetooth MIDI. Not every Windows music app does. |
 
-To control the FM-1 from a bigger screen, see [Control it from another screen](#s16).
+To control the FM-1 from a bigger screen, see [Control it from another screen](#s17).
 
 One device can be connected at a time. To connect another, disconnect the first.
 
@@ -1459,7 +1459,8 @@ Over Bluetooth, ReBorn-1 keeps the tempo of a clock it follows, also when the ra
 the clock goes away without a Stop, ReBorn-1 plays on for about a second. A Stop can come late too, and after a
 change of tempo single beats can land early or late. When you need tight timing, send the clock over USB.
 
-So far, only a Mac has been tried. iPhones, iPads, Android and Windows should work as above, but are untested.
+It has worked with a Mac, and with [the control page](#s17) on an iPhone and an iPad. Other apps there, Android and Windows
+should work as above, but are untested.
 
 BLUETOOTH in SETUP shows what it's doing: ON (waiting for a connection), CONNECTED, or OFF. After you turn it on
 while ReBorn-1 plays, it says WHEN STOPPED: the radio needs a moment of silence to start. FAILED means that the

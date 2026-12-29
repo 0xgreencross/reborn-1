@@ -1051,7 +1051,7 @@ Look for the name ReBorn-1 and four more characters. Connect it from the app tha
 | Android | In an app with Bluetooth MIDI, scan and tap ReBorn-1. |
 | Windows | Pair ReBorn-1 in Settings > Bluetooth, then choose it in an app that supports Bluetooth MIDI. |
 
-> Only the Mac has been tested so far. On the other devices this is how it should work. [Tell us](../feedback/) if it doesn't.
+> It has worked with a Mac, and with [the control page](#control) on an iPhone and an iPad. In other apps there, and on Android and Windows, this is how it should work. [Tell us](../feedback/) if it doesn't.
 
 One device can be connected at a time. If you turn Bluetooth on while ReBorn-1 plays, it says WHEN STOPPED, because the radio needs a moment of silence to start. FAILED means the radio didn't start. Switch the FM-1 off and on to try again.
 
@@ -1124,7 +1124,7 @@ Switch the FM-1 on, open [the control page](../control/) and press Bluetooth. Ch
 
 If ReBorn-1 isn't in the list, something else is connected to it. One device can be connected over Bluetooth at a time.
 
-> So far it has been tested with a Mac only. Phones, tablets, Bluefy, Windows and Linux aren't tested yet. [Tell us](../feedback/) how it goes on yours.
+> It has worked on a Mac, and in Bluefy on an iPhone and an iPad. Android, Windows and Linux aren't tested yet. [Tell us](../feedback/) how it goes on yours.
 
 Until you connect, the page is a demo: you can look around, but you won't hear anything.
 
