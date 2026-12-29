@@ -3,17 +3,17 @@
 # Shared-builder integration follows keremimo/melodee commit 4f5fb6d, by way of X0X's release.yml.
 #
 # Publishes a beta on GitHub Releases with GitHub's signed proof of which code it was built from.
-# Push a tag named like the firmware's version (BETA 16: beta-16), on the commit to release. See open/BUILDING.md.
+# To release, put the firmware's version (BETA 16: beta-16) in .github/release-tag on main. See open/BUILDING.md.
+# Then "tag" creates the tag and starts this workflow again on it: The Firmware Hub wants the proof to name a release tag.
 # The shared builder makes the files from that commit and signs them; "verify" checks them as anyone could and publishes.
 # A change to this file on a claude/ branch builds and signs too, without a release.
 name: release
 
 on:
   push:
-    tags: ['beta-[0-9]*']
-    branches: ['claude/**']
-    paths: ['.github/workflows/release.yml']
-  workflow_dispatch:
+    branches: [main, 'claude/**']
+    paths: ['.github/release-tag', '.github/workflows/release.yml']
+  workflow_dispatch:         # (on a tag: releases it; elsewhere: a trial)
 
 permissions:
   contents: read
@@ -23,7 +23,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tag:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the tag and start the release on it, unless that beta is public already
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(cat .github/release-tag)
+          [[ "$tag" =~ ^beta-[0-9]+$ ]]
+          grep -qx "#define X0X_VERSION \"BETA ${tag#beta-}\"" open/firmware/src/app/x0x.h || { echo "::error::The firmware is not $tag"; exit 1; }
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" == false ]]; then
+            echo "$tag is public already"; exit 0
+          fi
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          fi
+          gh workflow run release.yml --ref "$tag"
+
   prepare:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -37,7 +63,7 @@ jobs:
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
           [[ "$GITHUB_REF_NAME" =~ ^beta-[0-9]+$ ]]
           if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
-            [[ "$draft" == true ]] || { echo '::error::This release is public already. Use a new tag.'; exit 1; }
+            [[ "$draft" == true ]] || { echo '::error::This release is public already. Use a new version.'; exit 1; }
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft --prerelease \
               --title "ReBorn-1 BETA ${GITHUB_REF_NAME#beta-}" --notes "Being built."
@@ -131,4 +157,4 @@ jobs:
           set -euo pipefail
           sum=$(sha256sum packages/ReBorn-1-beta-*.fwsc | cut -d' ' -f1)
           sed -e "s/@TAG@/$GITHUB_REF_NAME/g" -e "s/@COMMIT@/$GITHUB_SHA/g" -e "s/@SHA256@/$sum/g" .github/release-notes.md > notes.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false
+          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --prerelease --draft=false

@@ -99,8 +99,9 @@ Troubleshooting); otherwise recovery needs [FM-1-transporter](https://github.com
 
 ## Publishing a release
 
-Releases are at <https://github.com/0xgreencross/reborn-1/releases>. Push a tag named like the firmware's version
-(`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) to run `.github/workflows/release.yml`. It calls
+Releases are at <https://github.com/0xgreencross/reborn-1/releases>. To publish one, put the firmware's
+version (`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) in `.github/release-tag` and merge that to
+main. That runs `.github/workflows/release.yml`, which creates the tag and runs again on it. It calls
 [`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that X0X and
 [Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) use too. It builds the package,
 runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
@@ -111,9 +112,9 @@ runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
 The package has to be the very file that was tested on an FM-1: its SHA-256 must be the one in `builds/SHA256SUMS`, or nothing
 is signed or published. So it's a plain `./build.sh`, not `--release`. Failing tests stop the release as well.
 
-The workflow prepares a draft, checks the files' checksums and signatures against the shared builder, the tag and the commit, then
-writes the text from `.github/release-notes.md` and publishes it as a prerelease. A public release is never rebuilt: use a
-new tag. Reruns can resume a draft.
+The workflow checks the files' checksums and signatures against the shared builder, the tag and the commit, then publishes them as a
+prerelease with the text from `.github/release-notes.md`. A public release is never replaced: use a new version. On a
+`claude/` branch it builds and signs without publishing.
 
 How to check a downloaded file: [docs/CHECK_YOUR_DOWNLOAD.md](../docs/CHECK_YOUR_DOWNLOAD.md). To also tie it to a tag:
 
