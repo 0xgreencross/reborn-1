@@ -1,0 +1,48 @@
+name: Something is broken
+description: Tell us what went wrong on your FM-1
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everyone can read what you write here, so leave out your email address and your install link. If you joined the beta on the website, you can also [write to us privately](https://reborn.greencross.art/feedback/).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: After a red CRASH screen, add the words and numbers on it, or a photo.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you press just before it, step by step?
+    validations: { required: true }
+  - type: dropdown
+    id: often
+    attributes:
+      label: Does it happen every time?
+      options: ["Yes", "Sometimes", "Once so far"]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version on your FM-1
+      description: Press GLO and turn SELECT to ABOUT.
+      placeholder: BETA 16
+    validations: { required: true }
+  - type: dropdown
+    id: logo
+    attributes:
+      label: Is there an M-VAVE logo under the screen?
+      options: ["Yes", "No"]
+    validations: { required: true }
+  - type: dropdown
+    id: before
+    attributes:
+      label: Which firmware was on it before ReBorn-1?
+      options: ["M-VAVE V15", "M-VAVE V16", "Another one", "I don't know"]
+  - type: input
+    id: connected
+    attributes:
+      label: What was connected?
+      description: USB, Bluetooth or the MIDI jack, and your computer or phone and the app, if it's about those.

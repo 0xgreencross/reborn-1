@@ -1,0 +1,10 @@
+name: An idea
+description: Something you would like ReBorn-1 to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, and when would you use it?
+      description: Everyone can read what you write here.
+    validations: { required: true }
