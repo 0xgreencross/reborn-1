@@ -1,4 +1,4 @@
-# Building X0X
+# Building ReBorn-1
 
 The build makes three files in `build/`:
 
@@ -72,9 +72,8 @@ script (the command list is at the top of `host/x0x_host.c`).
 
 ## Install
 
-X0X's web installer is <https://charlesvestal.github.io/fm1-x0x/install/> (Felucca's, at
-hugelton.github.io, installs Felucca). To install your own build, use the command line, or a local
-copy of the site (below).
+To install a finished beta, use the [releases page](https://github.com/0xgreencross/reborn-1/releases). To install your own
+build, use the command line, or a local copy of the site (below).
 
 From the command line (needs `pip3 install mido python-rtmidi`):
 
@@ -102,8 +101,8 @@ Troubleshooting); otherwise recovery needs [FM-1-transporter](https://github.com
 Releases are at <https://github.com/0xgreencross/reborn-1/releases>. To publish one, put the firmware's
 version (`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) in `.github/release-tag` and merge that to
 main. That runs `.github/workflows/release.yml`, which creates the tag and runs again on it. It calls
-[`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that X0X and
-[Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) use too. It builds the package,
+[`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that
+[Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) uses too. It builds the package,
 runs `tests/run_tests.sh`, and signs GitHub build provenance for both files:
 
 - `ReBorn-1-beta-N.fwsc`, the package
