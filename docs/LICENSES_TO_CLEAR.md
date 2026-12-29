@@ -187,6 +187,7 @@ Publishing it is distribution to everyone: the page runs the firmware itself, co
 | Emscripten runtime code in `fm1.wasm`'s loader | MIT / NCSA | Keep the notice |
 | The install page's update code (`fm1ota.js`, `fm1pkg.js`), Felucca's by way of X0X | GPL-3.0-only | Credited in the page's footer |
 | `@netlify/blobs` (stores the sign-ups) | MIT | None |
+| `nodemailer` 10.6.7 (sends the website's emails) | MIT-0 | None |
 
 ## Pixel interfaces (open/ui/pixel-faces, drawings only, 2026-12-27)
 

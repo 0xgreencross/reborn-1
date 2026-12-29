@@ -1134,7 +1134,7 @@ Tap More to choose a skin or to go back to the website.
 Your pattern stays in that browser, on that device, and it's there when you come back. Nothing you do changes the website or anybody else's pattern. Start again from the site's groove brings back the one it opens with. It can't send a pattern to an FM-1.
 
 # Installing | install | uinstall
-You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta has 100 places. When they're taken, you can join the waiting list on the same page.
+You install ReBorn-1 from your web browser, with the personal link you get when you [join the beta](../#beta). The beta has 100 places. When they're taken, you can join the waiting list on the same page. When a place opens up, the next one in line gets an email with an install link.
 
 ## Install or update {install-how}
 1. Open your install link in Chrome or Edge, on a computer.
@@ -1188,7 +1188,7 @@ If the screen stays blank and only the red charging light is on, the FM-1 may be
 5. Leave everything plugged in until it says it's restarting the FM-1. It starts with M-VAVE's firmware, and you can install ReBorn-1 again from there.
 
 ## Send feedback {feedback}
-[The feedback page](../feedback/) is for people in the beta, so it needs your install link. In a browser that has opened your link before, it already knows you. Anywhere else, paste the link. If you lost it, join the beta again with the same email and you get a new one.
+[The feedback page](../feedback/) is for people in the beta, so it needs your install link. In a browser that has opened your link before, it already knows you. Anywhere else, paste the link. If you lost it, look in your email, or join the beta again with the same email and you get a new one.
 
 Say what you pressed, what you expected and what happened instead. The version is in [GLO] > ABOUT. We see the email you joined with, so we can write back. If you delete your email on the install page, what you wrote stays, without your address.
 

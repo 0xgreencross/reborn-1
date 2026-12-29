@@ -17,7 +17,7 @@ const get = (key, file = "firmware") => post("/api/key", { key, file, release: r
 const first = await post("/api/signup", { email: " Ann@Example.com ", os: "mac" }), again = await post("/api/signup", { email: "ann@example.com", os: "linux" });
 const own = [first, again].map((v) => v.json.link?.split("#")[1]);
 ok(first.status === 200 && /^\/install\/#[\w-]{32}$/.test(first.json.link), "signs up, and gets a link");
-ok(again.status === 200 && Object.keys(again.json).join() === "link" && own[0] !== own[1], "again: the same answer, with another link");
+ok(again.status === 200 && Object.keys(again.json).join() === Object.keys(first.json).join() && own[0] !== own[1], "again: the same answer, with another link");
 ok((await get(own[0])).status === 200 && (await get(own[1])).status === 200, "both links open the firmware");
 for (const [v, what] of [[{ email: "nope", os: "mac" }, "no address"], [{ email: "a@b.co", os: "amiga" }, "another system"], ["{", "broken JSON"],
   [{ email: "a".repeat(3000) + "@b.co", os: "mac" }, "too long"], [{ email: "a@b.co\nBcc: x@y.z", os: "mac" }, "a line break"], ["null", "null"]])

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Who signed up, and who has an install link.
-// The first LIMIT people get a place and a link; everybody after that waits.
-//   people/<sha256 of the address>   { email, os, at, place, invitedAt? }
+// The first LIMIT people get a place and a link; everybody after that waits, and the next one is let in when a place is given back.
+//   people/<sha256 of the address>   { email, os, at, place, invitedAt?, mailedAt? }
 //   places/<1 to LIMIT>              { person }
-//   waiting/<sha256 of the address>  { email, os, at }
+//   waiting/<sha256 of the address>  { email, os, at, mailedAt? }
 //   leave/<sha256 of the key>        { waiting }          takes someone off the waiting list
 //   invites/<sha256 of the key>      { person }
 //   feedback/<sha256 of the address>/<when>   { about, text, version, at }
 // The key itself is only in the link: the store can't give anyone's link away.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { canMail, mail } from "./mail.mjs";
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 export const SYSTEMS = ["mac", "windows", "linux"];
@@ -67,12 +68,40 @@ async function all(st, prefix) {
 export const people = async (st) => (await all(st, "people/")).map(({ email, os, at, place, invitedAt }) => ({ email, os, at, place: place ?? null, invitedAt: invitedAt ?? null }));
 export const waiting = async (st) => (await all(st, "waiting/")).map(({ email, os, at }) => ({ email, os, at }));
 
-// the owner lets someone in who waits, also when no place is free
+// someone who waits gets in, also when no place is free (the owner may). false: they don't wait, or somebody else is letting them in
 export async function letIn(st, email) {
   const who = sha(email), v = await st.get(`waiting/${who}`, { type: "json" });
-  if (!v) return;
-  await st.setJSON(`people/${who}`, { ...v, place: await takePlace(st, `people/${who}`) }, { onlyIfNew: true });
+  if (!v) return false;
+  const place = await takePlace(st, `people/${who}`), mine = (await st.setJSON(`people/${who}`, { email, os: v.os, at: v.at, place }, { onlyIfNew: true })).modified;
+  if (!mine && place) await st.delete(`places/${place}`);
   await st.delete(`waiting/${who}`);
+  return mine;
+}
+
+// A place was given back: the next one who waits gets it, and an email with the link. If the email doesn't go out they keep waiting,
+// as the first in line, and it's tried again when somebody signs up or leaves
+export async function nextIn(st) {
+  if (!canMail()) return;
+  for (;;) {
+    if ((await st.list({ prefix: "places/" })).blobs.length >= LIMIT) return;
+    const [first] = await all(st, "waiting/");
+    if (!first) return;
+    if (!(await letIn(st, first.email))) return;
+    const id = `people/${sha(first.email)}`;
+    if (await mail(first.email, "place", await invite(st, first.email))) continue;
+    await st.setJSON(`waiting/${sha(first.email)}`, first);
+    await takeBack(st, id);
+    await dropPerson(st, id);
+    return;
+  }
+}
+
+// one email an hour to one address: anyone can type someone else's into the form
+export async function tell(st, email, what, key) {
+  const id = `${what === "waiting" ? "waiting" : "people"}/${sha(email)}`, v = await st.get(id, { type: "json" });
+  if (!v || Date.now() - Date.parse(v.mailedAt ?? 0) < 3600e3 || !(await mail(email, what, key))) return false;
+  await st.setJSON(id, { ...v, mailedAt: new Date().toISOString() });
+  return true;
 }
 
 // a new key for someone who signed up. null: they haven't

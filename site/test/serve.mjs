@@ -19,7 +19,7 @@ export function opened(file, open) {
   return Buffer.concat([d.update(raw.subarray(12, end)), d.final()]);
 }
 
-export async function serve(port = 0, ownerKey = "an owner key for tests only") {
+export async function serve(port = 0, ownerKey = "an owner key for tests only", extra = {}) {
   const blobs = new BlobsServer({ directory: mkdtempSync(join(tmpdir(), "beta-")), token: "test" });
   // it looks and then writes, so two "only if new" could both get through; Netlify's own store does it in one go. One at a time, then
   const put = blobs.put.bind(blobs); let turn = Promise.resolve();
@@ -27,7 +27,7 @@ export async function serve(port = 0, ownerKey = "an owner key for tests only") 
   const { port: bp } = await blobs.start();
   const edgeURL = `http://localhost:${bp}`;
   process.env.NETLIFY_BLOBS_CONTEXT = Buffer.from(JSON.stringify({ edgeURL, uncachedEdgeURL: edgeURL, siteID: "test", token: "test" })).toString("base64");
-  globalThis.Netlify = { env: { get: (k) => (k === "BETA_OWNER_KEY" ? ownerKey : process.env[k]) } };
+  globalThis.Netlify = { env: { get: (k) => (k === "BETA_OWNER_KEY" ? ownerKey : extra[k] ?? process.env[k]) } };
   const routes = {};
   for (const f of ["signup", "places", "key", "owner", "forget", "feedback"]) {
     const m = await import(pathToFileURL(join(SITE, "netlify/functions", f + ".mjs")));
