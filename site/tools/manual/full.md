@@ -1162,6 +1162,8 @@ You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo
 
 Tap More to choose a skin or to go back to the website.
 
+You can install the online version as an app, with its own icon. Tap More, then Install as an app. If your browser can't ask you itself, the page shows you the steps. That also works after you've removed the app. Instagram's own browser can't install it, so open the page in Chrome or Safari first.
+
 Is the sound choppy? Tap More, then Sound check. Steady is the safer output, and Quick lets you hear a key sooner. Android starts with Steady. Tap Test the sound for 10 seconds with each one, and send us a picture of the result. On a computer, Sound check is at the bottom of the page.
 
 ## What it keeps {online-keeps}

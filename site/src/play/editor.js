@@ -11,6 +11,7 @@ import { fader, studio } from "./touch.js";
 import { frames, ownLengths, pack, rack, save, unpack } from "./groove.js";
 import { reserve } from "./reserve.js";
 import { soundCheck, way } from "./check.js";
+import { installer } from "./install.js";
 import { live, put, skinChooser, startSkins, worn } from "../skins/skins.js";
 
 const $ = (id) => document.getElementById(id);
@@ -673,6 +674,7 @@ function sounds() {                                      // from the first press
     return n;
   }).then((n) => { if (ac !== mine) return; sounds.node = n; n.connect(gain); });
 }
+installer($("app"), (text, b) => { told(text); $("told").append(b); });
 soundCheck($("hear"), {
   playing: () => state.playing, play: (on) => { sounds(); rack(fm, 49, on ? 1 : 0); },
   restart() { if (!ac) return; const old = ac; sounds.node?.stop?.(); sounds.node = ac = null; old.close(); sounds(); },
