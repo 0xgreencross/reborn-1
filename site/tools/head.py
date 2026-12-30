@@ -32,6 +32,9 @@ PAGES = {
     "../open/web/rack/index.html": ("control/", "Control your FM-1 from a phone, tablet or computer",
         "All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.",
         "control", "The control page's mixer with a strip for each part, under the words ALL OF IT IN REACH"),
+    "src/versions/index.html": ("versions/", "ReBorn-1 version history: what changed in each beta",
+        "Every public beta of ReBorn-1, the groovebox firmware for the M-VAVE FM-1: what is new, what was fixed, and when it came out.",
+        "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
     "src/install/index.html": ("install/", "Install ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
     "src/feedback/index.html": ("feedback/", "Feedback on ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
     "src/unsubscribe/index.html": ("unsubscribe/", "Emails from ReBorn-1", None, "reborn-1", "The FM-1 running ReBorn-1, under the name in large pixel letters"),
@@ -47,7 +50,7 @@ def about(at, title, says, card):
                 {"@type": "SoftwareApplication", "name": NAME, "url": HOME, "description": says, "image": f"{HOME}social/{card}.jpg",
                  "applicationCategory": "MultimediaApplication", "operatingSystem": "M-VAVE FM-1", "isAccessibleForFree": True,
                  "license": "https://www.gnu.org/licenses/gpl-3.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]
-    trail = [("ReBorn-1", "")] + ([("Quick guide", "manual/")] if at == "manual/full.html" else []) + [({"play/": "Play online", "control/": "Control page", "manual/": "Quick guide"}.get(at, "Manual"), at)]
+    trail = [("ReBorn-1", "")] + ([("Quick guide", "manual/")] if at == "manual/full.html" else []) + [({"play/": "Play online", "control/": "Control page", "manual/": "Quick guide", "versions/": "Version history"}.get(at, "Manual"), at)]
     crumbs = {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": HOME + a} for i, (n, a) in enumerate(trail, 1)]}
     if at == "play/":
         return [{"@type": "WebApplication", **page, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Needs JavaScript and WebAssembly",

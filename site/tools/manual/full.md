@@ -1184,7 +1184,7 @@ If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock
 2. Connect the FM-1 with a USB cable that carries data, and close other music software.
 3. Press Install, and leave the cable in until it says Done.
 
-The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. Before an update, [back up your project](#backup).
+The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. Before an update, [back up your project](#backup). [The version history](../versions/) lists what changed in each beta.
 
 > This isn't M-VAVE's firmware, and you install it at your own risk.
 

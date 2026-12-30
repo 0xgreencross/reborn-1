@@ -18,7 +18,7 @@ const server = createServer(async (q, r) => {
 }).listen(0);
 await new Promise((ok) => server.once("listening", ok));
 const at = `http://localhost:${server.address().port}/`;
-const PAGES = dir ? ["index.html", "manual.html", "manual-full.html", "install.html", "editor.html"] : ["", "manual/", "manual/full.html", "install/", "play/"], NAMES = ["ww", "lv", "sm", "gr"];
+const PAGES = dir ? ["index.html", "manual.html", "manual-full.html", "install.html", "editor.html"] : ["", "manual/", "manual/full.html", "install/", "play/", "versions/"], NAMES = ["ww", "lv", "sm", "gr"];
 
 let bad = 0;
 const ok = (yes, what) => { console.log(yes ? "ok  " : "FAIL", what); if (!yes) bad++; };

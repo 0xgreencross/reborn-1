@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- head.py -->
+<title>ReBorn-1 version history: what changed in each beta</title>
+<meta name="description" content="Every public beta of ReBorn-1, the groovebox firmware for the M-VAVE FM-1: what is new, what was fixed, and when it came out.">
+<link rel="canonical" href="https://reborn.greencross.art/versions/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#bfc4cc">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReBorn-1">
+<meta property="og:url" content="https://reborn.greencross.art/versions/">
+<meta property="og:title" content="ReBorn-1 version history: what changed in each beta">
+<meta property="og:description" content="Every public beta of ReBorn-1, the groovebox firmware for the M-VAVE FM-1: what is new, what was fixed, and when it came out.">
+<meta property="og:image" content="https://reborn.greencross.art/social/reborn-1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The FM-1 running ReBorn-1, under the name in large pixel letters">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "ReBorn-1 version history: what changed in each beta", "url": "https://reborn.greencross.art/versions/", "name": "ReBorn-1 version history: what changed in each beta", "description": "Every public beta of ReBorn-1, the groovebox firmware for the M-VAVE FM-1: what is new, what was fixed, and when it came out.", "image": "https://reborn.greencross.art/social/reborn-1.jpg", "inLanguage": "en", "publisher": {"@type": "Organization", "name": "ReBorn-1", "url": "https://reborn.greencross.art/", "logo": "https://reborn.greencross.art/icon-512.png"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ReBorn-1", "item": "https://reborn.greencross.art/"}, {"@type": "ListItem", "position": 2, "name": "Version history", "item": "https://reborn.greencross.art/versions/"}]}]}</script>
+<!-- /head.py -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../install/install.css">
+<link rel="stylesheet" href="versions.css">
+<link rel="stylesheet" href="../skins/skins.css">
+<script src="../skins/first.js"></script>
+</head>
+<body>
+<p class="phase">ReBorn-1 is in beta testing. <span>The final version is coming soon.</span></p>
+<header class="top">
+  <nav aria-label="Main">
+    <a class="mark" href="../" aria-label="ReBorn-1, home">REBORN<b>-1</b></a>
+    <a class="join" href="../#beta">Join the beta</a>
+  </nav>
+</header>
+
+<main>
+<!-- One article for each beta that was offered to everybody, the newest first. Test builds don't belong here. A beta goes in on the day it's released
+     (test/pages.mjs compares the first one with the beta the install page gives out). -->
+<section class="put log">
+  <div class="does">
+    <h1>Versions</h1>
+    <p class="lead">What changed in each public beta of ReBorn-1.</p>
+  </div>
+  <div class="know">
+    <p>To update, open your install link again and press Install. Your project stays, but <a href="../manual/full.html#backup">back it up first</a>.</p>
+    <p>To see which version you have, press GLO on the <span>FM-1</span> and turn SELECT to ABOUT. Numbers that aren't in this list were test builds.</p>
+  </div>
+</section>
+<div class="vers">
+<article class="ver" id="beta-16">
+  <div class="when"><h2><span class="sr">Beta </span>16</h2><p><time datetime="2026-12-29">29 December 2026</time></p>
+    <p class="newest">The newest beta</p></div>
+  <div class="what">
+    <h3>One press brings everything back</h3>
+    <h4>New</h4>
+    <ul>
+      <li><b>Hold HOME and press SEL</b> on any screen to bring everything back. The effects you left on, the filter, every mute and solo, a FILL and a held arpeggio all let go together. With QUANTISE on, it happens at the next bar. To end only the solos, hold SAVE and press SEL.</li>
+      <li><b>LIVE's knobs play both basses.</b> KNOB 1 is the cutoff of 303A, and KNOB 4 the cutoff of 303B.</li>
+      <li><b>One hand holds an effect, the other plays its knobs.</b> Hold FX, press an effect and let go of FX: PUNCH-INS stays until you lift your finger. KNOB 4 there is now ECHO, the delay's feedback.</li>
+      <li><b>Fewer accidents on stage.</b> A solo you hold ends when you let go. PRESETS on LIVE says where it will go before it goes. A kept scene is only replaced if you hold its key for half a second. Effects you left on blink.</li>
+      <li><b>Hold LFO to mute while you write drums.</b> The screen shows which black keys are MUTE, FILL, SOLO and TAP.</li>
+    </ul>
+    <h4>Fixed</h4>
+    <ul>
+      <li>A held step's value goes away with the step. It used to stay for a moment and show the wrong number.</li>
+      <li>The picture of the filter shows the filter you hear, also when a scene or an effect sets it.</li>
+      <li>PUMP follows the kick even when the kick is muted or another part is soloed. A project with PUMP up and the kick muted will sound different.</li>
+      <li>A part you mute while a beat repeats is silent at once.</li>
+    </ul>
+  </div>
+</article>
+<article class="ver" id="beta-15">
+  <div class="when"><h2><span class="sr">Beta </span>15</h2><p><time datetime="2026-12-28">28 December 2026</time></p></div>
+  <div class="what">
+    <h3>Steadier with an outside clock</h3>
+    <h4>Fixed</h4>
+    <ul>
+      <li>Steps stay even when a MIDI clock from outside comes in unevenly. They play a few milliseconds behind it, always by about the same amount.</li>
+      <li>CLIP no longer hisses on quiet, low notes that fade out.</li>
+    </ul>
+  </div>
+</article>
+<article class="ver" id="beta-14">
+  <div class="when"><h2><span class="sr">Beta </span>14</h2><p><time datetime="2026-12-28">28 December 2026</time></p></div>
+  <div class="what">
+    <h3>Recording, arpeggios and scales</h3>
+    <h4>New</h4>
+    <ul>
+      <li><b>Step recording.</b> Stop, press REC on STEPS, and enter a line one note at a time. On the 909 and the 808, the black keys enter the drums.</li>
+      <li><b>Live recording on all four machines.</b> Hold REC and press PLAY. NORMAL is a new take, OVERDUB keeps what was there, and ADD fills only the empty steps. With QUANTIZE off, notes stay exactly where you played them.</li>
+      <li><b>More ways to record.</b> Erase a drum while the pattern plays, play a drum at sixteen velocities or as rolls, or start with a count-in.</li>
+      <li><b>An arpeggiator for each 303,</b> with 22 orders and up to four octaves. It plays from the keys, from MIDI or from the pattern's own notes, and REC writes it into the pattern.</li>
+      <li><b>47 scales, and room for 8 of your own.</b></li>
+      <li><b>Step keys as on the classic drum machines.</b> Tap a step and it plays. Tap it again and it's accented. Tap it once more and it's off.</li>
+      <li><b>SEL on PUNCH-INS ends every effect you left on.</b> SELECT is now the filter on every screen.</li>
+    </ul>
+    <h4>Fixed</h4>
+    <ul>
+      <li>An effect started on the control page, and then on the <span>FM-1</span> for other parts, could leave the first parts changed.</li>
+      <li>Letting go of HOME while another button was down could leave its pattern card on the screen.</li>
+    </ul>
+  </div>
+</article>
+<article class="ver" id="beta-13">
+  <div class="when"><h2><span class="sr">Beta </span>13</h2><p><time datetime="2026-12-28">28 December 2026</time></p></div>
+  <div class="what">
+    <h3>A mute stays a mute</h3>
+    <h4>Fixed</h4>
+    <ul>
+      <li>A part you mute by hand stays muted while a song plays. Each new bar of the song used to undo it.</li>
+    </ul>
+  </div>
+</article>
+<article class="ver" id="beta-12">
+  <div class="when"><h2><span class="sr">Beta </span>12</h2><p><time datetime="2026-12-27">27 December 2026</time></p></div>
+  <div class="what">
+    <h3>The skin you chose stays</h3>
+    <h4>New</h4>
+    <ul>
+      <li><b>A new zero in WALNUT &amp; WIRE,</b> so you can't take it for an 8 or an O.</li>
+      <li><b>The MIDI port is called ReBorn-1</b> on every computer. If your music software used the old name, choose the port again.</li>
+    </ul>
+    <h4>Fixed</h4>
+    <ul>
+      <li>The skin and colour you choose are still there after you switch the <span>FM-1</span> off.</li>
+      <li>The start-up screens of all four skins move smoothly.</li>
+    </ul>
+  </div>
+</article>
+<article class="ver" id="beta-9">
+  <div class="when"><h2><span class="sr">Beta </span>9</h2><p><time datetime="2026-12-27">27 December 2026</time></p></div>
+  <div class="what">
+    <h3>The first public beta</h3>
+    <ul>
+      <li><b>Two 303s, an 808 and a 909</b> that play together, with steps, scenes, songs, a mixer and effects.</li>
+      <li><b>A USB audio channel for each machine,</b> so you can record them separately.</li>
+      <li><b>Four skins:</b> WALNUT &amp; WIRE, LEVEL ONE, SECOND SUMMER and SIXTEEN TEETH.</li>
+      <li><b>MIDI over USB and Bluetooth,</b> and a <a href="../control/">control page</a> for your computer, phone or tablet.</li>
+    </ul>
+  </div>
+</article>
+</div>
+</main>
+
+<footer>
+  <p class="mark" aria-hidden="true">REBORN<b>-1</b></p>
+  <p>ReBorn-1 is free software under the <span>GPL-3.0</span>, with no warranty. It's built on Felucca by H&uuml;gelton Instruments and on other open-source projects. <a href="https://github.com/0xgreencross/reborn-1/blob/main/open/LICENSING.md">Credits and licences</a></p>
+  <p>ReBorn-1 is an independent project. It isn't made, sold or endorsed by M-VAVE. FM-1 is M-VAVE's name for its instrument.</p>
+</footer>
+<script type="module" src="versions.js"></script>
+</body>
+</html>

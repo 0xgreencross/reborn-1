@@ -80,6 +80,11 @@ const settled = (p) => p.waitForFunction(() => document.getElementById("fails").
   await p.waitForTimeout(1500);
   ok(!errors.length, "front page: no errors " + errors);
 }
+{ // the version history starts with the beta the install page gives out, and has no test builds
+  const { p, errors } = await page("/versions/"), all = await p.locator(".ver h2").allTextContents();
+  ok("BETA " + all[0].replace(/\D/g, "") === release().version && all.length === new Set(all).size, `version history: ${all.join(", ")}`);
+  ok(!/X0X|ReBirth|Roland/i.test(await p.innerText("main")) && !errors.length, "version history: no other names, no errors"); await shot(p, "versions", true); await p.close();
+}
 { // feedback, in the browser that opened an install link, and in another
   const mine = (await (await fetch(s.url + "/api/signup", { method: "POST", body: JSON.stringify({ email: "cat@example.com", os: "mac" }) })).json()).link;
   const { p, errors, text } = await page(mine);
