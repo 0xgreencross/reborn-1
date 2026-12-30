@@ -265,3 +265,10 @@ body[data-size=low] { grid-template: auto minmax(0, 1fr) / 64px minmax(0, 11fr) 
 [data-size=low] .fader.up { height: 130px; }
 [data-view] .part.fx { --f: #f0e8d2; }
 [data-size=low]:not([data-all="1"]) .row > .name { font-size: 14px !important; letter-spacing: -.01em; }
+
+/* the sound check, on every size */
+.hears p { margin: 0; max-width: 60ch; }
+.hears .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hears .key, .hears .go { min-height: 50px; justify-content: center; }
+.hears .key[aria-pressed=true] { outline: 3px solid currentColor; outline-offset: -5px; }
+.hears output { display: grid; gap: 6px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }

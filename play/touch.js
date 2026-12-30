@@ -382,14 +382,14 @@ export function studio(ed) {
     const knobs = el("div", "knobs"); knobs.append(rl, swing);
     const song = sheet("Tempo and length", field, knobs, wrap("bars"));
     const rest = el("div", "rest"), top0 = document.querySelector(".top");
-    rest.append($("pick"), $("reset"), ...foot.querySelectorAll("p"), ...top0.querySelectorAll("a:not(.mark)"), ...top0.querySelectorAll("a"));
+    rest.append($("pick"), $("reset"), $("hear"), ...foot.querySelectorAll("p"), ...top0.querySelectorAll("a:not(.mark)"), ...top0.querySelectorAll("a"));
     const home = rest.querySelector(".mark");
     home.replaceChildren("Back to the website");
     home.removeAttribute("aria-label");
     home.className = "";
     top0.remove();
     const more = sheet("Skin and pattern", rest);
-    $("reset").addEventListener("click", () => more.close());
+    for (const b of ["reset", "hear"]) $(b).addEventListener("click", () => more.close());
     const open1 = button("key", "", () => song.showModal()), open2 = button("key", "More", () => more.showModal());
     open1.id = "bpmnow"; open1.setAttribute("aria-haspopup", "dialog"); open2.setAttribute("aria-haspopup", "dialog"); open2.id = "more";
     bar.replaceChildren($("play"), open1, $("undo"), $("redo"), open2);

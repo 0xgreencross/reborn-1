@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Keeps a reserve of sound with pour.js. make(n) renders n frames and gives [left, right]. The reserve begins small, so that a key is heard soon,
 // and grows each time it ran dry: a phone that needs more has it after a moment.
-const PIECE = 512, MOST = 8192;
+const PIECE = 512, MOST = 16384;
 export async function reserve(ac, make, first) {
   await ac.audioWorklet.addModule(new URL("pour.js", import.meta.url));
   const node = new AudioWorkletNode(ac, "pour", { numberOfInputs: 0, outputChannelCount: [2] });
@@ -19,6 +19,7 @@ export async function reserve(ac, make, first) {
     fill();
   };
   node.holes = 0;
+  node.stop = () => { node.port.onmessage = null; node.disconnect(); };
   Object.defineProperty(node, "want", { get: () => want });
   node.port.postMessage({ want });
   fill();
