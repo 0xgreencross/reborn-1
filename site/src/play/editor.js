@@ -9,6 +9,7 @@ import { groove as built } from "../demo-data.js";
 import { KINDS, kindOf } from "./conditions.js";
 import { fader, studio } from "./touch.js";
 import { frames, ownLengths, pack, rack, save, unpack } from "./groove.js";
+import { reserve } from "./reserve.js";
 import { live, put, skinChooser, startSkins, worn } from "../skins/skins.js";
 
 const $ = (id) => document.getElementById(id);
@@ -662,17 +663,16 @@ function sounds() {                                      // from the first press
   gain = ac.createGain();
   gain.gain.value = volume * volume * 2;
   gain.connect(new DynamicsCompressorNode(ac, { threshold: -3, ratio: 20, attack: .002, release: .1, knee: 0 })).connect(ac.destination);
-  const n = sounds.node = ac.createScriptProcessor(1024, 0, 2);   // on the page's thread, where the grid can reach the firmware
-  n.onaudioprocess = ({ outputBuffer: o }) => {
-    fm.render(o.length);
-    const [l, r] = fm.sound(o.length);
-    o.getChannelData(0).set(l); o.getChannelData(1).set(r);
-  };
-  n.connect(gain);
+  const make = (n) => { fm.render(n); return fm.sound(n); };                            // on the page's thread, where the grid can reach the firmware
+  reserve(ac, make, view ? 3072 : 2048).catch(() => {                                    // no audio thread here: straight from the page, in large pieces
+    const n = ac.createScriptProcessor(4096, 0, 2);
+    n.onaudioprocess = ({ outputBuffer: o }) => { for (let at = 0; at < o.length; at += 1024) { const [l, r] = make(1024); o.getChannelData(0).set(l, at); o.getChannelData(1).set(r, at); } };
+    return n;
+  }).then((n) => { sounds.node = n; n.connect(gain); });
 }
 let last = performance.now(), watched = 0, drawn = 0;
 function tick(now) {
-  if (!ac || ac.state !== "running") fm.run(Math.min(60, now - last));
+  if (!sounds.node || ac.state !== "running") fm.run(Math.min(60, now - last));
   last = now;
   take(frames(fm));
   if (now - watched > 200) { watched = now; watch(); }

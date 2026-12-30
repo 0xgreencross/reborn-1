@@ -129,6 +129,8 @@ page = swap(page, '<link rel="stylesheet" href="dress.css">\n', "")
 for a, b in (("../#beta", "index.html#beta"), ("../manual/full.html", "manual-full.html"), ("../manual/", "manual.html"), ("../", "index.html")):
     page = page.replace(f'href="{a}"', f'href="{b}"')
 page = dressed(page, "editor.js", "play", wasm=True, worklet=False)
+page = swap(page, 'new URL("pour.js", import.meta.url)', 'URL.createObjectURL(new Blob([POUR], { type: "text/javascript" }))')
+page = swap(page, "const WASM = ", f"const POUR = {json.dumps((E / 'pour.js').read_text())};\nconst WASM = ")
 page = swap(page, "</head>", f"<style>\n{(E / 'dress.css').read_text()}</style>\n</head>")
 if len(sys.argv) > 3:                                # the firmware's commit, to compare with the owner's FM-1
     page = swap(page, "Start again from the site's groove</button>\n", f"Start again from the site's groove</button>\n  <p>Firmware build {sys.argv[3]}</p>\n")
