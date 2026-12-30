@@ -1,3 +1,13 @@
+# films for Instagram's servers, which must be let in: only the search engines stay out
+User-agent: Googlebot
+User-agent: Googlebot-Video
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: Applebot
+Disallow: /film/
+
 User-agent: *
 Allow: /
 

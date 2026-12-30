@@ -7,6 +7,18 @@ const choose = (w) => { try { localStorage.setItem("reborn-sound", w); } catch {
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const ms = (s) => `${Math.round(s * 1000)} ms`;
 
+// a dialog with a name and Done
+export function sheet(id, name) {
+  const d = el("dialog", "sheet hears"), head = el("div", "lead2"), done = el("button", "key", "Done");
+  d.id = id; d.setAttribute("aria-label", name);
+  head.append(el("h3", "", name), done);
+  done.addEventListener("click", () => d.close());
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  d.append(head);
+  document.body.append(d);
+  return d;
+}
+
 async function device() {
   const ua = navigator.userAgent, h = await navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion", "fullVersionList"]).catch(() => null);
   const b = h?.fullVersionList?.find((x) => !/Not|Chromium/.test(x.brand));
@@ -16,11 +28,8 @@ async function device() {
 
 // ed: play(on), playing(), restart() opens the sound again the chosen way, get sound() { ac, node, busy: ms spent on making sound }
 export function soundCheck(button, ed) {
-  const d = el("dialog", "sheet hears"), head = el("div", "lead2"), done = el("button", "key", "Done"), ways = el("div", "ways"), go = el("button", "go", "Test the sound for 10 seconds"), out = el("output"), rows = [];
-  d.id = "hears"; d.setAttribute("aria-label", "Sound check"); ways.setAttribute("role", "group"); ways.setAttribute("aria-label", "How the sound goes out");
-  head.append(el("h3", "", "Sound check"), done);
-  done.addEventListener("click", () => d.close());
-  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  const d = sheet("hears", "Sound check"), ways = el("div", "ways"), go = el("button", "go", "Test the sound for 10 seconds"), out = el("output"), rows = [];
+  ways.setAttribute("role", "group"); ways.setAttribute("aria-label", "How the sound goes out");
   const press = () => [...ways.children].forEach((b, i) => b.setAttribute("aria-pressed", WAYS[i][0] === way()));
   for (const [w, name] of WAYS) { const b = el("button", "key", name); b.addEventListener("click", () => { choose(w); press(); ed.restart(); }); ways.append(b); }
   const show = async (now) => {
@@ -48,8 +57,7 @@ export function soundCheck(button, ed) {
     go.disabled = false; [...ways.children].forEach((x) => { x.disabled = false; });
     await show();
   });
-  d.append(head, el("p", "", "Is the sound choppy? Test it both ways, then send us a picture of this page. Steady is the safer one. With Quick, a key is heard sooner."), ways, go, out);
-  document.body.append(d);
+  d.append(el("p", "", "Is the sound choppy? Test it both ways, then send us a picture of this page. Steady is the safer one. With Quick, a key is heard sooner."), ways, go, out);
   press();
   button.setAttribute("aria-haspopup", "dialog");
   button.addEventListener("click", () => { show(); d.showModal(); });
