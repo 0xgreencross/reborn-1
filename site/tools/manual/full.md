@@ -1162,6 +1162,8 @@ You get one screen at a time: Steps, Sound, Mix, Perform and FM-1. Tap the tempo
 
 Tap More to choose a skin or to go back to the website.
 
+Is the sound choppy? Tap More, then Sound check. Steady is the safer output, and Quick lets you hear a key sooner. Android starts with Steady. Tap Test the sound for 10 seconds with each one, and send us a picture of the result. On a computer, Sound check is at the bottom of the page.
+
 ## What it keeps {online-keeps}
 Your pattern stays in that browser, on that device, and it's there when you come back. Nothing you do changes the website or anybody else's pattern. Start again from the site's groove brings back the one it opens with. It can't send a pattern to an FM-1.
 

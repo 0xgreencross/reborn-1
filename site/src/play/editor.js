@@ -10,6 +10,7 @@ import { KINDS, kindOf } from "./conditions.js";
 import { fader, studio } from "./touch.js";
 import { frames, ownLengths, pack, rack, save, unpack } from "./groove.js";
 import { reserve } from "./reserve.js";
+import { soundCheck, way } from "./check.js";
 import { live, put, skinChooser, startSkins, worn } from "../skins/skins.js";
 
 const $ = (id) => document.getElementById(id);
@@ -657,19 +658,26 @@ function look() {
   small.getContext("2d").putImageData(pixels, 0, 0);
   device.show(small);
 }
+let busy = 0;                                            // ms spent on making sound
 function sounds() {                                      // from the first press on, the sound drives the firmware
   if (ac) { ac.resume(); return; }
-  ac = openAudio(() => true);
+  const steady = way() === "steady", mine = ac = openAudio(() => ac === mine, steady ? "playback" : "interactive");      // Android's quick output crackles on some phones
   gain = ac.createGain();
   gain.gain.value = volume * volume * 2;
   gain.connect(new DynamicsCompressorNode(ac, { threshold: -3, ratio: 20, attack: .002, release: .1, knee: 0 })).connect(ac.destination);
-  const make = (n) => { fm.render(n); return fm.sound(n); };                            // on the page's thread, where the grid can reach the firmware
-  reserve(ac, make, view ? 3072 : 2048).catch(() => {                                    // no audio thread here: straight from the page, in large pieces
-    const n = ac.createScriptProcessor(4096, 0, 2);
+  const make = (n) => { const t = performance.now(); fm.render(n); busy += performance.now() - t; return fm.sound(n); };                            // on the page's thread, where the grid can reach the firmware
+  // the steady output takes the sound in larger pieces: the reserve holds two of them
+  reserve(ac, make, Math.max(view ? 3072 : 2048, steady ? 4096 : 0, Math.ceil(ac.baseLatency * 44100) * 2 || 0)).catch(() => {                                    // no audio thread here: straight from the page, in large pieces
+    const n = mine.createScriptProcessor(4096, 0, 2);
     n.onaudioprocess = ({ outputBuffer: o }) => { for (let at = 0; at < o.length; at += 1024) { const [l, r] = make(1024); o.getChannelData(0).set(l, at); o.getChannelData(1).set(r, at); } };
     return n;
-  }).then((n) => { sounds.node = n; n.connect(gain); });
+  }).then((n) => { if (ac !== mine) return; sounds.node = n; n.connect(gain); });
 }
+soundCheck($("hear"), {
+  playing: () => state.playing, play: (on) => { sounds(); rack(fm, 49, on ? 1 : 0); },
+  restart() { if (!ac) return; const old = ac; sounds.node?.stop?.(); sounds.node = ac = null; old.close(); sounds(); },
+  get sound() { return { ac, node: sounds.node, busy }; },
+});
 let last = performance.now(), watched = 0, drawn = 0;
 function tick(now) {
   if (!sounds.node || ac.state !== "running") fm.run(Math.min(60, now - last));
