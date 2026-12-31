@@ -20,7 +20,7 @@ canvas { display: block; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px 14px; z-index: 9; }
 .small { font-size: 17px; }
-/* the newer FM-1, not tested yet: the same box in every skin */
+/* the newer FM-1, not fully tested yet: the same box in every skin */
 body p.which { background: #0c0d0f !important; box-shadow: none !important; color: #fff; border: 2px solid #ffb400; padding: 14px 18px; border-radius: 4px; font: 500 18px/1.4 Barlow, sans-serif; max-width: 34em; }
 .which b { font-weight: 700; color: #ffc53a; } @media (max-width: 500px) { body p.which { font-size: 16px; padding: 12px 14px; } } .which span { white-space: nowrap; }
 h1.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-size: 20px; margin: 0; }

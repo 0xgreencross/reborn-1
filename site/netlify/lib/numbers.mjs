@@ -8,7 +8,11 @@ import { FROM } from "./mail.mjs";
 // one small entry for each link and release, however often its page is opened. Nobody can tell from it whose link it was.
 // Giving out the key never waits for this, and never fails with it
 export async function given(st, context, key, release) {
-  const done = st.setJSON(`got/${release}/${sha(`got/${sha(key)}`)}`, { at: new Date().toISOString() }, { onlyIfNew: true }).catch((e) => console.error("dash: not counted:", e.message));
+  const count = async () => {
+    if ((await st.get(`invites/${sha(key)}`, { type: "json" }))?.person === `people/${sha(FROM)}`) return;      // our own live tests
+    await st.setJSON(`got/${release}/${sha(`got/${sha(key)}`)}`, { at: new Date().toISOString() }, { onlyIfNew: true });
+  };
+  const done = count().catch((e) => console.error("dash: not counted:", e.message));
   if (context?.waitUntil) context.waitUntil(done); else await done;
 }
 

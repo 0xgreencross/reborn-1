@@ -35,6 +35,8 @@ await st.setJSON(`feedback/nobody/b`, { about: "idea", text: "A swing knob per d
 
 const R = "d".repeat(64), sign = await call("signup", { email: "zoe@example.com", os: "mac" }), key = /#([\w-]{32})/.exec(JSON.stringify(sign))?.[1];
 for (const file of ["firmware", "firmware", "manual"]) ok((await call("key", { key, file, release: R })).open, `the key of the ${file} still comes`);
+const ours = /#([\w-]{32})/.exec(JSON.stringify(await call("signup", { email: "reborn@greencross.art", os: "mac" })))?.[1];
+ok((await call("key", { key: ours, file: "firmware", release: R })).open, "our own test link gets its key, and isn't counted (next line)");
 let n = await call("dash", { do: "read" }, me);
 ok(n.links[R] === 1, "one link counts once, however often it's opened, and only for the firmware");
 const set = st.constructor.prototype.setJSON; st.constructor.prototype.setJSON = async () => { throw new Error("full"); };

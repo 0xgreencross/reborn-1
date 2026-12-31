@@ -1177,9 +1177,9 @@ You install ReBorn-1 from your web browser, with the personal link you get when 
 We also email you about new betas, important notices, the final version and printed skins for the FM-1. Every email from us has a link to unsubscribe from those. You keep your install link.
 
 ## Which FM-1 do you have? {which}
-There are two versions of the FM-1. The first has no logo under the screen, and ReBorn-1 is tested on that one. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
+There are two versions of the FM-1. The first has no logo under the screen, and that's the one we test ReBorn-1 on. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
 
-> ReBorn-1 includes support for both, but it may not work on a newer FM-1 yet. One person with a newer FM-1 told us there was no sound after installing, and we don't know yet if the hardware is the cause. The colours could also look wrong, or the screen could stay blank. If you can't risk that, wait until we've confirmed it.
+> One tester has BETA 16 running on a newer FM-1. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. If you install it on a newer one, please tell us how it goes.
 
 If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock) from the install page. If the FM-1 won't start, see [Recovering an FM-1 that won't start](#recover). Either way, please tell us through [the feedback page](../feedback/).
 

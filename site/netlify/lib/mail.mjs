@@ -21,7 +21,7 @@ Open it in Chrome or Edge, on a computer. Connect the FM-1 with a USB cable that
 
 It replaces the FM-1's own firmware and erases the patterns saved in it. You can put M-VAVE's firmware back from the same page.
 
-Is there an M-VAVE logo under your FM-1's screen? Then you have the newer version, and ReBorn-1 may not work on it yet. If you can't risk that, wait until we've confirmed it.
+Is there an M-VAVE logo under your FM-1's screen? Then you have the newer version. One tester has ReBorn-1 running on it, but we haven't confirmed the sound, saving or updating there yet.
 
 ReBorn-1 starts empty, so PLAY is silent until you add a beat. Press SEQ, black key 1, then white keys 1, 5, 9 and 13. Now press PLAY.
 
