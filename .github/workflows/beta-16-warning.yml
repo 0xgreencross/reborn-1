@@ -1,4 +1,4 @@
-# One time only: puts the newer FM-1's current warning (.github/release-notes.md) on BETA 16's release page. The files stay as they are.
+# Puts the newer FM-1's current warning (.github/release-notes.md) on BETA 16's release page, each time this file changes. The files stay as they are. Last: 2026-12-31.
 name: beta-16-warning
 
 on:
