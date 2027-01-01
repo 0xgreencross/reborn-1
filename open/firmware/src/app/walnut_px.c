@@ -18,22 +18,37 @@
 #define WT_Y 12
 #define WT_W 40
 #define WT_H 20
-#define WT_ROWS 5                        /* rows of tiles in one rectangle at the most: 240 x 100, clear of CV_LENT */
-_Static_assert(240 * WT_ROWS * WT_H <= CV_MAX - CV_LENT, "walnut: a rectangle fits beside the spectrum's history");
+#define WT_ROWS 3                        /* rows of tiles in one rectangle at the most: 240 x 60 */
+_Static_assert(240 * WT_ROWS * WT_H <= CV_DRAW, "walnut: a rectangle fits beside the drums' first moments");
 
 static uint32_t w_new[WT_X * WT_Y] X0X_POOL, w_old[WT_X * WT_Y] X0X_POOL;   /* the tiles: this run's, and as sent */
 static uint16_t w_cov[241] X0X_POOL;                                        /* r_poly: a row's coverage */
 static int32_t wx0, wy0, wx1, wy1;                                          /* the rectangle */
 static uint8_t w_paint, w_quiet;
+/* A second layer: what moves all the time and lies alone in a box of its own (the spectrum's curve). A tile where only that
+ * changed is painted by w_inner() instead of the whole page, and only the box's share of it is sent */
+static uint32_t w_new2[WT_X * WT_Y] X0X_POOL, w_old2[WT_X * WT_Y] X0X_POOL;
+static uint8_t w_layer;                                                     /* noting in it now */
+static int32_t wb[4];                                                       /* the box */
 
+/* a key and one value more. h is spread before v joins it: h ^ v alone took (1, 0) and (0, 1) for the same, so another
+ * part's figure with its other leg in front was not drawn */
 static inline uint32_t wh(uint32_t h, uint32_t v)
 {
-    h = (h ^ v) * 0x9E3779B1u;
+    h = (h * 0x85EBCA6Bu ^ v) * 0x9E3779B1u;
     return h ^ h >> 15;
 }
 #define WH2(a, b) wh((uint32_t)(a), (uint32_t)(b))
 #define WH3(a, b, c) wh(WH2(a, b), (uint32_t)(c))
 #define WH4(a, b, c, d) wh(WH3(a, b, c), (uint32_t)(d))
+
+/* a key from a value as it is drawn: every step of it counts, however fine */
+static inline uint32_t w_flt(float f)
+{
+    union { float f; uint32_t u; } v;
+    v.f = f;
+    return v.u;
+}
 
 /* something that depends on `key` lies in this box: 1 = paint it now */
 static int w_see(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t key)
@@ -42,10 +57,11 @@ static int w_see(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t key)
     if (x0 >= x1 || y0 >= y1)
         return 0;
     if (!w_quiet) {
+        uint32_t *const n = w_layer ? w_new2 : w_new;
         key = wh(key, (uint32_t)(x + 512) << 20 ^ (uint32_t)(y + 512) << 10 ^ (uint32_t)w << 5 ^ (uint32_t)h);
         for (j = y0 / WT_H; j <= (y1 - 1) / WT_H; j++)
             for (i = x0 / WT_W; i <= (x1 - 1) / WT_W; i++)
-                w_new[j * WT_X + i] = wh(w_new[j * WT_X + i], key);
+                n[j * WT_X + i] = wh(n[j * WT_X + i], key);
     }
     return w_paint;
 }
@@ -97,10 +113,25 @@ static void g_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
 }
 static void r_vgrad(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t a, uint16_t b)
 {
-    int32_t j;
-    for (j = 0; j < h; j++)
-        if (y + j >= wy0 && y + j < wy1)
-            r_rect(x, y + j, w, 1, wmix(a, b, h > 1 ? j * 32 / (h - 1) : 0));
+    static uint16_t t[33], ta, tb = 1;           /* (a curve asks for the same one, a column after the other) */
+    uint16_t *p;
+    int32_t j, x1 = x + w, y0 = y, y1 = y + h, i, q, r;
+    if (!w_clip(&x, &y0, &x1, &y1))
+        return;
+    for (i = 0; i < 33 && (a != ta || b != tb); i++)
+        t[i] = swap16(wmix(a, b, i));
+    ta = a;
+    tb = b;
+    j = h > 1 ? h - 1 : 1;                        /* shade q in row k: k * 32 / (h - 1), counted along */
+    q = h > 1 ? (y0 - y) * 32 / j : 0;
+    r = h > 1 ? (y0 - y) * 32 - q * j : 0;
+    for (; y0 < y1; y0++) {
+        const uint16_t c = t[q];
+        for (p = w_at(x, y0), i = x1 - x; i > 0; i--)
+            *p++ = c;
+        for (r += h > 1 ? 32 : 0; r >= j; q++)
+            r -= j;
+    }
 }
 static void g_vgrad(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t a, uint16_t b)
 {
@@ -339,6 +370,8 @@ static void r_ring(float cx, float cy, float r, float ri, uint16_t c, const uint
 }
 static void r_disc(float x, float y, float r, uint16_t c) { r_ring(x, y, r, 0.0f, c, 0, 0.0f, 0.0f); }
 static uint32_t w_f(float v) { return (uint32_t)(int32_t)(v * 16.0f); }
+/* a value in the steps a key tells apart: a picture is drawn from this, or two values with one key differ by a dot and the old one stays */
+static float w_step(float v, float n) { return (float)(int32_t)(v * n) / n; }
 static void g_disc(float x, float y, float r, uint16_t c)
 {
     if (w_see((int32_t)(x - r) - 1, (int32_t)(y - r) - 1, (int32_t)(2.0f * r) + 4, (int32_t)(2.0f * r) + 4, WH4(w_f(x), w_f(y), w_f(r), c)))
@@ -575,44 +608,54 @@ static int w_isnum(const char *t)
 
 /* ------------------------------------------------------------------ frames */
 static void w_page(void);                                             /* walnut.c: draws the whole screen */
-static uint16_t w_dirty[WT_Y];                                        /* the tiles still to send, a bit each */
+static int w_inner(int paint);                                        /* pixel.c: 1 = the page on now has a second layer, and nothing lies over it */
+static uint16_t w_dirty[WT_Y], w_dirty2[WT_Y];                        /* the tiles still to send, a bit each; those for their second layer alone */
 static void w_reset(void)                                             /* the screen holds nothing of ours */
 {
     int i;
     for (i = 0; i < WT_X * WT_Y; i++)
-        w_old[i] = 0;
+        w_old[i] = w_old2[i] = 0;
 }
 static void w_look(void)                                              /* the first run: what has changed */
 {
     int i;
     for (i = 0; i < WT_X * WT_Y; i++)
-        w_new[i] = 1;
+        w_new[i] = w_new2[i] = 1;
     wx0 = wy0 = 0;
     wx1 = wy1 = 240;
     w_paint = w_quiet = 0;
     w_page();
     for (i = 0; i < WT_Y; i++)
-        w_dirty[i] = 0;
+        w_dirty[i] = w_dirty2[i] = 0;
     for (i = 0; i < WT_X * WT_Y; i++)
         if (w_new[i] != w_old[i])
             w_dirty[i / WT_X] |= (uint16_t)(1u << i % WT_X);
+        else if (w_new2[i] != w_old2[i])
+            w_dirty2[i / WT_X] |= (uint16_t)(1u << i % WT_X);
 }
 /* the next rectangle painted and sent; 0 = none is left. Boxes of tiles: right as far as they changed, down as long
  * as the row below changed over at least that width */
 static int w_send(void)
 {
-    int j, a, b, r, i;
+    int j, a, b, r, i, soft = 0;
+    uint16_t *dy = w_dirty;
     uint32_t m;
-    for (j = 0; j < WT_Y && !w_dirty[j]; j++)
+    for (j = 0; j < WT_Y && !dy[j]; j++)
         ;
-    if (j == WT_Y)
-        return 0;
-    for (a = 0; !(w_dirty[j] >> a & 1u); a++)
+    if (j == WT_Y) {
+        dy = w_dirty2;
+        for (j = 0; j < WT_Y && !dy[j]; j++)
+            ;
+        if (j == WT_Y)
+            return 0;
+        soft = w_inner(0);                        /* (a key pressed since may have put something else there) */
+    }
+    for (a = 0; !(dy[j] >> a & 1u); a++)
         ;
-    for (b = a; w_dirty[j] >> b & 1u; b++)
+    for (b = a; dy[j] >> b & 1u; b++)
         ;
     m = (1u << b) - (1u << a);
-    for (r = 1; r < WT_ROWS && j + r < WT_Y && (w_dirty[j + r] & m) == m; r++)
+    for (r = 1; r < WT_ROWS && j + r < WT_Y && (dy[j + r] & m) == m; r++)
         ;
     wx0 = a * WT_W;
     wx1 = b * WT_W;
@@ -620,19 +663,34 @@ static int w_send(void)
     wy1 = (j + r) * WT_H;
     for (i = j; i < j + r; i++) {
         int k;
-        w_dirty[i] &= (uint16_t)~m;
-        for (k = a; k < b; k++)
-            w_new[i * WT_X + k] = 1;
+        dy[i] &= (uint16_t)~m;
+        for (k = a; k < b; k++) {
+            w_new2[i * WT_X + k] = 1;
+            if (!soft)
+                w_new[i * WT_X + k] = 1;
+        }
+    }
+    if (soft) {
+        wx0 = wx0 > wb[0] ? wx0 : wb[0];
+        wy0 = wy0 > wb[1] ? wy0 : wb[1];
+        wx1 = wx1 < wb[2] ? wx1 : wb[2];
+        wy1 = wy1 < wb[3] ? wy1 : wb[3];
     }
     cv_begin_raw((uint32_t)(wx1 - wx0), (uint32_t)(wy1 - wy0));
     w_paint = 1;
     w_quiet = 0;
-    w_page();
+    if (soft)
+        w_inner(1);
+    else
+        w_page();
     w_paint = 0;
     for (i = j; i < j + r; i++) {
         int k;
-        for (k = a; k < b; k++)
-            w_old[i * WT_X + k] = w_new[i * WT_X + k];
+        for (k = a; k < b; k++) {
+            w_old2[i * WT_X + k] = w_new2[i * WT_X + k];
+            if (!soft)
+                w_old[i * WT_X + k] = w_new[i * WT_X + k];
+        }
     }
     cv_blit((uint32_t)wx0, (uint32_t)wy0);
     return 1;

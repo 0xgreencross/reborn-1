@@ -2,6 +2,10 @@
 /* Send reverb (ROOM, X0X's own), synced delay and master stage. The delay and the master are a port
  * of 9W9's er99_dly_tick, master distortion and master_glue (GPL-3.0). See fxbus.h. */
 #include "fxbus.h"
+#include "../../hal/pi32_clear.h"
+#include "../../hal/pi32_mix.h"
+#include "../../hal/pi32_room.h"
+#include "../../hal/pi32_fxcomp.h"
 
 static void fx_room_coeffs(fxbus_t *f);
 static void fx_room_set(fxbus_t *f, int decay, int tone);
@@ -162,6 +166,14 @@ static void fx_sync(fxbus_t *f, uint32_t knobs)
             fx_take_over(f, i);
 }
 
+/* the reverb and the delay are about to run on two cores: neither writes what the other reads */
+void fxbus_part(fxbus_t *f)
+{
+    fx_sync(f, FX_RV_KNOBS);                      /* (all that fxbus_ret_room does with them) */
+    f->dl_dirty |= f->dirty & FX_DL_KNOBS;
+    f->dirty &= ~FX_DL_KNOBS;
+}
+
 void fxbus_set(fxbus_t *f, int i, int value)
 {
     if (i < 0 || i >= FX_NPARAMS)
@@ -202,8 +214,7 @@ void fxbus_init(fxbus_t *f, int16_t *dly_buf, int dly_len)
     uint8_t *p = (uint8_t *)f;
     for (unsigned i = 0; i < sizeof(*f); ++i)
         p[i] = 0;
-    for (int i = 0; i < dly_len; ++i)
-        dly_buf[i] = 0;
+    pi32_clear(dly_buf, (uint32_t)dly_len * 2u);
     f->dbuf = dly_buf;
     f->dlen = dly_len;
 
@@ -242,8 +253,7 @@ void fxbus_init(fxbus_t *f, int16_t *dly_buf, int dly_len)
  * and refit the time to the new length. Cuts the tail, as changing a slot's effect does. */
 void fxbus_set_delay_mem(fxbus_t *f, int16_t *dly_buf, int dly_len)
 {
-    for (int i = 0; i < dly_len; ++i)
-        dly_buf[i] = 0;
+    pi32_clear(dly_buf, (uint32_t)dly_len * 2u);
     f->dbuf = dly_buf;
     f->dlen = dly_len;
     f->w = 0;
@@ -406,21 +416,79 @@ _Static_assert(FX_RM_OFF(FX_RM_L0) != 0,
                "ROOM's lengths: not a multiple of 16 (fx_rm_unpack needs from < to)");
 D9_NOINLINE void fx_rm_fetch_all(fx_room_t *rm)
 {
+#ifdef __PI32V2__
+    /* The same in one go: read[] is one row after the other, and each sample is stored a turn late (the first store is the
+     * last of stage[], stored as it is) */
+    const int off = FX_RM_OFF(FX_RM_L0);
+    float *d = &rm->read[0][0] - 1, o = *d, t;
+    const uint16_t *at = rm->base;
+    const float *c = rm->c;
+    D9_NO_UNROLL
+    for (int j = 0; j < FX_RM_N; ++j, ++at) {
+        const int32_t base = at[0], w = at[2 * FX_RM_N];        /* (base[j], wblk[j]) */
+        int32_t blk = base + w, n = FX_RM_BLK - off;
+        const float g = *c++;
+        const int8_t *m = rm->man + blk * FX_RM_BLK + off;
+        float k = fx_pow2i(rm->exp[blk] - 7) * g;
+        int32_t v = *m++;
+        PI32_BYTES(n, m, v, t, o, d, k);
+        blk = w + 1 == at[FX_RM_N] ? base : blk + 1;            /* (nblk[j]) */
+        m = rm->man + blk * FX_RM_BLK;
+        k = fx_pow2i(rm->exp[blk] - 7) * g;
+        n = off;
+        v = *m++;
+        PI32_BYTES(n, m, v, t, o, d, k);
+    }
+    *d = o;
+#else
     D9_NO_UNROLL
     for (int j = 0; j < FX_RM_N; ++j)
         fx_rm_fetch(rm, j, FX_RM_OFF(FX_RM_L0));
+#endif
 }
 
 /* Commit all eight lines' finished blocks, and move each line's write on a block. Return whether any
  * block was nonzero. */
-D9_NOINLINE int fx_rm_commit_all(fx_room_t *rm)
+D9_NOINLINE int fx_rm_commit_all(fx_room_t *rm, const float (*v)[FX_RM_BLK])
 {
     int heard = 0;
+#ifdef __PI32V2__
+    /* fx_rm_commit for each line, one after the other in memory: x is always the next sample */
+    const uint32_t *pv = (const uint32_t *)v[0];
+    uint16_t *at = rm->base;
+    const uint32_t sign = 0x7FFFFFFFu;
+    D9_NO_UNROLL
+    for (int j = 0; j < FX_RM_N; ++j, ++at) {
+        const int32_t w = at[2 * FX_RM_N], blk = at[0] + w;     /* (wblk[j], base[j]) */
+        int8_t *m = rm->man + blk * FX_RM_BLK;
+        int32_t e = 0;
+        uint32_t peak = 0, x, t;
+        int n = FX_RM_BLK;
+        const uint32_t *p = pv;
+        x = *p++;
+        PI32_PEAK(n, p, x, t, peak, sign);
+        const fm_bits_t tiny = { .f = FX_RM_TINY };
+        fm_bits_t magic = { .u = 0x7F000000u };                 /* (its low byte, and that of any sample this small plus it: 0) */
+        if (peak >= tiny.u) {
+            e = (int32_t)((peak + (1u << 16)) >> 23) - 126;
+            magic.u = FX_MAGIC_BITS(e + 16);
+            heard = 1;
+        }
+        n = FX_RM_BLK;
+        x = *pv++;
+        PI32_LOW8(n, pv, x, t, m, magic.f);
+        --pv;
+        rm->exp[blk] = (int8_t)e;
+        at[2 * FX_RM_N] = (uint16_t)(w + 1 == at[FX_RM_N] ? 0 : w + 1);
+    }
+#else
+    (void)v;                                                    /* (stage) */
     for (int j = 0; j < FX_RM_N; ++j) {
         heard |= fx_rm_commit(rm, j);
         if (++rm->wblk[j] == rm->nblk[j])
             rm->wblk[j] = 0;
     }
+#endif
     return heard;
 }
 
@@ -552,7 +620,7 @@ D9_INLINE void fx_rm_damp4(fx_room_t *rm, int j, int32_t pos, int m)
 }
 
 /* Run the network over samples [pos, pos + m) of the block: the dampers and the mix, with the input
- * xin added to each line at its sign, into stage; and add the outputs, times lvl, into out and out_r.
+ * xin (scaled already) added to each line at its sign, into stage; and add the outputs, times lvl, into out and out_r.
  * Nothing here reads what it writes: a line's reads were written at least 16 samples before. */
 D9_INLINE void fx_rm_net(fx_room_t *rm, const float *xin, int32_t pos, int m, float *out, float *out_r,
                          float lvl)
@@ -569,7 +637,7 @@ D9_INLINE void fx_rm_net(fx_room_t *rm, const float *xin, int32_t pos, int m, fl
         const float b6 = col[6 * FX_RM_BLK], b7 = col[7 * FX_RM_BLK];
 
         /* Do the mix's last stage, and add the input at each line's sign (+ + - + + - - +). */
-        const float x = xin[t] * (0.35355339f / FX_RM_DSCALE);
+        const float x = xin[t];
         col[0] = (b0 + b4) + x;
         col[FX_RM_BLK] = (b1 + b5) + x;
         col[2 * FX_RM_BLK] = (b2 + b6) - x;
@@ -600,7 +668,57 @@ D9_INLINE void fx_rm_net(fx_room_t *rm, const float *xin, int32_t pos, int m, fl
  * keeps more of it in registers; the whole-block one has its counts as constants. */
 D9_NOINLINE void fx_rm_net_blk(fx_room_t *rm, const float *xin, float *out, float *out_r, float lvl)
 {
+#ifdef __PI32V2__
+    /* fx_rm_net's sums in passes that fit the registers, in place in read[] (which is over after the dampers), so that is where
+     * fx_rm_commit_all finds the block. A store that comes a sample late begins one place before its line: it stores what was
+     * there, or that is put back. */
+    float tap[2][FX_RM_BLK];
+    float (*const l)[FX_RM_BLK] = rm->read;
+    D9_NO_UNROLL
+    for (int j = 0; j < FX_RM_N; j += 2) {
+        float *A = l[j], *B = l[j + 1] - 1, a = A[0], b = B[1], d = B[0], s, z0 = rm->lp[j], z1 = rm->lp[j + 1];
+        const float c0 = rm->a[j], c1 = rm->a[j + 1];
+        D9_NO_UNROLL
+        for (int i = 0; i < FX_RM_BLK / 4; ++i)
+            PI32_DAMP2X4(A, B, a, b, s, d, z0, z1, c0, c1);
+        *B = d;
+        rm->lp[j] = z0; rm->lp[j + 1] = z1;
+    }
+    {                                                           /* the lines 0, 2, 4, 6 */
+        float *S = l[0], *D = l[4] - 1, *Q = l[2] - 1, *T = l[6], *R = tap[1], u = l[0][0], v = l[2][0], y = *D, x = 0.0f,
+              b0, b2 = 0.0f, b4, b6 = 0.0f;
+        const float *X = xin;
+        const float q = *Q;
+        PI32_MIX4X16(PI32_MIX4_EVEN, S, D, Q, T, R, X, u, v, y, x, b0, b2, b4, b6);
+        *D = y;
+        *Q = (b2 + b6) - x;
+        l[1][FX_RM_BLK - 1] = q;
+    }
+    {                                                           /* 1, 3, 5, 7 */
+        float *S = l[3], *D = l[7] - 1, *Q = l[5] - 1, *T = l[1], *R = tap[0], u = l[1][0], v = l[3][0], y = *D, x = 0.0f,
+              b0, b2 = 0.0f, b4, b6 = 0.0f;
+        const float *X = xin;
+        const float q = *Q;
+        PI32_MIX4X16(PI32_MIX4_ODD, S, D, Q, T, R, X, u, v, y, x, b0, b2, b4, b6);
+        *D = y;
+        *Q = (b2 - b6) - x;
+        l[4][FX_RM_BLK - 1] = q;
+    }
+    const float ta = rm->tap_a, em = FX_RM_EMPH;
+    D9_NO_UNROLL
+    for (int j = 0; j < 2; ++j) {                               /* the outputs */
+        const float *R = tap[j];
+        float *O = j ? out_r : out, *z = &rm->tap_zl + j, *ez = &rm->emph_l + j;
+        float s = *R++, u = *O, t, e = (s - ta * *z) + em * *ez;
+        D9_NO_UNROLL
+        for (int i = 0; i < FX_RM_BLK / 3; ++i)
+            PI32_OUT3(R, O, s, u, e, t, ta, em, lvl);
+        *O = u + e * lvl;
+        *z = s; *ez = e;
+    }
+#else
     fx_rm_net(rm, xin, 0, FX_RM_BLK, out, out_r, lvl);
+#endif
 }
 D9_NOINLINE void fx_rm_net_part(fx_room_t *rm, const float *xin, int32_t pos, int m, float *out, float *out_r,
                                 float lvl)
@@ -634,6 +752,43 @@ D9_INLINE float fx_rm_ap(int16_t **pp, int16_t *buf, int32_t len, float g, float
  *   - when the block is full, commit it to the rings.
  * The high-pass and the diffusers are written out here rather than as inline helpers: as helpers, the
  * same code compiled (device clang) to 5 to 17 more instructions here, with more spills. */
+#ifdef __PI32V2__
+/* The four diffusers over x[0 .. n), two at a time (fx_rm_ap). x[-1] is stored as it is, x[n] read. */
+D9_NOINLINE void fx_rm_dif4(fx_room_t *rm, float *x, int n)
+{
+    const int32_t lo = -32767, hi = 32767;
+    int16_t *buf = rm->dif;
+    D9_NO_UNROLL
+    for (int j = 0; j < 4; j += 2) {
+        const float g = fx_rm_dif_gain[j];                      /* (two in a row share it) */
+        const int32_t l0 = fx_rm_dif_len[j], l1 = fx_rm_dif_len[j + 1];
+        float *X = x - 1;
+        float o = X[0], in = x[0], c, d, t, v;
+        int i0 = rm->dif_pos[j], i1 = rm->dif_pos[j + 1];
+        for (int k = n; k > 0;) {
+            int m = l0 - i0;                                    /* up to where a line begins again */
+            m = l1 - i1 < m ? l1 - i1 : m;
+            m = k < m ? k : m;
+            k -= m;
+            int16_t *p0 = buf + i0, *p1 = buf + l0 + i1 - 1;
+            i0 += m; i1 += m;
+            int32_t h = *p0, q = *p1;
+            if (m & 1)
+                PI32_AP2(X, in, o, p0, p1, h, q, c, d, t, v, g, lo, hi);
+            for (m >>= 1; m > 0; --m) {
+                PI32_AP2(X, in, o, p0, p1, h, q, c, d, t, v, g, lo, hi);
+                PI32_AP2(X, in, o, p0, p1, h, q, c, d, t, v, g, lo, hi);
+            }
+            *p1 = (int16_t)q;
+            i0 = i0 == l0 ? 0 : i0;
+            i1 = i1 == l1 ? 0 : i1;
+        }
+        *X = o;
+        rm->dif_pos[j] = (int16_t)i0; rm->dif_pos[j + 1] = (int16_t)i1;
+        buf += l0 + l1;
+    }
+}
+#endif
 static float fx_room_gain(const fxbus_t *f)
 {
     return f->rv_level * f->room.out_gain * 0.35355339f * f->room.tap_k;   /* 1/sqrt(8): the taps' sum */
@@ -641,18 +796,35 @@ static float fx_room_gain(const fxbus_t *f)
 static void fx_room(fxbus_t *f, const float *in, float *out, float *out_r, int n, const float lvl)
 {
     fx_room_t *const rm = fx_rm(f);
-    if (rm->quiet >= FX_RM_QUIET) {
+    int late = 0;
+    if (!f->rvp.on)
+        f->rvp.idle = rm->quiet >= FX_RM_QUIET;
+    f->rvp.on = f->rvp.more;
+    if (f->rvp.idle) {
         int any = 0;
         for (int i = 0; i < n; ++i)
             any |= in[i] != 0.0f;
-        if (!any)
-            return;                         /* silent in, silent lines: 0 out */
+        if (!any) {                         /* silent in, silent lines: 0 out */
+            f->rvp.skip = f->rvp.more ? f->rvp.skip + n : 0;
+            return;
+        }
+        f->rvp.idle = 0;                    /* what was silent so far in this stretch, now. It gives zeros: they go where this */
+        late = f->rvp.skip;                 /* piece begins, as whoever mixes has the pieces before it already */
+        in -= late;
+        n += late;
+        f->rvp.skip = 0;
     }
     int32_t pos = rm->pos, quiet = rm->quiet;
 
     for (int i0 = 0; i0 < n;) {
-        const int m = n - i0 < FX_RM_BLK - pos ? n - i0 : FX_RM_BLK - pos;
+        DSP_POLL();
+        const int to = i0 < late ? late - i0 < n - late ? late : i0 + n - late : n;
+        const int m = to - i0 < FX_RM_BLK - pos ? to - i0 : FX_RM_BLK - pos, o0 = i0 < late ? 0 : i0 - late;
+#ifdef __PI32V2__
+        float xb[2 * FX_RM_BLK + 1], *const xin = (float *)(((uintptr_t)xb + 67) & ~(uintptr_t)63);    /* (PI32_MIX4X16; one place before and after: fx_rm_dif4) */
+#else
         float xin[FX_RM_BLK];
+#endif
 
         if (pos == 0)
             fx_rm_fetch_all(rm);
@@ -689,6 +861,19 @@ static void fx_room(fxbus_t *f, const float *in, float *out, float *out_r, int n
 
         /* Run the four input diffusers in series, in place, then pre-emphasize (FX_RM_EMPH). All four
          * run on a sample before the next sample, so that it stays in a register between them. */
+#ifdef __PI32V2__
+        {
+            xin[-1] = 0.0f;
+            fx_rm_dif4(rm, xin, m);
+            const float *X = xin;
+            float *S = xin - 1, x = *X++, t = FX_RM_EMPH * rm->emph_x, d, y = 0.0f;
+            const float e = FX_RM_EMPH, k = 0.35355339f / FX_RM_DSCALE;
+            int n1 = m;
+            rm->emph_x = xin[m - 1];
+            PI32_EMPH(n1, X, S, x, t, d, y, e, k);
+            *S = y;
+        }
+#else
         {
             int16_t *const d0 = rm->dif, *const d1 = d0 + fx_rm_dif_len[0], *const d2 = d1 + fx_rm_dif_len[1],
                     *const d3 = d2 + fx_rm_dif_len[2];
@@ -701,24 +886,29 @@ static void fx_room(fxbus_t *f, const float *in, float *out, float *out_r, int n
                 x = fx_rm_ap(&p1, d1, fx_rm_dif_len[1], fx_rm_dif_gain[1], x);
                 x = fx_rm_ap(&p2, d2, fx_rm_dif_len[2], fx_rm_dif_gain[2], x);
                 x = fx_rm_ap(&p3, d3, fx_rm_dif_len[3], fx_rm_dif_gain[3], x);
-                xin[t] = x - FX_RM_EMPH * xp;
+                xin[t] = (x - FX_RM_EMPH * xp) * (0.35355339f / FX_RM_DSCALE);
                 xp = x;
             }
             rm->emph_x = xp;
             rm->dif_pos[0] = (int16_t)(p0 - d0); rm->dif_pos[1] = (int16_t)(p1 - d1);
             rm->dif_pos[2] = (int16_t)(p2 - d2); rm->dif_pos[3] = (int16_t)(p3 - d3);
         }
+#endif
 
-        if (pos == 0 && m == FX_RM_BLK)
-            fx_rm_net_blk(rm, xin, out + i0, out_r + i0, lvl);
-        else
-            fx_rm_net_part(rm, xin, pos, m, out + i0, out_r + i0, lvl);
+        const float (*blk)[FX_RM_BLK] = rm->stage;
+        if (pos == 0 && m == FX_RM_BLK) {
+            fx_rm_net_blk(rm, xin, out + o0, out_r + o0, lvl);
+#ifdef __PI32V2__
+            blk = rm->read;
+#endif
+        } else
+            fx_rm_net_part(rm, xin, pos, m, out + o0, out_r + o0, lvl);
         pos += m;
         i0 += m;
 
         if (pos == FX_RM_BLK) {
             pos = 0;
-            quiet = fx_rm_commit_all(rm) ? 0 : quiet + 1;   /* (the input is in the blocks: fx_rm_net) */
+            quiet = fx_rm_commit_all(rm, blk) ? 0 : quiet + 1;   /* (the input is in the blocks: fx_rm_net) */
             if (quiet == FX_RM_QUIET) {     /* idle from here: clear the dampers, taps, emphasis, diffusers */
                 for (int j = 0; j < FX_RM_N; ++j)
                     rm->lp[j] = 0.0f;
@@ -732,18 +922,43 @@ static void fx_room(fxbus_t *f, const float *in, float *out, float *out_r, int n
     rm->quiet = quiet;
 }
 
-/* the line at d samples behind w, interpolated (X0X: the ping-pong tap) */
-static inline float dl_tap(const int16_t *buf, int32_t len, float flen, int32_t w, float d)
+/* y[i] = the line at m d[i] samples behind w + i, interpolated */
+D9_NOINLINE void dl_read(const int16_t *buf, int32_t len, int32_t w, const float *d, float m, float *y, int n)
 {
-    float rp = (float)w - d;
-    while (rp < 0.0f) rp += flen;
-    int32_t i0 = (int32_t)rp;
-    const float fr = rp - (float)i0;
-    if (i0 >= len) i0 -= len;
-    const int32_t i1 = i0 + 1 >= len ? 0 : i0 + 1;
-    const float b0 = (float)buf[i0] * (1.0f / 2048.0f), b1 = (float)buf[i1] * (1.0f / 2048.0f);
-    return b0 + (b1 - b0) * fr;
+    const float flen = (float)len;
+    const float *const end = d + n;
+    const int32_t last = len - 1;
+    do {
+        float rp = (float)w - m * *d++;
+        if (rp < 0.0f)
+            {
+                if (D9_UNLIKELY(rp < -4.0f * flen))             /* (a place that never was: this ends all the same) */
+                    rp = 0.0f;
+                do rp += flen; while (D9_UNLIKELY(rp < 0.0f));
+            }
+        int32_t i = FM_IDX((int32_t)rp, 0x7FFFFFFF);
+        const float fr = rp - (float)i;
+        const int16_t *p = buf + i;
+        int32_t s0, s1;
+        if (D9_UNLIKELY(i >= last)) {                           /* the line's end: its beginning follows */
+            s0 = i > last ? buf[0] : *p;
+            s1 = buf[i > last];
+        } else
+            s0 = p[0], s1 = p[1];
+        const float b0 = (float)s0 * (1.0f / 2048.0f), b1 = (float)s1 * (1.0f / 2048.0f);
+        *y++ = b0 + (b1 - b0) * fr;
+        ++w;
+        w = w >= len ? 0 : w;
+    } while (d != end);
 }
+/* o[] += y[] g */
+D9_NOINLINE void dl_out(float *o, const float *y, float g, int n)
+{
+    D9_UNROLL(4)
+    for (int i = 0; i < n; ++i)
+        o[i] += y[i] * g;
+}
+#define DL_CHUNK 32
 
 /* out_r 0: 9W9's mono delay. Else both sides get the echo, or with PING the left reads at the time and
  * the right at twice it, the loop fed from the right: echoes alternate L R L R, one time apart, as far
@@ -754,10 +969,24 @@ static void fx_delay(fxbus_t *f, const float *in, float *out, float *out_r, int 
     const float target = f->dl_time_ms * 0.001f * D9_SR;
     const int32_t len = f->dlen;
     const int tape = f->dl_type == 1;
-    if (f->dl_quiet >= len) {
+    int first = !f->dlp.on, late = 0;
+    if (first)
+        f->dlp.idle = f->dl_quiet >= len;
+    f->dlp.on = f->dlp.more;
+    if (f->dlp.idle) {
         int any = 0;
         for (int i = 0; i < n; ++i)
             any |= in[i] != 0.0f;
+        if (!any && f->dlp.more) {
+            f->dlp.skip += n;
+            return;
+        }
+        late = f->dlp.skip;                 /* what was silent so far in this stretch, now (as in fx_room) */
+        in -= late;
+        n += late;
+        f->dlp.skip = 0;
+        f->dlp.idle = 0;
+        first = 1;
         if (!any) {
             /* the line is all zeros: nothing to read, but time moves on */
             f->w = (f->w + n) % len;
@@ -782,97 +1011,102 @@ static void fx_delay(fxbus_t *f, const float *in, float *out, float *out_r, int 
     }
     int16_t *buf = f->dbuf;
     const float flen = (float)len;
-    const int ping = out_r && f->dl_ping && 2.0f * fm_maxf(f->dcur, target) + 4.0f < flen;
+    if (first)
+        f->dlp.held = out_r && f->dl_ping && 2.0f * fm_maxf(f->dcur, target) + 4.0f < flen;
+    const int ping = f->dlp.held;
     const float lvl = f->dl_level;
     /* each side's share of its own tap (y on the left, y2 on the right), and with PING narrowed, of the
      * other's: without PING, or at full width, the delay plays as it did before the width */
     const float la = ping ? lvl * f->dl_wa : lvl, lb = ping ? lvl * f->dl_wb : 0.0f;
-    const int cross = lb != 0.0f;
+    /* TAPE: wow (0.5 Hz) and flutter (6.1 Hz) on the read, a darker loop,
+     * saturation and a 30 Hz DC block inside it, feedback up to 1.15 */
+    const float wear = f->wear;
+    const float depth = 0.1f + 1.9f * wear;                      /* x nominal; 1 at wear ~0.5 */
+    const float wow_a = 1.5f * D9_MS * depth, flut_a = 0.15f * D9_MS * depth;
+    const float fdbk = tape ? f->dl_fdbk * (1.15f / 0.85f) : f->dl_fdbk;
+    const float tc = tape ? (0.06f + f->dl_tone * 0.6f) * (0.6f - 0.3f * wear) : 0.06f + f->dl_tone * 0.6f;
     int32_t quiet = f->dl_quiet;
     int32_t w = f->w;
     float dcur = f->dcur, lp = f->lp;
 
-    if (!tape) {
-        const float fdbk = f->dl_fdbk;
-        const float tc = 0.06f + f->dl_tone * 0.6f;
-        for (int i = 0; i < n; ++i) {
-            const float x = d9_biquad_tick(&f->dl_hp, in[i]);
-            dcur += (target - dcur) * 0.0008f;
-            float rp = (float)w - dcur;
-            while (rp < 0.0f) rp += flen;
-            int32_t i0 = (int32_t)rp;
-            const float fr = rp - (float)i0;
-            if (i0 >= len) i0 -= len;
-            const int32_t i1 = i0 + 1 >= len ? 0 : i0 + 1;
-            const float b0 = (float)buf[i0] * (1.0f / 2048.0f), b1 = (float)buf[i1] * (1.0f / 2048.0f);
-            const float y = b0 + (b1 - b0) * fr;
-            const float y2 = ping ? dl_tap(buf, len, flen, w, 2.0f * dcur) : y;
-            lp += (y2 * fdbk - lp) * tc;
-            if (fm_fabsf(lp) < 1e-20f) lp = 0.0f;
-            int32_t k = (int32_t)((x + lp) * 2048.0f);       /* 12-bit, toward zero */
-            if (k > 32767) k = 32767;
-            if (k < -32767) k = -32767;
-            buf[w] = (int16_t)k;
-            if (++w >= len) w = 0;
-            out[i] += y * la;
-            if (out_r)
-                out_r[i] += y2 * la;
-            if (cross) {
-                out[i] += y2 * lb;
-                out_r[i] += y * lb;
+    /* In passes over chunks shorter than the echo, so that nothing is read that the chunk itself writes: each pass keeps
+     * its values in registers (one loop for everything spilled them on every sample) */
+    for (int i0 = 0, m; i0 < n; i0 += m) {
+        float x[DL_CHUNK], d[DL_CHUNK], y[DL_CHUNK], yr[DL_CHUNK];
+        const float *y2 = y;
+        DSP_POLL();
+        const int32_t room = (int32_t)(fm_minf(dcur, target) - (tape ? wow_a + flut_a : 0.0f)) - 2;
+        const int to = i0 < late ? late - i0 < n - late ? late : i0 + n - late : n, o0 = i0 < late ? 0 : i0 - late;
+        m = to - i0 < DL_CHUNK ? to - i0 : DL_CHUNK;
+        m = m > room ? (room < 1 ? 1 : room) : m;
+        {
+            d9_biquad_t *const h = &f->dl_hp;
+            const float b0 = h->b0, b1 = h->b1, b2 = h->b2, a1 = h->a1, a2 = h->a2;
+            float x1 = h->x1, x2 = h->x2, y1 = h->y1, y2_ = h->y2;
+            D9_UNROLL(4)
+            for (int i = 0; i < m; ++i) {
+                const float v = in[i0 + i], u = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2_;
+                x2 = x1; x1 = v;
+                y2_ = y1; y1 = u;
+                x[i] = u;
             }
-            quiet = (k == 0 && in[i] == 0.0f) ? quiet + 1 : 0;
+            h->x1 = x1; h->x2 = x2; h->y1 = y1; h->y2 = y2_;
         }
-    } else {
-        /* TAPE: wow (0.5 Hz) and flutter (6.1 Hz) on the read, a darker loop,
-         * saturation and a 30 Hz DC block inside it, feedback up to 1.15 */
-        const float wear = f->wear;
-        const float depth = 0.1f + 1.9f * wear;                  /* x nominal; 1 at wear ~0.5 */
-        const float wow_a = 1.5f * D9_MS * depth, flut_a = 0.15f * D9_MS * depth;
-        const uint32_t wow_i = d9_inc(0.5f), flut_i = d9_inc(6.1f);
-        const float fdbk = f->dl_fdbk * (1.15f / 0.85f);
-        const float tc = (0.06f + f->dl_tone * 0.6f) * (0.6f - 0.3f * wear);
-        const float g = 1.0f + 1.5f * wear, inv_g = 1.0f / g;
-        uint32_t wp = f->wow_ph, fp = f->flut_ph;
-        float hp = f->tape_hp;
-        for (int i = 0; i < n; ++i) {
-            const float x = d9_biquad_tick(&f->dl_hp, in[i]);
-            dcur += (target - dcur) * 0.0008f;
-            wp += wow_i;
-            fp += flut_i;
-            const float dmod = dcur + wow_a * fx_psin(wp) + flut_a * fx_psin(fp);
-            float rp = (float)w - dmod;
-            while (rp < 0.0f) rp += flen;
-            int32_t i0 = (int32_t)rp;
-            const float fr = rp - (float)i0;
-            if (i0 >= len) i0 -= len;
-            const int32_t i1 = i0 + 1 >= len ? 0 : i0 + 1;
-            const float b0 = (float)buf[i0] * (1.0f / 2048.0f), b1 = (float)buf[i1] * (1.0f / 2048.0f);
-            const float y = b0 + (b1 - b0) * fr;
-            const float y2 = ping ? dl_tap(buf, len, flen, w, 2.0f * dmod) : y;
-            lp += (y2 * fdbk - lp) * tc;
-            if (fm_fabsf(lp) < 1e-20f) lp = 0.0f;
-            float s = d9_tanh(lp * g) * inv_g;                   /* tape saturation holds the loop */
-            hp += (s - hp) * 0.0042725f;                          /* 30 Hz: no DC latch-up past unity */
-            s -= hp;
-            int32_t k = (int32_t)((x + s) * 2048.0f);
-            if (k > 32767) k = 32767;
-            if (k < -32767) k = -32767;
-            buf[w] = (int16_t)k;
-            if (++w >= len) w = 0;
-            out[i] += y * la;
-            if (out_r)
-                out_r[i] += y2 * la;
-            if (cross) {
-                out[i] += y2 * lb;
-                out_r[i] += y * lb;
+        D9_UNROLL(4)
+        for (int i = 0; i < m; ++i)
+            d[i] = dcur += (target - dcur) * 0.0008f;
+        if (tape) {
+            const uint32_t wow_i = d9_inc(0.5f), flut_i = d9_inc(6.1f);
+            uint32_t wp = f->wow_ph, fp = f->flut_ph;
+            for (int i = 0; i < m; ++i) {
+                wp += wow_i;
+                fp += flut_i;
+                d[i] = d[i] + wow_a * fx_psin(wp) + flut_a * fx_psin(fp);
             }
-            quiet = (k == 0 && in[i] == 0.0f) ? quiet + 1 : 0;
+            f->wow_ph = wp;
+            f->flut_ph = fp;
         }
-        f->wow_ph = wp;
-        f->flut_ph = fp;
-        f->tape_hp = fm_flush(hp);
+        dl_read(buf, len, w, d, 1.0f, y, m);
+        if (ping) {
+            dl_read(buf, len, w, d, 2.0f, yr, m);
+            y2 = yr;
+        }
+        if (tape) {
+            const float g = 1.0f + 1.5f * wear, inv_g = 1.0f / g;
+            float hp = f->tape_hp;
+            for (int i = 0; i < m; ++i) {
+                lp += (y2[i] * fdbk - lp) * tc;
+                if (fm_fabsf(lp) < 1e-20f) lp = 0.0f;
+                float s = d9_tanh(lp * g) * inv_g;               /* tape saturation holds the loop */
+                hp += (s - hp) * 0.0042725f;                      /* 30 Hz: no DC latch-up past unity */
+                x[i] += s - hp;
+            }
+            f->tape_hp = hp;
+        } else {
+            for (int i = 0; i < m; ++i) {
+                lp += (y2[i] * fdbk - lp) * tc;
+                if (fm_fabsf(lp) < 1e-20f) lp = 0.0f;
+                x[i] += lp;
+            }
+        }
+        for (int i = 0; i < m; ++i) {
+            int32_t k = (int32_t)(x[i] * 2048.0f);               /* 12-bit, toward zero */
+            k = k > 32767 ? 32767 : k;
+            k = k < -32767 ? -32767 : k;
+            buf[w] = (int16_t)k;
+            if (D9_UNLIKELY(++w >= len)) w = 0;
+            quiet = (k == 0 && in[i0 + i] == 0.0f) ? quiet + 1 : 0;
+        }
+        dl_out(out + o0, y, la, m);
+        if (out_r)
+            dl_out(out_r + o0, y2, la, m);
+        if (lb != 0.0f) {
+            dl_out(out + o0, y2, lb, m);
+            dl_out(out_r + o0, y, lb, m);
+        }
     }
+    if (tape && !f->dlp.more)
+        f->tape_hp = fm_flush(f->tape_hp);
     f->w = w;
     f->dcur = dcur;
     f->lp = lp;
@@ -880,6 +1114,13 @@ static void fx_delay(fxbus_t *f, const float *in, float *out, float *out_r, int 
 }
 X0X_RAM_CALL(fx_room);
 X0X_RAM_CALL(fx_delay);
+
+/* what DIST's curve makes of silence, to be taken away: three of them are off by a few millionths there, and a compressor
+ * on the mix would lift that until a stop never got quiet. (The crusher holds samples: it has none.) */
+static float fx_shape_zero(fxbus_t *f)
+{
+    return f->shape.type == 6 ? 0.0f : d9_shape(&f->shape, 0.0f, f->crush_st);
+}
 
 /* ===================================================================== */
 /* Master: distortion, glue (master_glue), volume                         */
@@ -899,9 +1140,9 @@ void fxbus_process(fxbus_t *f, const float *dry, const float *rev, const float *
     fx_delay_ram(f, dly, out, 0, n);
 
     if (f->dist_mode >= 1) {
-        const float k = f->drive;
+        const float k = f->drive, z = fx_shape_zero(f);
         for (int i = 0; i < n; ++i)
-            out[i] = d9_shape(&f->shape, out[i] * k, f->crush_st) * 0.7f;
+            out[i] = (d9_shape(&f->shape, out[i] * k, f->crush_st) - z) * 0.7f;
     }
     if (f->comp > 0.001f) {
         const float thr = f->c_thr, slope = f->c_slope, makeup = f->c_makeup;
@@ -934,6 +1175,7 @@ void fxbus_process(fxbus_t *f, const float *dry, const float *rev, const float *
 /* X0X stereo: 9W9's chain on L and R. The distortion runs on each side; the glue compressor reads
  * the louder side and moves both together, so the image holds */
 static void fxbus_tail(fxbus_t *f, float *out_l, float *out_r, int n);
+static void fxbus_tail_rest(fxbus_t *f, float *out_l, float *out_r, int n);
 
 void fxbus_process_st(fxbus_t *f, const float *dry_l, const float *dry_r, const float *rev, const float *dly,
                       float *out_l, float *out_r, int n)
@@ -974,19 +1216,26 @@ void fxbus_process_st_ret(fxbus_t *f, const float *dry_l, const float *dry_r, co
 /* ReBorn-1's return strips: the reverb's and the delay's returns apart (each into a zeroed pair), and
  * the master section after the mix (X0X's drive, comp, volume) on its own. fxbus_process_st_ret is
  * fxbus_ret_room, fxbus_ret_delay, out = dry + (room + delay), fxbus_tail_st. */
-void fxbus_ret_room(fxbus_t *f, const float *rev, float *l, float *r, int n)
+void fxbus_ret_room(fxbus_t *f, const float *rev, float *l, float *r, int n) { fxbus_ret_room_on(f, rev, l, r, n, 0); }
+void fxbus_ret_room_on(fxbus_t *f, const float *rev, float *l, float *r, int n, int more)
 {
     if (n > 256)
         n = 256;
-    for (int i = 0; i < n; ++i)
-        l[i] = r[i] = 0.0f;
-    fx_sync(f, FX_RV_KNOBS);
-    fx_room_move(f);
-    if (!f->seen)
-        f->seen = 1;
+    pi32_zero(l, n);
+    pi32_zero(r, n);
+    const int first = !f->rvp.on;
+    if (first) {
+        fx_sync(f, FX_RV_KNOBS);
+        fx_room_move(f);
+        if (!f->seen)
+            f->seen = 1;
+    }
+    f->rvp.more = more;
     const float t = fx_room_gain(f);
     float g = f->rv_cur < 0.0f ? t : f->rv_cur;
-    if (g == t)
+    if (first)
+        f->rvp.held = g != t;
+    if (!f->rvp.held)
         fx_room_ram(f, rev, l, r, n, t);
     else {                                        /* DECAY, TONE or LEVEL moved: the gain glides, ~5 ms */
         fx_room_ram(f, rev, l, r, n, 1.0f);
@@ -995,19 +1244,22 @@ void fxbus_ret_room(fxbus_t *f, const float *rev, float *l, float *r, int n)
             l[i] *= g;
             r[i] *= g;
         }
-        if (fm_fabsf(t - g) < 1e-5f * t + 1e-9f)
+        if (!more && fm_fabsf(t - g) < 1e-5f * t + 1e-9f)
             g = t;
     }
     f->rv_cur = g;
 }
 
-void fxbus_ret_delay(fxbus_t *f, const float *dly, float *l, float *r, int n)
+void fxbus_ret_delay(fxbus_t *f, const float *dly, float *l, float *r, int n) { fxbus_ret_delay_on(f, dly, l, r, n, 0); }
+void fxbus_ret_delay_on(fxbus_t *f, const float *dly, float *l, float *r, int n, int more)
 {
     if (n > 256)
         n = 256;
-    for (int i = 0; i < n; ++i)
-        l[i] = r[i] = 0.0f;
+    pi32_zero(l, n);
+    pi32_zero(r, n);
+    f->dlp.more = more;
     fxbus_ret_delay_add(f, dly, l, r, n);
+    f->dlp.more = 0;
 }
 
 /* the delay's knobs and state, as fx_delay leaves them after one sample with the old setting; run again from here it
@@ -1020,15 +1272,22 @@ void fxbus_ret_delay_add(fxbus_t *f, const float *dly, float *l, float *r, int n
         n = 256;
     if (n <= 0)
         return;
-    if (f->dirty & FX_DL_KNOBS) {
+    const int more = f->dlp.more;
+    if (!f->dlp.on && ((f->dirty & FX_DL_KNOBS) || f->dl_dirty)) {
         const fx_dl_state_t s = {f->dl_hp, f->w, f->dl_quiet, f->dcur, f->lp, f->tape_hp, f->wow_ph, f->flut_ph};
         const float l0 = l[0], r0 = r[0];
         float a = 0.0f, b = 0.0f;
+        f->dlp.more = 0;
         fx_delay_ram(f, dly, &a, &b, 1);
+        f->dlp.more = more;
         f->dl_hp = s.hp;
         f->w = s.w; f->dl_quiet = s.quiet; f->dcur = s.dcur; f->lp = s.lp; f->tape_hp = s.tape_hp;
         f->wow_ph = s.wow; f->flut_ph = s.flut;
         fx_sync(f, FX_DL_KNOBS);
+        for (uint32_t i = 0, m = f->dl_dirty; m; ++i, m >>= 1)
+            if (m & 1u)
+                fx_take_over(f, (int)i);
+        f->dl_dirty = 0;
         fx_delay_ram(f, dly, l, r, n);
         dck_hit(&f->ddck[0], a, l[0] - l0);
         dck_hit(&f->ddck[1], b, r[0] - r0);
@@ -1036,17 +1295,17 @@ void fxbus_ret_delay_add(fxbus_t *f, const float *dly, float *l, float *r, int n
         fx_delay_ram(f, dly, l, r, n);
     if (!f->seen)
         f->seen = 1;
-    dck_run(&f->ddck[0], l, n);
-    dck_run(&f->ddck[1], r, n);
+    dck_run_on(&f->ddck[0], l, n, more);
+    dck_run_on(&f->ddck[1], r, n, more);
 }
 
-void fxbus_tail_st(fxbus_t *f, float *out_l, float *out_r, int n)
+void fxbus_tail_st(fxbus_t *f, float *out_l, float *out_r, int n, int dist_done, int more)
 {
     if (n > 256)
         n = 256;
     if (n <= 0)
         return;
-    if (f->dirty & FX_TAIL_KNOBS) {
+    if (dist_done < 2 && (f->dirty & FX_TAIL_KNOBS)) {   /* (2: a knob that moved since waits for the next block) */
         const float env = f->comp_env_db, det = f->comp_det;
         const float c[4] = {f->crush_st[0], f->crush_st[1], f->crush_str[0], f->crush_str[1]};
         float a = out_l[0], b = out_r[0];
@@ -1057,50 +1316,87 @@ void fxbus_tail_st(fxbus_t *f, float *out_l, float *out_r, int n)
         fxbus_tail(f, out_l, out_r, n);
         dck_hit(&f->tdck[0], a, out_l[0]);
         dck_hit(&f->tdck[1], b, out_r[0]);
-    } else
+    } else if (dist_done)
+        fxbus_tail_rest(f, out_l, out_r, n);
+    else
         fxbus_tail(f, out_l, out_r, n);
-    f->seen = 1;
-    dck_run(&f->tdck[0], out_l, n);
-    dck_run(&f->tdck[1], out_r, n);
+    if (!f->seen)                                /* (the delay may be reading it, on the other core) */
+        f->seen = 1;
+    dck_run_on(&f->tdck[0], out_l, n, more);
+    dck_run_on(&f->tdck[1], out_r, n, more);
+}
+
+/* the distortion on one side */
+static void fxbus_dist(fxbus_t *f, float *o, int n, float *st)
+{
+    if (f->dist_mode >= 1) {
+        const float z = fx_shape_zero(f);
+        d9_shape_run(&f->shape, o, n, f->drive, z != 0.0f ? 1.0f : 0.7f, st);
+        if (z != 0.0f)
+            for (int i = 0; i < n; ++i)
+                o[i] = (o[i] - z) * 0.7f;
+    }
+}
+/* the same before fxbus_tail_st, by whichever core has that side: 1 = done, and fxbus_tail_st must hear of it. Not while a knob
+ * waits to be taken over (both sides get the same answer: only fxbus_tail_st takes it) */
+int fxbus_tail_ready(const fxbus_t *f) { return !(f->dirty & FX_TAIL_KNOBS); }
+int fxbus_dist_early(fxbus_t *f, int side, float *o, int n)
+{
+    if (n <= 0 || ((f->dirty & FX_TAIL_KNOBS) && !(side & 2)))      /* (side + 2: a piece of what is already under way) */
+        return 0;
+    fxbus_dist(f, o, n, side & 1 ? f->crush_str : f->crush_st);
+    return 1;
 }
 
 static void fxbus_tail(fxbus_t *f, float *out_l, float *out_r, int n)
 {
-    if (f->dist_mode >= 1) {
-        const float k = f->drive;
-        for (int i = 0; i < n; ++i) {
-            out_l[i] = d9_shape(&f->shape, out_l[i] * k, f->crush_st) * 0.7f;
-            out_r[i] = d9_shape(&f->shape, out_r[i] * k, f->crush_str) * 0.7f;
-        }
-    }
+    fxbus_dist(f, out_l, n, f->crush_st);
+    fxbus_dist(f, out_r, n, f->crush_str);
+    fxbus_tail_rest(f, out_l, out_r, n);
+}
+static void fxbus_tail_rest(fxbus_t *f, float *out_l, float *out_r, int n)
+{
     if (f->comp > 0.001f) {
         const float thr = f->c_thr, slope = f->c_slope, makeup = f->c_makeup;
         const float drel = f->c_drel, atk = f->c_atk, rel = f->c_rel;
         float det = f->comp_det, env = f->comp_env_db;
-        for (int i = 0; i < n; ++i) {
-            const float ml = fm_fabsf(out_l[i]), mr = fm_fabsf(out_r[i]);
-            const float mag = ml > mr ? ml : mr;
-            det = mag > det ? mag : det * drel;
-            const float in_db = det > 1e-9f ? 6.0205999f * fm_log2f(det) : -120.0f;
-            const float over = in_db - thr;
-            float gr = 0.0f;
-            if (over >= 3.0f)
-                gr = -over * slope;
-            else if (over > -3.0f) {
-                const float t = over + 3.0f;
-                gr = -(t * t) * (1.0f / 12.0f) * slope;
-            }
-            env = gr + (env - gr) * (gr < env ? atk : rel);
-            const float g = fm_db2lin(env + makeup);
-            out_l[i] *= g;
-            out_r[i] *= g;
+        int n0 = n;
+        /* in passes, each with all it needs in registers; under the knee no logarithm is needed to know it is under */
+        const float rest = 0.999f * fm_db2lin(thr - 3.0f);
+        float *l = out_l, *r = out_r, t[65];
+        while (n0 > 0) {
+            const int m = n0 < 64 ? n0 : 64;
+            float top;
+            det = pi32_fxdet(t, l, r, m, det, drel, &top);
+            if (top >= rest) {
+                pi32_fxlog2(t, t, m);
+                for (int i = 0; i < m; ++i) {
+                    const float over = 6.0205999f * t[i] - thr;
+                    float gr = 0.0f;
+                    if (over >= 3.0f)
+                        gr = -over * slope;
+                    else if (over > -3.0f) {
+                        const float u = over + 3.0f;
+                        gr = -(u * u) * (1.0f / 12.0f) * slope;
+                    }
+                    env = gr + (env - gr) * (gr < env ? atk : rel);
+                    t[i] = (env + makeup) * 0.166096405f;
+                }
+            } else                                        /* gr = 0 */
+                for (int i = 0; i < m; ++i) {
+                    env = env * rel;
+                    t[i] = (env + makeup) * 0.166096405f;
+                }
+            pi32_fxgain(l, r, t, m, f->volume);
+            l += m;
+            r += m;
+            n0 -= m;
         }
         f->comp_det = det;
         f->comp_env_db = env;
+        return;                                       /* (the volume is in the last pass) */
     }
     const float vol = f->volume;
-    for (int i = 0; i < n; ++i) {
-        out_l[i] *= vol;
-        out_r[i] *= vol;
-    }
+    pi32_mulk(out_l, vol, n);
+    pi32_mulk(out_r, vol, n);
 }

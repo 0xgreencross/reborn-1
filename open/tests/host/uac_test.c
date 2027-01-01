@@ -153,7 +153,7 @@ static int run(double rate_in, int miss_pct, double load, int heavy)
 }
 
 /* An autosave: `erases` flash sectors of 45 ms each, back to back, in silence. Nothing renders meanwhile, the
- * packets are uac_erase_packet's, and the half that waited comes as soon as the erase ends. The host must get its
+ * packets are uac_off_packet's, and the half that waited comes as soon as the erase ends. The host must get its
  * 44.1 frames every ms all along, nothing dropped or short, and the sound that starts 0.3 s later at its own
  * pitch: the ring's low point is back at UA_MID and the resampler's step has not moved. */
 /* miss: the packets each erase loses (interrupts off and nothing polling); play: ms from the last erase
@@ -201,7 +201,7 @@ static int run_erase(int erases, int fit, int miss, int play)
             continue;
         if (off) {
             gap = 1;
-            i = uac_erase_packet(d, UAC_FRAME());
+            i = uac_off_packet(d, UAC_FRAME(), 0);
             for (k = 0; k < (int)(i * UAC_CH); k++)
                 bad += d[k] != 0;
         } else
@@ -221,6 +221,47 @@ static int run_erase(int erases, int fit, int miss, int play)
     return !bad && bend * 1731.0 < 2.0;
 }
 
+/* a skin's mark while it plays: the packets uac_erase_poll(1) sends are uac_packet's to the bit, whatever the ring's place and
+ * fill, and leave everything as it would */
+static int run_live(void)
+{
+    static int16_t a[UA_MAXF * UAC_CH + 1u] __attribute__((aligned(4))), b[UA_MAXF * UAC_CH + 1u] __attribute__((aligned(4)));
+    uint8_t was[sizeof uac], one[sizeof uac];
+    static int16_t put[200u * UAC_CH];
+    int t, bad = 0, shorts = 0, wraps = 0;
+    uint32_t i, r, na, nb;
+    srand(7);
+    for (t = 0; t < 200000; t++) {
+        for (i = 0; t % 1000 == 0 && i < UA_N * UAC_CH; i++)
+            ua_ring[i] = (int16_t)(rand() ^ rand() << 5);
+        memset(&uac, 0, sizeof uac);
+        uac.go = t % 50 != 0;
+        uac.havef = 1;
+        uac.lastf = (uint16_t)(rand() & 0x7FF);
+        uac.acc = 10u + (uint32_t)(rand() % 3000);           /* (a packet has a frame at least) */
+        for (i = 0; i < UAC_CH; i++)
+            uac.last[i] = (int16_t)rand();
+        frame_no = uac.lastf + (uint32_t)(rand() % 20);
+        ua_r = r = (uint32_t)rand();
+        ua_w = r + (uint32_t)(rand() % 4 ? rand() % (int)UA_N : rand() % 60);
+        memset(a, 0, sizeof a);
+        memset(b, 0, sizeof b);
+        memcpy(was, &uac, sizeof uac);
+        na = uac_packet(a);
+        memcpy(one, &uac, sizeof uac);
+        i = ua_r;
+        memcpy(&uac, was, sizeof uac);
+        ua_r = r;
+        uac_live_take(put, 200u);
+        nb = uac_off_packet(b, UAC_FRAME(), 1);
+        shorts += uac.underruns != 0;
+        wraps += r % UA_N + nb > UA_N;
+        bad += na != nb || memcmp(a, b, na * UAC_FB) || i != ua_r || (uac.go && memcmp(one, &uac, sizeof uac));
+    }
+    printf("  a mark while it plays: 200000 packets, %d over the ring's end, %d short: %d differ\n", wraps, shorts, bad);
+    return !bad && shorts && wraps;
+}
+
 int main(void)
 {
     int ok = run(44145.0, 0, 0.12, 0) & run(44100.0, 0, 0.12, 0) & run(44300.0, 0, 0.12, 0) &
@@ -232,6 +273,7 @@ int main(void)
     for (n = 1; n <= 7; n++)
         ok &= run_erase(n, 1, n < 4 ? 6 / n : 1, 0) & run_erase(n, 1, n < 4 ? 6 / n : 1, 60) &
               run_erase(n, 1, n < 4 ? 6 / n : 1, 300);
+    ok &= run_live();
     (void)run_erase(1, 0, 0, 300);
     (void)run_erase(3, 0, 0, 300);
     printf(ok ? "uac: ok\n" : "uac: FAILED\n");

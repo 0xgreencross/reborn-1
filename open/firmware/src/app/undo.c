@@ -31,6 +31,7 @@ typedef struct {
     int n, cur;                        /* entries kept; how many of them are applied */
 } undo_t;
 
+typedef uint32_t __attribute__((may_alias)) ud_word_t;
 static uint16_t ud_get16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
 static void ud_put16(uint8_t *p, uint32_t v)
 {
@@ -77,8 +78,12 @@ static int undo_commit(undo_t *u)
     /* first pass: the runs and the entry's size */
     while (i < u->len) {
         uint32_t s, end, q;
-        if (u->region[i] == u->shadow[i]) {
-            i++;
+        if (u->region[i] == u->shadow[i]) {               /* (nearly always all of it: words, where both lie on one) */
+            if (!(((uintptr_t)(u->region + i) | (uintptr_t)(u->shadow + i)) & 3u))
+                while (i + 4u <= u->len && *(const ud_word_t *)(const void *)(u->region + i) == *(const ud_word_t *)(const void *)(u->shadow + i))
+                    i += 4u;
+            if (i < u->len && u->region[i] == u->shadow[i])
+                i++;
             continue;
         }
         s = end = i;

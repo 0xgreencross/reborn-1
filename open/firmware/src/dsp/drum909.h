@@ -30,6 +30,8 @@ struct drum909 {
 typedef struct drum909 drum909_t;
 
 void drum909_init(drum909_t *d);
+int drum909_next(const drum909_t *d, int k);
+void drum909_cock(const drum909_t *d, int k);      /* before a block: have k's next hit worked out (rbd_cock_t) */
 void drum909_trigger(drum909_t *d, int voice, float vel);
 void drum909_pitch(drum909_t *d, float semis);   /* the hits from here on, off their Tune by this much */
 void drum909_render(drum909_t *d, float *dry, float *rev, float *dly, int n);
@@ -37,6 +39,11 @@ void drum909_render(drum909_t *d, float *dry, float *rev, float *dly, int n);
  * drum909_render's dry exactly */
 void drum909_hush(drum909_t *d, uint32_t tracks);   /* these tracks were muted: fade what sounds of them */
 void drum909_render_st(drum909_t *d, float *dry_l, float *dry_r, float *rev, float *dly, int n);
+/* the same on two cores: some of the voices (a bit each) into buffers of their own. drum909_cost: what all that sound
+ * cost (rbd_cost); drum909_pick: sounding voices worth `most` or less */
+void drum909_render_some(drum909_t *d, uint32_t which, float *dry_l, float *dry_r, float *rev, float *dly, int n);
+int drum909_cost(const drum909_t *d);
+uint32_t drum909_pick(const drum909_t *d, int most);
 void drum909_kit_pan(drum909_t *d, int pot);   /* the mixer's PAN: the kick and the toms stay in the middle */
 void drum909_pan_settle(drum909_t *d);   /* every pan to its target at once (the kit is silent: no zipper) */
 int drum909_nparams(int voice);

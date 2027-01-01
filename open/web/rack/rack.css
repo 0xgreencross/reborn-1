@@ -233,7 +233,7 @@ body.arming .jack button:not(.can):not(.arm) { opacity: .35; } .jack button.can 
 .cell.past, .dcell.past { opacity: .3; }
 .cell, .dcell, .sk, .patsel button, .keys button, .pb button, .ms button { touch-action: manipulation; }
 .patsel { margin-top: 12px; } .darkpart .patsel { margin-top: 0; } .patsel .gap { width: 10px; } .patsel .len { min-width: 26px; text-align: center; font-size: 16px; color: var(--c); }
-.patsel .pages { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; } .patsel .pg { width: auto; padding: 0 8px; }
+.patsel .pages { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; } .patsel .pg, .patsel .pbk { width: auto; padding: 0 8px; }
 .grey909 .patsel { color: #2c2e32; } .grey909 .patsel .len { color: #1b1c1e; }
 .mixer { grid-template-columns: repeat(6, minmax(92px, 1fr)) minmax(160px, 1.6fr); }
 .inbtn { min-width: 56px; min-height: 32px; border: 1px solid #000; border-radius: 3px; background: #3a3f46; font-weight: 800; color: #b9bcc4; } .inbtn[aria-pressed="true"] { background: #5be36a; color: #111; }

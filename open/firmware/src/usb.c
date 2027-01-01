@@ -19,6 +19,7 @@
  * channel group runs its own copy of the resampler from the same position with the same step, so
  * the groups land on the same output frames without the engine buffering its stems. */
 #include "../hal/fm1_usb.h"   /* registers; relative, so the loader and the host tests find it too */
+#include "../hal/pi32_usb.h"
 #ifndef FELUCCA_CDC
 #define FELUCCA_CDC 0
 #endif
@@ -88,6 +89,9 @@ _Static_assert(UAC_CH >= 2u && UAC_CH <= 11u, "44.1 frames of 16 bit a channel, 
 #define UAC_RATE 44100u
 _Static_assert(UAC_MAXP <= 1023u, "a full-speed isochronous packet carries at most 1023 bytes");
 _Static_assert(UA_PRIME + 2u * UA_HALF + UA_MAXF < UA_N, "the ring holds a start, a half and a packet");
+#ifndef UA_RING_OK
+#define UA_RING_OK 1             /* the ring's memory is there (x0x.c) */
+#endif
 static int16_t ua_ring[UA_N * UAC_CH] UA_RING_ATTR;
 static volatile uint32_t ua_w, ua_r;    /* frames since the stream started; their place in the ring: % UA_N */
 /* two packets, alternate: the DMA may still read the last. Each starts on a word and is whole words long: the silence
@@ -99,7 +103,7 @@ _Static_assert(sizeof ep4tx[0] % 4u == 0u && UA_PKT > UA_MAXF * UAC_CH, "a packe
 /* one resampler per channel group: the main output (channels 0-1, uac_tap) and each stem group
  * (uac_stem). All start a block at the same place, take the same step and the same input frames,
  * so they write the same output frames; the main group publishes them (ua_w) at the block's end. */
-#define UAC_GROUPS (1u + (UAC_CH - 2u))   /* at most: main, then one per stem channel */
+#define UAC_GROUPS (2u + (UAC_CH - 2u))   /* at most: main left, one per stem channel, main right */
 typedef struct {
     float h[2][3];               /* the last three input frames, oldest first (one or two channels) */
     uint32_t in, out;            /* input frames taken and output frames written this block */
@@ -115,6 +119,9 @@ static uac_grp_t ua_grp[UAC_GROUPS];
 static float ua_wt[UA_OUT][3] UA_TAB_ATTR;
 static uint8_t ua_at[UA_OUT];
 static uint32_t ua_nout;
+#define UA_CUTS 6u               /* (a step of 0.99 to 1.01 gives three at most) */
+static uint16_t ua_cut[UA_CUTS] UA_TAB_ATTR;     /* the output frames whose newest input frame isn't the one after the last's */
+static uint8_t ua_ncut;
 static float ua_pos;             /* the next output's place after the second-newest input frame */
 static uint32_t ua_blk_w;        /* the block's first output frame */
 static uint8_t ep4_k;
@@ -487,7 +494,7 @@ static void uac_stream(uint32_t alt)                    /* SET_INTERFACE, config
     uac.queued = 0;
     uac.wait = 0;
     RING_PUBLISH();
-    uac.alt = (uint8_t)alt;
+    uac.alt = (uint8_t)(UA_RING_OK ? alt : 0u);
     uac.acc = 0;
     uac.havef = 0;
     {
@@ -1100,10 +1107,14 @@ static inline __attribute__((always_inline)) int16_t uac_q16(float y)      /* ro
 /* audio ISR, before each block renders: the window and step for the block, and where its output frames fall
  * (Catmull-Rom cubic). The weights cost as much as a channel's sum, so all the groups share them: the stream took
  * a fifth of the CPU when each worked out its own */
+static __attribute__((noinline)) void uac_places(uint32_t arg);
+#ifndef UA_AHEAD
+#define UA_AHEAD(fn) 0                                  /* 1: the second core is at it, and through before it gets its next job (x0x.c) */
+#endif
+static uint8_t ua_alone;                                /* 1: the engine didn't play this block (main_fm1.c), so no job for the second core */
 static __attribute__((noinline)) void uac_block(void)
 {
-    uint32_t g, i, k = 0, room;
-    float pos, step;
+    uint32_t g;
     if (!uac.feed)
         return;
     {
@@ -1111,9 +1122,20 @@ static __attribute__((noinline)) void uac_block(void)
         uac_window(fill > owed ? fill - owed : 0u);
     }
     ua_blk_w = ua_w;
-    room = UA_N - (ua_w - ua_r);
-    pos = ua_pos;
-    step = uac.rs_step;
+    for (g = 0; g < UAC_GROUPS; g++)
+        ua_grp[g].in = ua_grp[g].out = 0;
+    if (ua_alone || !UA_AHEAD(uac_places))
+        uac_places(0);
+}
+/* where the block's output frames fall and their weights: while the first core looks at the sequencer */
+static __attribute__((noinline)) void uac_places(uint32_t arg)
+{
+    const uint32_t room = UA_N - (ua_blk_w - ua_r);
+    uint32_t i, k = 0;
+    float pos = ua_pos;
+    const float step = uac.rs_step;
+    (void)arg;
+    ua_ncut = 0;
     for (i = 0; i < UA_HALF; i++) {                      /* each frame in: as many out as the step gives */
         while (pos < 1.0f) {
             const float t = pos;
@@ -1125,42 +1147,61 @@ static __attribute__((noinline)) void uac_block(void)
             ua_wt[k][0] = ((-0.5f * t + 1.0f) * t - 0.5f) * t;
             ua_wt[k][1] = ((-1.5f * t + 2.0f) * t + 0.5f) * t;
             ua_wt[k][2] = (0.5f * t - 0.5f) * t * t;
+            if (k && i != ua_at[k - 1u] + 1u && ua_ncut < UA_CUTS)
+                ua_cut[ua_ncut++] = (uint16_t)k;
             ua_at[k++] = (uint8_t)i;
         }
         pos -= 1.0f;
     }
     ua_pos = pos;
     ua_nout = k;
-    for (g = 0; g < UAC_GROUPS; g++)
-        ua_grp[g].in = ua_grp[g].out = 0;
 }
 
-/* a stretch of a group into the ring, one channel or (r) a pair: l[0], r[0] are three frames before the block's input
- * frame `in`; g: their gain; the outputs from..to */
-static inline __attribute__((always_inline)) float uac_at(const float *p, const float *c)
+/* a stretch of one channel into the ring: p[0] is three frames before the block's input frame 0; g: its gain. For each output
+ * y = p1 + c0 (p0 - p1) + c1 (p2 - p1) + c2 (p3 - p1), times g, rounded, kept to 16 bits */
+#ifdef __PI32V2__
+#define UA_ROW 3u                                       /* the rest of them by fours (hal/pi32_usb.h) */
+#else
+#define UA_ROW ~0u
+#endif
+static inline __attribute__((always_inline)) int16_t uac_one(const float *q, const float *c, float g)
 {
-    const float p1 = p[1];
-    return p1 + c[0] * (p[0] - p1) + c[1] * (p[2] - p1) + c[2] * (p[3] - p1);
+    const float p1 = q[1];
+    return uac_q16((p1 + c[0] * (q[0] - p1) + c[1] * (q[2] - p1) + c[2] * (q[3] - p1)) * g);
 }
+/* the outputs from k on, m of them: in rows where each output's four samples are the last one's a place on, all but one or two of a block */
+static __attribute__((noinline)) void uac_chan(int16_t *o, const float *p, uint32_t k, float g, uint32_t m)
+{
+    const float *c = ua_wt[k];
+    uint32_t j = 0;
+    while (m) {
+        const float *q = p + ua_at[k];
+        uint32_t row;
+        while (j < ua_ncut && ua_cut[j] <= k)
+            j++;
+        row = j < ua_ncut ? ua_cut[j] - k : ua_ncut < UA_CUTS ? m : 1u;
+        row = row < m ? row : m;
+        m -= row;
+        k += row;
+        for (; row & UA_ROW; row--, o += UAC_CH, c += 3)
+            *o = uac_one(q++, c, g);
+#ifdef __PI32V2__
+        if (row)
+            PI32_USB_ROW(o, q, c, g, row >> 2, UAC_CH);
+#endif
+    }
+}
+/* a stretch of a group, one channel or (r) a pair: l[0], r[0] are three frames before the block's input frame `in`; the
+ * outputs from..to */
 static __attribute__((noinline)) void uac_put(const float *l, const float *r, float g, uint32_t in, uint32_t from, uint32_t to, uint32_t ch)
 {
     while (from < to) {
-        uint32_t w = (ua_blk_w + from) % UA_N, m = UA_N - w, i;   /* up to the ring's end, then on */
+        const uint32_t w = (ua_blk_w + from) % UA_N, m = UA_N - w < to - from ? UA_N - w : to - from;   /* up to the ring's end, then on */
         int16_t *o = &ua_ring[w * UAC_CH + ch];
-        const float *c = ua_wt[from];
-        const uint8_t *at = &ua_at[from];
-        if (m > to - from)
-            m = to - from;
-        from += m;
+        uac_chan(o, l - in, from, g, m);
         if (r)
-            for (i = 0; i < m; i++, o += UAC_CH, c += 3) {
-                const uint32_t k = (uint32_t)at[i] - in;
-                o[0] = uac_q16(uac_at(l + k, c) * g);
-                o[1] = uac_q16(uac_at(r + k, c) * g);
-            }
-        else
-            for (i = 0; i < m; i++, o += UAC_CH, c += 3)
-                o[0] = uac_q16(uac_at(l + ((uint32_t)at[i] - in), c) * g);
+            uac_chan(o + 1, r - in, from, g, m);
+        from += m;
     }
 }
 static void uac_zero(uint32_t from, uint32_t to, uint32_t ch, uint32_t nc)
@@ -1218,24 +1259,41 @@ static void uac_run(uac_grp_t *q, const float *l, const float *r, float g, uint3
     q->out = to;
 }
 
+/* one side of the main output (uac_tap), on either core: arg: frames, 0x10000 the right one. Each side has its own
+ * history and its own channel */
+#ifndef UA_SHARE
+#define UA_SHARE(fn, arg) 0                             /* 1: the second core has it (x0x.c) */
+#define UA_SHARE_WAIT() 0                               /* 0: it is done */
+#endif
+static const int32_t *ua_tap_out;
+static void (*const volatile uac_run_ram)(uac_grp_t *, const float *, const float *, float, uint32_t, uint32_t, uint32_t) = uac_run;   /* (HOT: too far to call) */
+static __attribute__((noinline)) void uac_tap_side(uint32_t arg)
+{
+    float x[UA_BIT];
+    const uint32_t c = arg >> 16;
+    const int32_t *out = ua_tap_out + c;
+    uint32_t i, k, n = arg & 0xFFFFu;
+    for (; n; n -= k, out += 2u * k) {
+        k = n < UA_BIT ? n : UA_BIT;
+        for (i = 0; i < k; i++)
+            x[i] = (float)(out[2u * i] >> 8);
+        uac_run_ram(&ua_grp[c ? UAC_GROUPS - 1u : 0u], x, 0, 1.0f, k, c, 1u);
+    }
+}
 /* audio ISR: one block of the master output, 24-bit in int32 (X0X); publishes the block's frames
  * (the stems' groups wrote theirs during the render) */
 static __attribute__((noinline)) void uac_tap(const int32_t *out, uint32_t n)
 {
-    ua_in_t x;
-    uint32_t i, k;
+    int there;
     if (!uac.feed)
         return;
     if (n > UA_HALF)
         n = UA_HALF;
-    for (; n; n -= k, out += 2u * k) {
-        k = n < UA_BIT ? n : UA_BIT;
-        for (i = 0; i < k; i++) {
-            x[0][i] = (float)(out[2u * i] >> 8);
-            x[1][i] = (float)(out[2u * i + 1u] >> 8);
-        }
-        uac_run(&ua_grp[0], x[0], x[1], 1.0f, k, 0u, 2u);
-    }
+    ua_tap_out = out;
+    there = !ua_alone && UA_SHARE(uac_tap_side, 1u << 16 | n);
+    uac_tap_side(n);
+    if (!there || UA_SHARE_WAIT())
+        uac_tap_side(1u << 16 | n);
     RING_PUBLISH();
     ua_w = ua_blk_w + ua_grp[0].out;
 }
@@ -1307,6 +1365,8 @@ static inline __attribute__((always_inline)) uint32_t uac_due(uint32_t f)   /* f
 /* sie_rd and sie_wr for the stream, in RAM beside the timer's tick (HOT, tools/build.py) */
 static __attribute__((noinline)) uint32_t uac_rd(uint32_t r) { return sie_rd_in(r); }
 static __attribute__((noinline)) void uac_wr(uint32_t r, uint32_t v) { sie_wr_in(r, v); }
+typedef uint32_t __attribute__((may_alias)) uac_w_t;
+typedef char uac_five_words[UAC_CH == 10 ? 1 : -1];
 static inline __attribute__((always_inline)) uint32_t uac_packet(int16_t *d)
 {
     uint32_t n = uac_due(UAC_FRAME()), r, fill, k, i, j;
@@ -1323,13 +1383,19 @@ static inline __attribute__((always_inline)) uint32_t uac_packet(int16_t *d)
     k = fill < n ? fill : n;
     for (i = 0; i < k;) {                               /* up to the ring's end, then from its start */
         uint32_t at = (r + i) % UA_N, m = UA_N - at < k - i ? UA_N - at : k - i;
-        const int16_t *s = &ua_ring[at * UAC_CH];
-        int16_t *o = &d[i * UAC_CH], *const e = o + m * UAC_CH;
-        if (!(((uintptr_t)s | (uintptr_t)o) & 3u))      /* by words where both sides allow it (every other packet) */
-            for (; o + 1 < e; o += 2, s += 2)
-                *(uint32_t *)(void *)o = *(const uint32_t *)(const void *)s;
-        while (o < e)
-            *o++ = *s++;
+        const uac_w_t *s = (const uac_w_t *)(const void *)&ua_ring[at * UAC_CH];      /* (a frame is five words, on a word on both sides) */
+        uac_w_t *o = (uac_w_t *)(void *)&d[i * UAC_CH];
+        uint32_t f = m;
+        do {
+            const uint32_t a0 = s[0], a1 = s[1], a2 = s[2], a3 = s[3], a4 = s[4];
+            o[0] = a0;
+            o[1] = a1;
+            o[2] = a2;
+            o[3] = a3;
+            o[4] = a4;
+            s += 5;
+            o += 5;
+        } while (--f);
         i += m;
     }
     if (k < n) {
@@ -1347,18 +1413,50 @@ static inline __attribute__((always_inline)) uint32_t uac_packet(int16_t *d)
     return n;
 }
 
-/* a packet of silence while the flash is erased (uac_erase_poll); the ring waits as it is */
-static inline __attribute__((always_inline)) uint32_t uac_erase_packet(int16_t *d, uint32_t f)
+/* A few bytes are programmed with interrupts off and everything plays on (a skin's mark, storage.c st_mark): the packets due
+ * meanwhile. Their frames are taken out of the ring beforehand, into main RAM: the ring lives in the flash cache's ways
+ * (x0x.c), and nothing here needs those while the flash is off. */
+static const int16_t *uac_live;         /* the frames from uac_live_r on, uac_live_n of them */
+static uint32_t uac_live_r, uac_live_n;
+static __attribute__((noinline)) void uac_live_take(int16_t *to, uint32_t max)   /* interrupts off, the flash still on */
 {
-    uint32_t n = uac_due(f), i, *w = (uint32_t *)(void *)d;
-    for (i = 0; i < (n * UAC_CH + 1u) / 2u; i++) {
-        w[i] = 0;
-        RING_PUBLISH();                                 /* (keeps the loop a loop: a memset would be a call) */
+    const uint32_t r = ua_r, fill = ua_w - r, n = fill < max ? fill : max;
+    uint32_t i, j;
+    RING_PUBLISH();
+    for (i = 0; i < n; i++) {
+        const int16_t *s = &ua_ring[((r + i) % UA_N) * UAC_CH];
+        for (j = 0; j < UAC_CH; j++)
+            to[i * UAC_CH + j] = s[j];
     }
-    for (i = 0; i < UAC_CH; i++) {
-        uac.last[i] = 0;
-        RING_PUBLISH();
+    uac_live = to;
+    uac_live_r = r;
+    uac_live_n = n;
+}
+/* A packet while the flash is off, for its RAM driver. live: the sound put by, the same to the bit as uac_packet's
+ * (tests/host/uac_test.c); else, or before the ring is primed, silence, and the ring waits as it is. No calls, no division; the
+ * loops are kept loops, since a memcpy or memset would be a call into the flash. */
+static inline __attribute__((always_inline)) uint32_t uac_off_packet(int16_t *d, uint32_t f, uint32_t live)
+{
+    const uint32_t n = uac_due(f), at = ua_r - uac_live_r;
+    const int16_t *s = uac_live + at * UAC_CH;
+    uint32_t k = 0, i, j;
+    live = live && uac.go;
+    if (live) {
+        k = at < uac_live_n ? uac_live_n - at : 0u;
+        if (k < n)
+            uac.underruns++;
+        else
+            k = n;
+        ua_r += k;
+        uac.pkts++;
+        uac.frames += n;
     }
+    for (i = 0; i < n; i++)
+        for (j = 0; j < UAC_CH; j++) {
+            const int16_t v = (int16_t)(i < k ? *s++ : live ? uac.last[j] : 0);   /* (an empty ring repeats the last frame) */
+            *d++ = uac.last[j] = v;
+            RING_PUBLISH();
+        }
     return n;
 }
 
@@ -1441,7 +1539,7 @@ static inline __attribute__((always_inline)) uint32_t uac_ram_sie(uint32_t rd, u
             return 0x100u;
     return rd ? fm1_usb_sie_data() : 0;
 }
-static inline __attribute__((always_inline)) void uac_erase_poll(void)
+static inline __attribute__((always_inline)) void uac_erase_poll(uint32_t live)   /* live: the ring's sound, not silence */
 {
     uint32_t k, n, f1, f2;
     if (!usb.up || !usb.config || !uac.alt || !fm1_usb_sie_on())
@@ -1452,8 +1550,13 @@ static inline __attribute__((always_inline)) void uac_erase_poll(void)
     UAC_MARK(2, 0);
     k = uac_ram_sie(1, S_TXCSR1, 0);
     UAC_MARK(3, k);
-    if (k & 0x101u)
-        return;                                         /* still queued */
+    if (k & 0x101u) {                                   /* still queued */
+        if (uac.wait < UA_REST)
+            uac.wait = UA_REST;                         /* uac_service's rest stood still with the interrupts off: were it still */
+        return;                                         /* to be sat out afterwards, the next packet could be too late */
+    }
+    if (uac.queued && (k & 0x04u))
+        uac.missed++;
     f1 = uac_ram_sie(1, S_FRAME1, 0);
     UAC_MARK(4, f1);
     f2 = uac_ram_sie(1, S_FRAME2, 0);
@@ -1464,7 +1567,7 @@ static inline __attribute__((always_inline)) void uac_erase_poll(void)
     uac.wait = 0;
     k = ep4_k ^ 1u;
     ep4_k = (uint8_t)k;
-    n = uac_erase_packet(ep4tx[k], f1 | (f2 & 7u) << 8);
+    n = uac_off_packet(ep4tx[k], f1 | (f2 & 7u) << 8, live);
     UAC_MARK(6, n);
     fm1_usb_ep4_send(ep4tx[k], n * UAC_FB);
     UAC_MARK(7, n);

@@ -13,7 +13,7 @@ python3 tools/gen_rb_samples.py build/gen/x0x_rb_samples.h >/dev/null
 python3 tools/gen_words.py firmware/words.tsv web/words build/gen/ann_words.h >/dev/null
 U="firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c firmware/src/dsp/bass303.c firmware/src/dsp/rb303.c
    firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/dsp/fxmem.c firmware/src/dsp/mixer.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/arp.c
-   firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c"
+   firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c firmware/src/app/specfft.c"
 # shellcheck disable=SC2086
 $CC ${X0X_HOST_O:--O2} -ffp-contract=off -std=c99 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-function -Wno-unused-parameter \
     -DX0X_HOST ${X0X_HOST_DEFS:-} -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o ${X0X_HOST_OUT:-build/host/x0x_host} host/x0x_host.c $U -lm

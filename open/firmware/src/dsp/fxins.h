@@ -161,6 +161,9 @@ const x0x_param_t *fxins_param(int model, int i);
 void fxins_set(fxins_t *s, int i, int v);
 /* in place; r = 0 for a mono strip */
 void fxins_process(fxins_t *s, float *l, float *r, int n);
+/* a piece of a stretch: it starts `at` samples after the place fxins_clock gave (PUMP, PUMPER and a synced TREMOLO
+ * follow the beat; before 0: an earlier stretch); more: the next call goes on with the same stretch */
+void fxins_process_at(fxins_t *s, float *l, float *r, int n, int at, int more);
 /* 1: it passes everything through (OFF or MIX 0), and nothing is on its way */
 int fxins_off(const fxins_t *s);
 /* its input has been silent a while and it stops running: what it remembers is let go, its knobs taken as set */

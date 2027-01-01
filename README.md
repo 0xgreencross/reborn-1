@@ -11,12 +11,13 @@ USB audio channel, a mixer with effects, and four skins to choose from, each wit
 - **Website and browser player:** [site/](site/)
 - **Back to the factory firmware:** [docs/BACK_TO_FACTORY.md](docs/BACK_TO_FACTORY.md)
 
-> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version. One tester has BETA 16 running on it. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. You can put M-VAVE's firmware back if you need to.
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version. One tester has ReBorn-1 running on it. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. You can put M-VAVE's firmware back if you need to.
 
 ## Install it
 
 ReBorn-1 is in beta, and you install it at your own risk. You need a computer with Chrome or Edge, and a USB cable that carries
-data. Installing erases the patterns and sounds saved on the FM-1. There are two ways, and both install the same firmware:
+data. The first time, installing erases the patterns and sounds saved on the FM-1. An update keeps your ReBorn-1 project, but back it
+up first. There are two ways, and both install the same firmware:
 
 - **Download it here.** Get the `.zip` from the [releases page](https://github.com/0xgreencross/reborn-1/releases), unzip it and
   open START HERE.html.

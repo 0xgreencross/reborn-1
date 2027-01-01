@@ -11,6 +11,13 @@
 #include <string.h>
 #include "drum808.h"
 #include "drum909.h"
+/* ATTACK was turned round after the golden renders were made: a pot of theirs is given as its turned one, as a saved project's is */
+static int turned(int kit808, int voice, int i, int val)
+{
+    const int att = kit808 ? (voice == D8_BD && i == 4) || (voice == D8_CP && i == 3)
+                           : (voice == DR_BD && i == 1) || (voice >= DR_LT && voice <= DR_HT && i == 3);
+    return att ? rbd_attack_turn(val) : val;
+}
 
 
 typedef struct { int voice, note, p[3], orb[3], sw; } snd_t;   /* our pots (-1: none) and ReBirth's bytes */
@@ -98,9 +105,9 @@ int main(int argc, char **argv)
                 if (script)
                     printf("P %d %d\n", s->orb[k], V[set][k]);
                 else if (kit)
-                    drum909_set(&d9, s->voice, s->p[k], V[set][k]);
+                    drum909_set(&d9, s->voice, s->p[k], turned(0, s->voice, s->p[k], V[set][k]));
                 else
-                    drum808_set(&d8, s->voice, s->p[k], V[set][k]);
+                    drum808_set(&d8, s->voice, s->p[k], turned(1, s->voice, s->p[k], V[set][k]));
             }
         for (b = h = 0; b < BLOCKS; b++) {
             if (h < 4 && HIT[h][0] == b) {

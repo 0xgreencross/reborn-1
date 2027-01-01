@@ -15,6 +15,17 @@ from pathlib import Path
 SITE, SRC = Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[1] / "src"
 HOME = "https://reborn.greencross.art/"
 NAME = "ReBorn-1"
+FILMS = """# films for Instagram's servers, which must be let in: only the search engines stay out
+User-agent: Googlebot
+User-agent: Googlebot-Video
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+User-agent: Baiduspider
+User-agent: Applebot
+Disallow: /film/
+
+"""
 # page: its address, title, description, card, what the card shows, the title on the card's link if shorter
 PAGES = {
     "src/index.html": ("", "ReBorn-1: groovebox firmware for the M-VAVE FM-1",
@@ -30,7 +41,7 @@ PAGES = {
         "The full ReBorn-1 manual: every button, screen, effect and setting of the groovebox firmware for the M-VAVE FM-1.",
         "manual", "The manual, beside the back of ReBorn-1's rack with its cables"),
     "../open/web/rack/index.html": ("control/", "Control your FM-1 from a phone, tablet or computer",
-        "All of ReBorn-1 on one big screen: mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.",
+        "ReBorn-1 on one big screen: the mixer, both 303s, 909, 808, effects, song and punch-ins. Connects to your FM-1 by Bluetooth or USB from the browser.",
         "control", "The control page's mixer with a strip for each part, under the words ALL OF IT IN REACH"),
     "src/versions/index.html": ("versions/", "ReBorn-1 version history: what changed in each beta",
         "Every public beta of ReBorn-1, the groovebox firmware for the M-VAVE FM-1: what is new, what was fixed, and when it came out.",
@@ -94,7 +105,7 @@ for f, (at, title, says, card, alt) in PAGES.items():
 
 urls = "".join(f"  <url><loc>{HOME}{at}</loc><lastmod>{date.today()}</lastmod></url>\n" for at, _, says, _, _ in PAGES.values() if says)
 (SRC / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
-(SRC / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {HOME}sitemap.xml\n")
+(SRC / "robots.txt").write_text(FILMS + f"User-agent: *\nAllow: /\n\nSitemap: {HOME}sitemap.xml\n")
 (SRC / "site.webmanifest").write_text(json.dumps({
     "name": "ReBorn-1", "short_name": "ReBorn-1", "description": PAGES["src/play/index.html"][2], "id": "/play/", "start_url": "/play/", "scope": "/",
     "display": "standalone", "background_color": "#15171a", "theme_color": "#15171a",

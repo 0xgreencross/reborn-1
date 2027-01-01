@@ -56,9 +56,9 @@
 #define FX_RM_D2 397
 #define FX_RM_D3 293
 #define FX_RM_G0 0.7f
-#define FX_RM_G1 0.7f
+#define FX_RM_G1 FX_RM_G0                 /* (two in a row share a gain: fx_rm_dif4) */
 #define FX_RM_G2 0.65f
-#define FX_RM_G3 0.65f
+#define FX_RM_G3 FX_RM_G2
 #define FX_RM_DIF_TOTAL (FX_RM_D0 + FX_RM_D1 + FX_RM_D2 + FX_RM_D3)
 /* Silent blocks in a row after which every ring holds only silence: ROOM is idle. */
 #define FX_RM_QUIET (FX_RM_NB(FX_RM_LMAX) + 2)
@@ -104,9 +104,14 @@ enum { FX_VOLUME, FX_DIST, FX_DRIVE, FX_COMP,
        FX_DL_TAPE, FX_DL_WIDTH, FX_NPARAMS };
 
 struct fxbus {
+    uint32_t dl_dirty;                /* the delay's of those, once fxbus_part has set them apart */
     uint32_t dirty;                   /* the knobs that moved, by bit: they play from the next stretch (declick.h) */
     uint8_t seen;                     /* it has played */
     uint8_t rv_now[2];                /* ROOM's DECAY and TONE as they play, on their way to the knobs' */
+    /* a stretch in pieces (fxbus_ret_room_on, fxbus_ret_delay_on): more to come; it has begun; its lines were silent as it
+     * began and nothing has come in since, for that many samples; what is looked at once, as it
+     * begins: the reverb's gain glides; the delay goes left and right */
+    struct { int32_t more, on, idle, skip, held; } rvp, dlp;
     float rv_cur;                     /* ROOM's output gain as it plays, gliding (< 0: unset) */
     dck_t ddck[2], tdck[2];           /* the delay's, the master section's */
     /* reverb */
@@ -146,10 +151,17 @@ void fxbus_process_st(fxbus_t *f, const float *dry_l, const float *dry_r, const 
 void fxbus_process_st_ret(fxbus_t *f, const float *dry_l, const float *dry_r, const float *rev, const float *dly,
                           float *out_l, float *out_r, float *ret_l, float *ret_r, int n);
 /* ReBorn-1: the returns apart (each into its own pair, zeroed first) and the master section alone */
+void fxbus_part(fxbus_t *f);     /* before fxbus_ret_room and fxbus_ret_delay on two cores */
 void fxbus_ret_room(fxbus_t *f, const float *rev, float *l, float *r, int n);
 void fxbus_ret_delay(fxbus_t *f, const float *dly, float *l, float *r, int n);
+/* more: the stretch goes on in the next call, in, l and r right behind this one's (the same sound, whole or in pieces of a
+ * multiple of 32) */
+void fxbus_ret_room_on(fxbus_t *f, const float *rev, float *l, float *r, int n, int more);
+void fxbus_ret_delay_on(fxbus_t *f, const float *dly, float *l, float *r, int n, int more);
 void fxbus_ret_delay_add(fxbus_t *f, const float *dly, float *l, float *r, int n);   /* onto l, r */
-void fxbus_tail_st(fxbus_t *f, float *out_l, float *out_r, int n);
+int fxbus_tail_ready(const fxbus_t *f);                  /* no knob of the mix's end waits: Dist may be early */
+int fxbus_dist_early(fxbus_t *f, int side, float *o, int n);       /* the tail's distortion on one side (1 = done) */
+void fxbus_tail_st(fxbus_t *f, float *out_l, float *out_r, int n, int dist_done, int more);   /* more: as fxbus_ret_room_on */
 int fxbus_nparams(void);
 const x0x_param_t *fxbus_param(int i);
 void fxbus_set(fxbus_t *f, int i, int value);

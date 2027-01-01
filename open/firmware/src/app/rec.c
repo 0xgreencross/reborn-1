@@ -20,7 +20,7 @@ static struct {
 static struct { uint8_t left, last; } wipe[RK_N] X0X_POOL;   /* steps still to clear (WIPE_HELD: until let go); the last cleared */
 static uint32_t take_new X0X_POOL;                     /* NORMAL: bit k: the next note of k starts its take */
 static struct { uint8_t on, part, v, rt, last; } roll X0X_POOL;   /* a roll's key held: the last step written */
-static struct { uint32_t t0; uint8_t on, beat; } count_in X0X_POOL;
+static struct { uint32_t t0; uint8_t on, beat, stops; } count_in X0X_POOL;
 static uint8_t rec_was X0X_POOL, rec_held X0X_POOL;    /* REC as it was before the press; 1: its hold was used */
 
 static int trk_of(int part, int v) { return part < NKIT ? part * NDRUM + v : NKIT * NDRUM + part - PART_303A; }
@@ -246,7 +246,7 @@ static void rec_tick(void)                             /* each pass of the main 
     int k, s, mic, ahead;
     if (count_in.on) {
         const uint32_t beat = (uint32_t)(60000.0f / seq.bpm), at = plat_ms() - count_in.t0;
-        if (!ui.rec || seq_busy(&seq))
+        if (!ui.rec || seq_busy(&seq) || seq.stops != count_in.stops)   /* (or a stop from outside: MIDI) */
             count_in.on = 0;
         else if (at >= 4u * beat) {
             count_in.on = 0;

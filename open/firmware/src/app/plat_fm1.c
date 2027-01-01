@@ -81,8 +81,8 @@ uint32_t plat_usb_peaks(uint16_t *pk)             /* every 4th frame of the ring
 #endif
 }
 
-/* the battery: ADC ch3 (its divider), smoothed by the main loop. The stock firmware's thresholds, as
- * melodee and dxsloop use them, give 0-3 bars; there is no charger line, so a USB host means power */
+/* the battery: ADC ch3 (its divider), smoothed by the main loop (batt.h). There is no charger line, so a USB host means
+ * power, and a plain charger can't be told from the battery */
 static int32_t batt_raw;
 int plat_battery(void)
 {
@@ -90,7 +90,10 @@ int plat_battery(void)
         return 4;
     if (!batt_raw)
         return -1;
-    return batt_raw >= 591 ? 3 : batt_raw >= 561 ? 2 : batt_raw >= 531 ? 1 : 0;
+    {
+        static int bars = -1;
+        return bars = batt_bars(batt_raw, bars);
+    }
 }
 
 /* LEDs: the picture is built off-line and copied one byte per column (Felucca: clearing
@@ -184,6 +187,7 @@ int plat_store_mark(uint32_t obj, uint32_t v)
     return rc;
 }
 int plat_store_marked(uint32_t obj, uint32_t *v) { return flash_ok ? st_marked(obj, v) : -1; }
+int plat_store_marks_left(uint32_t obj) { return flash_ok ? st_marks_left(obj) : -1; }
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max) { return flash_ok ? st_load_prev(obj, dst, max) : -1; }
 
 static volatile uint32_t audio_cpu_pct, audio_xruns, audio_peak_pct;
@@ -210,8 +214,36 @@ int plat_cpu2_set(int on)
 }
 static uint32_t cpu2_from;                       /* no job before then, fm1_ms (main_fm1.c, after the radio's start) */
 int plat_cpu2_on(void) { return fm1_c1_on && fm1_ms >= cpu2_from; }
-int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg) { return plat_cpu2_on() && fm1_cpu1_run(fn, arg); }
+/* a job of its own before the sound's (usb.c uac_places): whoever has the next one for the second core sees it done first */
+static void (*cpu2_first)(uint32_t);
+int plat_cpu2_ahead(void (*fn)(uint32_t))
+{
+    if (!plat_cpu2_on() || !fm1_cpu1_run(fn, 0))
+        return 0;
+    cpu2_first = fn;
+    return 1;
+}
+static __attribute__((noinline)) void cpu2_first_there(void)
+{
+    if (fm1_cpu1_wait())                                  /* (held from now on: here, then) */
+        cpu2_first(0);
+    cpu2_first = 0;
+}
+int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg)
+{
+    if (cpu2_first)
+        cpu2_first_there();
+    return plat_cpu2_on() && fm1_cpu1_run(fn, arg);
+}
 int plat_cpu2_wait(void) { return fm1_cpu1_wait(); }
+void plat_cpu2_mark(void) { fm1_cpu1_mark(); }
+int plat_cpu2_wait_mark(void) { return fm1_cpu1_wait_mark(); }
+void plat_cpu2_say(volatile uint32_t *at, uint32_t v) { fm1_cpu_say(at, v); }
+int plat_cpu2_take(cpu2_line_t w[2], uint32_t c, uint32_t bit) { return fm1_cpu_take(w[0].ready | w[1].ready, &w[c].mine, &w[1u - c].mine, bit); }
+int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v) { return fm1_cpu_see(a, b, v); }
+int plat_eq_start(const void *job) { return fm1_eq_start((const mx_eqjob_t *)job); }
+void plat_eq_wait(void) { fm1_eq_wait(); }
+void dsp_poll(void) { fm1_eq_poll(); }
 int plat_cpu2_gave_up(void) { return fm1_c1_gave_up; }
 uint32_t plat_cpu2_bad(void) { return fm1_c1_mb.bad; }
 uint8_t plat_vdc14_level, plat_sysvdd_level;    /* main_fm1.c, at start */
@@ -226,6 +258,14 @@ int plat_last_crash(uint32_t v[5])                   /* fm1_crash (.noinit): a w
     return 1;
 }
 static uint32_t main_stack_used(void);
+static uint32_t c1_stack_free(void)                  /* filled with a mark before that core starts (fm1_cpu1.h); the lowest 256 B: its guard */
+{
+    const uint32_t *p = _c1_ustack + 64, *top = _c1_ustack + FM1_C1_STACK_WORDS;
+    while (p < top && *p == FM1_C1_MARK)
+        p++;
+    return (uint32_t)(p - (_c1_ustack + 64)) * 4u;
+}
+static uint32_t spx_n;                                /* spectrum.c */
 static uint16_t splash_n, splash_max;                /* main_fm1.c */
 uint32_t plat_bbox(uint32_t *w, uint32_t max)        /* RK_CRASH: this run's black box, the last hang's, the last crash */
 {
@@ -247,7 +287,7 @@ uint32_t plat_bbox(uint32_t *w, uint32_t max)        /* RK_CRASH: this run's bla
         w[n++] = fm1_ble_bc.prev_addr;
         w[n++] = ble_hw_stat.isr_max_ticks;
         w[n++] = plat_irq_stack_used() | main_stack_used() << 16;
-        w[n++] = fm1_c1_gave_up | (uint32_t)fm1_c1_on << 8 | (fm1_c1_mb.bad & 0xFFFFu) << 16;
+        w[n++] = fm1_c1_gave_up | (uint32_t)fm1_c1_on << 8 | (uint32_t)fm1_eq_dead << 9 | (fm1_eq_runs & 63u) << 10 | (fm1_c1_mb.bad & 0xFFFFu) << 16;
         w[n++] = plat_power_regs;
 #if FELUCCA_UAC
         w[n++] = (uac.underruns & 0xFFFFu) | uac.overruns << 16;       /* the recording's faults on this side */
@@ -260,6 +300,11 @@ uint32_t plat_bbox(uint32_t *w, uint32_t max)        /* RK_CRASH: this run's bla
     a = (const uint32_t *)(const void *)&fm1_crash;
     for (i = 0; fm1_crash.magic == FM1_CRASH_MAGIC && i < sizeof fm1_crash / 4u && n < max; i++)
         w[n++] = a[i];
+    if (n + 8u <= max)
+        w[n++] = c1_stack_free() | engine_sound_restarts() << 16;   /* (eighth from the end) the second core's stack: bytes never
+                                                      * touched above its limit; times the sound had to start anew */
+    if (n + 7u <= max)
+        w[n++] = spx_n;                             /* the spectrum's pictures so far: how smooth it is */
     if (n + 6u <= max)
         w[n++] = splash_n | (uint32_t)splash_max << 16;   /* the boot splash: its frames, the longest in ms */
     if (n + 5u <= max) {                            /* always the last five: the Bluetooth link's own counts */

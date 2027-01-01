@@ -12,7 +12,10 @@
  * rosic_MipMappedWaveTable.cpp (fillWithSaw303 / fillWithSquare303), src/dsp/plugin.cpp
  * (pot ranges) and src/dsp/drive.h (Soft / RAT). */
 #include "bass303.h"
+#include "../../hal/pi32_dsp.h"
 #include "fastmath.h"
+#include "../../hal/pi32_tanhx.h"
+#include "../../hal/pi32_mix.h"
 
 #define FSO (BASS303_SR * (float)BASS303_OS)    /* oversampled rate */
 
@@ -30,6 +33,11 @@ static float c_db2lin(float db) { return c_exp2f(db * 0.166096405f); }      /* f
 /* The render's passes (one call a sub-block): each register-allocated on its own, so a change elsewhere in the
  * render does not reshuffle (and spill) the hot loops */
 #define BASS303_PASS __attribute__((noinline))
+#ifdef __PI32V2__
+#define BASS303_TWICE _Pragma("clang loop unroll_count(2)")       /* two samples a turn: a jump takes 8 clocks */
+#else
+#define BASS303_TWICE
+#endif
 /* Unroll the loop that follows by two: clang's pragma; other compilers (the host tests' gcc) unroll as they choose */
 #if defined(__clang__)
 #define BASS303_UNROLL2 _Pragma("clang loop unroll_count(2)")
@@ -251,7 +259,7 @@ static void rat_tone(bass303_t *b)
 static void drv_gains(bass303_t *b)
 {
     const float x = b->drv_x, *t = b->drv_cur == BASS303_DRV_RAT ? makeup_rat : makeup_soft;
-    int p = (int)x;
+    int p = x >= 0.0f && x <= 127.0f ? (int)x : 0;    /* (never outside: but then not outside the table either) */
     float rise = DRV_RISE * x * (1.0f / 127.0f), f = x - (float)p, m = t[p];
     if (f > 0.0f && p < 127)
         m += (t[p + 1] - m) * f;
@@ -496,6 +504,7 @@ static float slew_to(float *cur, float tgt, int n, float snap)
 
 /* Return whether the drive runs: it is on, or fading out. */
 static int drv_running(const bass303_t *b) { return drive_on(b) || b->drv_wet > 0.0f; }
+int bass303_drive_cost(const bass303_t *b) { return !drv_running(b) ? 0 : 58; }
 
 /* Set the drive's coefficients for its type and drv_x. */
 static void drv_params(bass303_t *b)
@@ -803,20 +812,13 @@ static inline float bql_run(bass303_bql_t *q, float x)          /* bq_run */
     return y;
 }
 
-static inline float bql_run0(bass303_bql_t *q)                  /* bq_run(q, 0.0f), b0, b1, b2 > 0 */
-{
-    float y = 0.0f + q->z1;
-    q->z1 = (0.0f - q->a1 * y) + q->z2;
-    q->z2 = 0.0f - q->a2 * y;
-    return y;
-}
-
 /* biquad q (state z) over x[0..n) in place, times g (rising by dg a sample: the slew) */
 static void bq_pass(const bass303_bq_t *q, bass303_bqz_t *z, float *x, int n, float g, float dg)
 {
     bass303_bql_t l;
     int i;
     bq_get(&l, q, z);
+    BASS303_TWICE
     for (i = 0; i < n; i++) {
         x[i] = bql_run(&l, x[i]) * g;
         g += dg;
@@ -830,10 +832,16 @@ static void up_pass(bass303_t *b, const float *x, float *u, int n)
     bass303_bql_t l;
     int i;
     bq_get(&l, &bass303_k.up_lp, &b->up_lp);
+    l.z2 = 0.0f - l.z2;                                /* (kept the other way round: the sums with 0 are gone) */
+    BASS303_TWICE
     for (i = 0; i < n; i++) {
-        u[2 * i] = 2.0f * bql_run(&l, x[i]);
-        u[2 * i + 1] = 2.0f * bql_run0(&l);
+        const float a = x[i], y = l.b0 * a + l.z1, y1 = l.b1 * a - l.a1 * y - l.z2;
+        u[2 * i] = y + y;
+        u[2 * i + 1] = y1 + y1;
+        l.z1 = l.b2 * a - l.a2 * y - l.a1 * y1;
+        l.z2 = l.a2 * y1;
     }
+    l.z2 = 0.0f - l.z2;
     bq_put(&l, &b->up_lp);
 }
 
@@ -843,6 +851,7 @@ static void down_pass(bass303_t *b, const float *u, float *y, int n, float g, fl
     bass303_bql_t l;
     int i;
     bq_get(&l, &bass303_k.down_lp, &b->down_lp);
+    BASS303_TWICE
     for (i = 0; i < n; i++) {
         bql_run(&l, u[2 * i]);
         y[i] = bql_run(&l, u[2 * i + 1]) * g;
@@ -856,6 +865,7 @@ static void dcb_pass(bass303_t *b, float *x, int n, float g, float dg)
 {
     float x1 = b->dcb_x1, y1 = b->dcb_y1;
     int i;
+    BASS303_TWICE
     for (i = 0; i < n; i++) {
         float y = x[i], yh = y - x1 + 0.9996f * y1;
         x1 = y;
@@ -872,11 +882,9 @@ static void dcb_pass(bass303_t *b, float *x, int n, float g, float dg)
 static BASS303_PASS void drive_soft(bass303_t *b, float *out, int n, const float *g)
 {
     float u[2 * BASS303_DSUB];
-    int i;
     bq_pass(&bass303_k.s_pre, &b->s_pre, out, n, g[0], g[1]);
     up_pass(b, out, u, n);
-    for (i = 0; i < 2 * n; i++)
-        u[i] = fm_tanhf(u[i] + 0.15f) - 0.14888503f;
+    pi32_tanh_bias(u, 2 * n, 0.15f, 0.14888503f);
     down_pass(b, u, out, n, g[2], g[3]);
     bq_pass(&bass303_k.s_post, &b->s_post, out, n, 1.0f, 0.0f);
     dcb_pass(b, out, n, g[4], g[5]);
@@ -988,6 +996,7 @@ static void drive_block(bass303_t *b, float *out, int n)
         float *o = out + i, g[6], c0[9], w0, w1, v0, r;
         int on, glide = 0;
         ns = n - i < BASS303_DSUB ? n - i : BASS303_DSUB;
+        DSP_POLL();
         if (b->drv_wet <= 0.0f)                                /* from the bypass: fresh, at the pot */
             drv_start(b);
         on = drive_on(b) && b->drv_cur == b->drv_type;         /* (another type: fade out first) */
@@ -1184,14 +1193,88 @@ static inline __attribute__((always_inline)) void osc_samples(bass303_t *b, cons
     b->hp1_y1 = hp1y;
 }
 
+#if BASS303_OS == 2 && defined(__PI32V2__)
+/* What few values need, apart, so that the loops below stay in the registers */
+static BASS303_PASS float step_edge(float t, float inc) { return blep(t, inc); }
+static BASS303_PASS float sqr_edge(float phase)
+{
+    return fm_tanhf(69.98419960f * (phase + phase - 1.0f) + 4.37f) + bass303_k.sq_dc;
+}
+#endif
+
+/* osc_samples' saw at two values a sample, with the step's correction (blep), which only the values next to the step
+ * need, out of the way. The wave is kept without Open303's inversion: the highpass takes a difference, turned round. */
 static BASS303_PASS void run_osc_saw(bass303_t *b, const bass303_cs_t *cs, float *hb, int n)
 {
+#if BASS303_OS == 2 && defined(__PI32V2__)
+    const float b0 = bass303_k.hp1_b0, a1 = bass303_k.hp1_a1;
+    float phase = b->phase, x1 = -b->hp1_x1, y = b->hp1_y1;
+    const float *const end = hb + 2 * n;
+    BASS303_UNROLL2
+    do {
+        const float inc = cs->inc;
+        int q;
+        cs += 1;
+        for (q = 0; q < 2; q++) {
+            float t = phase + 0.5f, x;
+            const float t1 = t - 1.0f;
+            t = t >= 1.0f ? t1 : t;
+            x = t + t - 1.0f;
+            if (__builtin_expect(t < inc || t > 1.0f - inc, 0))
+                x -= step_edge(t, inc);
+            phase += inc;
+            {
+                const float p1 = phase - 1.0f;
+                phase = phase >= 1.0f ? p1 : phase;
+            }
+            y = b0 * (x1 - x) + a1 * y;
+            x1 = x;
+            *hb++ = y;
+        }
+    } while (hb != end);
+    b->phase = phase;
+    b->hp1_x1 = -x1;
+    b->hp1_y1 = y;
+#else
     osc_samples(b, cs, hb, n, BASS303_OS, 0);
+#endif
 }
 
+/* and its square */
 static BASS303_PASS void run_osc_sqr(bass303_t *b, const bass303_cs_t *cs, float *hb, int n)
 {
+#if BASS303_OS == 2 && defined(__PI32V2__)
+    const float b0 = bass303_k.hp1_b0, a1 = bass303_k.hp1_a1, sq_dc = bass303_k.sq_dc, lo = -1.0f + sq_dc, hi = 1.0f + sq_dc;
+    float phase = b->phase, x1 = b->hp1_x1, y = b->hp1_y1;
+    const float *const end = hb + 2 * n;
+    do {
+        const float inc = cs->inc;
+        int q;
+        cs += 1;
+        _Pragma("clang loop unroll(full)")
+        for (q = 0; q < 2; q++) {
+            float x = phase < 0.4f ? lo : hi;                  /* tanh past -9 and 9: -1 and 1 */
+            if (__builtin_expect(phase >= 0.4f && phase <= 0.55f, 0))
+                x = sqr_edge(phase);
+            if (__builtin_expect(phase < inc || phase > 1.0f - inc, 0))
+                x -= 0.5f * bass303_k.sq_h * step_edge(phase, inc);
+            x *= 0.5f;
+            phase += inc;
+            {
+                const float p1 = phase - 1.0f;
+                phase = phase >= 1.0f ? p1 : phase;
+            }
+            y = b0 * (x - x1) + a1 * y;
+            x1 = x;
+            *hb++ = y;
+        }
+    } while (hb != end);
+    b->phase = phase;
+    b->hp1_x1 = x1;
+    b->hp1_y1 = y;
+#else
     osc_samples(b, cs, hb, n, BASS303_OS, 1);
+#endif
 }
 
 /* 1c: the TeeBeeFilter (its feedback through the highpass) on x's n * nos values, in place */
@@ -1224,15 +1307,25 @@ static inline __attribute__((always_inline)) void ladder_samples(bass303_t *b, c
     b->fb_y1 = fby;
 }
 
-static BASS303_PASS void run_ladder(bass303_t *b, const bass303_cs_t *cs, float *x, int n)
+static BASS303_PASS void run_ladder(bass303_t *b, bass303_cs_t *cs, float *x, int n)
 {
+#if BASS303_OS == 2 && defined(__PI32V2__)
+    float o = *--x, k = cs[0].k, f, v, p = b->fb_x1, q, z = b->fb_y1, y1 = b->f_y1, y2 = b->f_y2, y3 = b->f_y3, y4 = b->f_y4;
+    const float b0 = bass303_k.fbhp_b0, a1 = bass303_k.fbhp_a1;
+    cs[n - 1].inc = -1.0f;                                     /* (the oscillator is done with it) */
+    PI32_LADDER(cs, x, o, k, f, v, p, q, z, y1, y2, y3, y4, b0, a1);
+    *x = o;
+    b->f_y1 = y1, b->f_y2 = y2, b->f_y3 = y3, b->f_y4 = y4;
+    b->fb_x1 = p, b->fb_y1 = z;
+#else
     ladder_samples(b, cs, x, n, BASS303_OS);
+#endif
 }
 
 /* pass 1: the voice, nos values a sample into osb */
 static void run_voice(bass303_t *b, float *ab, float *osb, int n, int nos)
 {
-    bass303_cs_t cs[BASS303_SUB];
+    bass303_cs_t cs[BASS303_SUB + 1];                           /* (PI32_LADDER reads the one past the last) */
     run_control(b, cs, ab, n);
     if (nos == BASS303_OS) {
         if (b->wave)
@@ -1284,28 +1377,38 @@ static BASS303_PASS void run_amp(bass303_t *b, float *ab, int n)
 
 #if BASS303_OS == 2
 /* pass 3: decim_hb1 on each pair. In a chain of allpass sections a section's input is the one before's output,
- * so its x1 is the previous section's y1: each path keeps four values (x, then the three y1) */
+ * so its x1 is the previous section's y1: each path keeps four values (x, then the three y1). A loop for each path: both
+ * together don't fit the registers */
 static BASS303_PASS void run_decim(bass303_t *b, const float *osb, float *out, int n)
 {
     bass303_ap_t *s = b->hb1;
-    float a0 = s[0].x1, a1 = s[0].y1, a2 = s[2].y1, a3 = s[4].y1;    /* newer samples: s[0], s[2], s[4] */
-    float c0 = s[1].x1, c1 = s[1].y1, c2 = s[3].y1, c3 = s[5].y1;    /* older: s[1], s[3], s[5] */
     int i;
-    BASS303_UNROLL2                            /* (no register moves for the state between samples) */
-    for (i = 0; i < n; i++) {
-        float xo = osb[2 * i], xn = osb[2 * i + 1], p0, p1, p2, q0, q1, q2;
-        p0 = 0.068204076f * (xn - a1) + a0;
-        q0 = 0.240270358f * (xo - c1) + c0;
-        p1 = 0.448676236f * (p0 - a2) + a1;
-        q1 = 0.641122367f * (q0 - c2) + c1;
-        p2 = 0.799997564f * (p1 - a3) + a2;
-        q2 = 0.934482236f * (q1 - c3) + c2;
-        a0 = xn, a1 = p0, a2 = p1, a3 = p2;
-        c0 = xo, c1 = q0, c2 = q1, c3 = q2;
-        out[i] = 0.5f * (p2 + q2);
+    {                                          /* newer samples: s[0], s[2], s[4] */
+        float a0 = s[0].x1, a1 = s[0].y1, a2 = s[2].y1, a3 = s[4].y1;
+        BASS303_UNROLL2                        /* (no register moves for the state between samples) */
+        for (i = 0; i < n; i++) {
+            const float xn = osb[2 * i + 1];
+            const float p0 = 0.068204076f * (xn - a1) + a0;
+            const float p1 = 0.448676236f * (p0 - a2) + a1;
+            const float p2 = 0.799997564f * (p1 - a3) + a2;
+            a0 = xn, a1 = p0, a2 = p1, a3 = p2;
+            out[i] = p2;
+        }
+        s[0].x1 = a0, s[0].y1 = s[2].x1 = a1, s[2].y1 = s[4].x1 = a2, s[4].y1 = a3;
     }
-    s[0].x1 = a0, s[0].y1 = s[2].x1 = a1, s[2].y1 = s[4].x1 = a2, s[4].y1 = a3;
-    s[1].x1 = c0, s[1].y1 = s[3].x1 = c1, s[3].y1 = s[5].x1 = c2, s[5].y1 = c3;
+    {                                          /* older: s[1], s[3], s[5] */
+        float c0 = s[1].x1, c1 = s[1].y1, c2 = s[3].y1, c3 = s[5].y1;
+        BASS303_UNROLL2
+        for (i = 0; i < n; i++) {
+            const float xo = osb[2 * i];
+            const float q0 = 0.240270358f * (xo - c1) + c0;
+            const float q1 = 0.641122367f * (q0 - c2) + c1;
+            const float q2 = 0.934482236f * (q1 - c3) + c2;
+            c0 = xo, c1 = q0, c2 = q1, c3 = q2;
+            out[i] = 0.5f * (out[i] + q2);
+        }
+        s[1].x1 = c0, s[1].y1 = s[3].x1 = c1, s[3].y1 = s[5].x1 = c2, s[5].y1 = c3;
+    }
 }
 #elif BASS303_OS == 4
 static BASS303_PASS void run_decim(bass303_t *b, const float *osb, float *out, int n)
@@ -1360,6 +1463,7 @@ static void run(bass303_t *b, float *out, int n)
     int i, ns;
     for (i = 0; i < n; i += ns) {
         ns = n - i < BASS303_SUB ? n - i : BASS303_SUB;
+        DSP_POLL();
 #if BASS303_OS > 1
         if (!BASS303_LITE || !b->lite) {
             run_voice(b, ab, osb, ns, BASS303_OS);
@@ -1380,16 +1484,12 @@ static void run(bass303_t *b, float *out, int n)
 
 void bass303_post(bass303_t *b, float *io, int n)
 {
-    int i;
     if (drv_running(b)) {                        /* the drive sees the voice at DRV_REF (run_amp) */
-        for (i = 0; i < n; i++)
-            io[i] *= DRV_REF;
+        pi32_mulk(io, DRV_REF, n);
         drive_block(b, io, n);
     } else {                                     /* Volume, gliding as run_amp's */
-        float g = b->vol_g;
-        const float dg = slew_to(&b->vol_g, b->amp_scaler, n, b->amp_scaler * 1e-4f);
-        for (i = 0; i < n; i++, g += dg)
-            io[i] *= g;
+        const float g = b->vol_g, dg = slew_to(&b->vol_g, b->amp_scaler, n, b->amp_scaler * 1e-4f);
+        pi32_mulr(io, g, dg, n);
     }
     b->dcb_x1 = fm_flush(b->dcb_x1);
     b->dcb_y1 = fm_flush(b->dcb_y1);
@@ -1397,10 +1497,8 @@ void bass303_post(bass303_t *b, float *io, int n)
 
 void bass303_render(bass303_t *b, float *out, int n)
 {
-    int i;
     if (b->idle) {
-        for (i = 0; i < n; i++)
-            out[i] = 0.0f;
+        pi32_zero(out, n);
         idle_advance(b, n);
         return;
     }

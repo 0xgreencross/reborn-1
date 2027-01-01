@@ -21,12 +21,14 @@ typedef struct {
 #define SEQ_NOINIT __attribute__((section(".noinit")))
 #endif
 static seq_ev_t evq[SEQ_NEV] SEQ_NOINIT;
+static uint32_t ev_top;                          /* no live one from here on: most of the time there is none at all */
 static uint32_t early_pend[NTRACKS] SEQ_NOINIT;  /* tracks (bit v; a 303: bit 0) whose next step already went early */
 static void ev_clear(void)
 {
     int i;
     for (i = 0; i < SEQ_NEV; i++)
         evq[i].live = 0;
+    ev_top = 0;
     for (i = 0; i < NTRACKS; i++)
         early_pend[i] = 0;
 }
@@ -36,6 +38,8 @@ static seq_ev_t *ev_new(uint32_t due)
     for (i = 0; i < SEQ_NEV; i++)
         if (!evq[i].live) {
             evq[i].live = 1;
+            if (ev_top <= (uint32_t)i)
+                ev_top = (uint32_t)i + 1u;
             evq[i].due = due;
             evq[i].pitch = 0;
             evq[i].rsv = 0;
@@ -661,14 +665,16 @@ static uint32_t fire_step(seq_t *s, int t, const seq_sink_t *o)
     return changed;
 }
 
-static void restart(seq_t *s, uint32_t parts)  /* parts whose pattern switched: from step 1 (not the 909's) */
+/* parts whose pattern switched: from step 1 (not the 909's), as far into the sample as the 909's own (carry): a sample apart from it, every step
+ * after cut the sound twice */
+static void restart(seq_t *s, uint32_t parts, uint32_t carry)
 {
     int t;
     for (t = 1; t < NTRACKS; t++) {
         if (!(parts >> t & 1u))
             continue;
         s->t[t].started = 0;
-        s->t[t].to_next = 0;                         /* at once, on the clock too: this tick is their step 1 (a */
+        s->t[t].to_next = carry;                     /* at once, on the clock too: this tick is their step 1 (a */
         s->t[t].swing_delay = 0;                     /* NEVER here cancelled the step the tick had armed, and they */
         s->t[t].ext_ticks = 0;                       /* played a tick after the 909 from then on: fm1-x0x#26) */
         s->t[t].bars = 0;
@@ -942,7 +948,7 @@ static void ext_ticks(seq_t *s, uint32_t n)
 static int fire_events(seq_t *s, const seq_sink_t *o)
 {
     int i, fired = 0;
-    for (i = 0; i < SEQ_NEV; i++) {
+    for (i = 0; i < (int)ev_top; i++) {               /* (ev_top grows if one of them queues another) */
         seq_ev_t *e = &evq[i];
         if (!e->live || e->due >= 256u)
             continue;
@@ -977,6 +983,8 @@ static int fire_events(seq_t *s, const seq_sink_t *o)
             break;
         }
     }
+    while (ev_top && !evq[ev_top - 1u].live)
+        ev_top--;
     return fired;
 }
 
@@ -988,7 +996,7 @@ uint32_t seq_until_event(seq_t *s, uint32_t n)
         m = e;
     if (!s->playing)
         return m ? m : 1;
-    for (t = 0; t < SEQ_NEV; t++)
+    for (t = 0; t < (int)ev_top; t++)
         if (evq[t].live && (e = evq[t].due >> 8) < m)
             m = e;
     if ((e = rep_until()) < m)
@@ -1000,11 +1008,21 @@ uint32_t seq_until_event(seq_t *s, uint32_t n)
         if (s->t[t].to_off && (e = s->t[t].to_off >> 8) < m)
             m = e;
     }
-    if (!s->ext && s->send_clock && (e = s->clk_to_next >> 8) < m)
-        m = e;
-    return m ? m : 1;
+    return m ? m : 1;                               /* (MIDI clocks out don't cut the sound: clocks_out) */
 }
 
+/* MIDI clock out, 24 a quarter: k samples pass, and the clocks due before their end go out. The sound is not cut at them (a
+ * block in two pieces is up to 15 points dearer): what is sent leaves after the audio interrupt either way. */
+static void clocks_out(seq_t *s, uint32_t k, const seq_sink_t *o)
+{
+    uint32_t e, guard = 64u;
+    while ((e = s->clk_to_next >> 8) < k && --guard) {
+        k -= e;
+        midi(o, 0xF8, 0, 0);
+        s->clk_to_next = (s->clk_to_next & 255u) + seq_step_q8(s, RATE_16) / 6u;
+    }
+    s->clk_to_next -= k << 8;
+}
 static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
 {
     int t, guard;
@@ -1079,8 +1097,8 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
             tr->to_off = tr->to_off > dq ? tr->to_off - dq : 1;   /* 1: due, still "set" */
     }
     if (!s->ext && s->send_clock)
-        s->clk_to_next = s->clk_to_next > dq ? s->clk_to_next - dq : 0;
-    for (t = 0; t < SEQ_NEV; t++)
+        clocks_out(s, k, o);                        /* those before the end of this stretch, in their order with its notes */
+    for (t = 0; t < (int)ev_top; t++)
         if (evq[t].live)
             evq[t].due = evq[t].due > dq ? evq[t].due - dq : 0;
     /* fire what is due; the drum part first, since its wrap may switch the pattern */
@@ -1093,9 +1111,9 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
                 fired = 1;
             }
             if (tr->to_next < 256u) {
-                uint32_t ch = fire_step(s, t, o);
+                const uint32_t at = tr->to_next, ch = fire_step(s, t, o);
                 if (ch)
-                    restart(s, ch);                   /* a part's new pattern starts on step 1 */
+                    restart(s, ch, at);                   /* a part's new pattern starts on step 1 */
                 fired = 1;
             }
         }
@@ -1103,9 +1121,9 @@ static void advance(seq_t *s, uint32_t k, const seq_sink_t *o)
         if (!fired)
             break;
     }
-    if (!s->ext && s->send_clock && s->clk_to_next < 256u) {
+    if (!s->ext && s->send_clock && s->clk_to_next < 256u) {     /* (one at the very end: after the notes there) */
         midi(o, 0xF8, 0, 0);
-        s->clk_to_next += seq_step_q8(s, RATE_16) / 6u;           /* 24 ppqn */
+        s->clk_to_next += seq_step_q8(s, RATE_16) / 6u;
     }
 }
 
@@ -1116,6 +1134,7 @@ void seq_stop(seq_t *s)
      * requests when this Stop is processed at the next audio update. */
     s->req_start = s->req_cont = 0;
     s->req_stop = 1;
+    s->stops++;
 }
 void seq_continue(seq_t *s) { s->req_cont = 1; }
 void seq_sync(seq_t *s) { s->req_sync = 1; }

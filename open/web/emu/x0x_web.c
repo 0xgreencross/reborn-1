@@ -241,7 +241,7 @@ __attribute__((used, visibility("default"))) int web_save(void)
 }
 
 /* the USB channels' lowest and highest sample since the last web_peaks_clear: web_peaks()[ch * 2 .. + 1], ch as USB_CH_*
- * (the mean of a stereo pair) */
+ * (the mean of a stereo pair; the FX stem comes a side at a time, 8 and 9) */
 static float stem_pk[10][2];
 static void web_stem(uint32_t ch, const float *l, const float *r, float g, uint32_t n)
 {

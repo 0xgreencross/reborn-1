@@ -1,0 +1,424 @@
+# A reverb and a delay that sleep and wake in the middle of a block, in slices: what they catch up on goes nowhere the mix has been
+wait 30
+param 4 0 7 74
+param 4 0 11 46
+param 4 0 8 112
+param 4 0 9 85
+param 4 0 13 1
+param 4 0 15 0
+param 4 2 0 6
+param 4 2 1 24
+param 4 2 2 37
+param 4 2 3 40
+param 4 2 4 122
+param 4 2 5 72
+param 4 3 0 2
+param 4 3 1 64
+param 4 3 2 76
+param 4 3 3 100
+param 4 3 4 20
+param 4 3 5 24
+param 5 0 13 90
+param 5 0 14 40
+param 5 0 15 40
+param 5 0 1 0
+param 5 0 2 0
+param 5 1 13 0
+param 5 1 14 0
+param 5 1 15 0
+param 5 1 1 50
+param 5 1 2 0
+param 5 2 13 90
+param 5 2 14 40
+param 5 2 15 40
+param 5 2 1 50
+param 5 2 2 50
+param 5 3 13 0
+param 5 3 14 0
+param 5 3 15 90
+param 5 3 1 50
+param 5 3 2 0
+param 4 4 0 90
+param 4 4 1 1
+param 4 4 2 64
+param 4 4 4 38
+param 4 4 5 64
+param 4 4 7 60
+param 4 4 8 73
+param 4 5 0 90
+param 4 5 1 1
+param 4 5 2 64
+param 4 5 4 64
+param 4 5 5 46
+param 4 5 7 60
+param 4 5 8 65
+param 4 6 0 0
+param 4 6 1 0
+param 4 6 2 64
+param 4 6 4 64
+param 4 6 5 91
+param 4 6 7 0
+param 4 7 0 0
+param 4 7 1 0
+param 4 7 2 64
+param 4 7 4 92
+param 4 7 5 64
+param 4 7 7 0
+param 4 8 0 90
+param 4 8 1 0
+param 4 8 2 64
+param 4 8 4 64
+param 4 8 5 67
+param 4 8 7 0
+param 4 6 11 0
+param 4 6 12 0
+param 4 6 13 0
+param 4 6 14 90
+param 4 6 15 0
+param 4 7 11 0
+param 4 7 12 40
+param 4 7 13 90
+param 4 7 14 0
+param 4 7 15 0
+param 4 5 11 0
+param 4 5 12 0
+param 4 5 13 0
+param 4 5 14 0
+param 4 5 15 0
+param 4 4 11 40
+param 4 4 12 0
+param 4 4 13 40
+param 4 4 14 40
+param 4 4 15 0
+param 5 10 0 8
+param 5 10 6 5
+param 5 11 0 16
+param 5 11 6 3
+param 5 2 0 0
+wait 60
+tap PLAY
+midi 99 31 7F
+midi 99 26 7F
+midi 99 2E 7F
+midi 9A 2E 6F
+midi 9A 27 6F
+midi 91 29 7F
+wait 76
+midi 81 29 00
+wait 3500
+midi 99 27 7F
+midi 99 24 7F
+midi 99 26 7F
+midi 9A 31 6F
+midi 9A 2A 6F
+midi 91 28 7F
+wait 41
+midi 81 28 00
+param 4 2 3 47
+midi 99 31 7F
+midi 99 27 7F
+midi 99 2E 7F
+midi 9A 27 6F
+midi 9A 2A 6F
+midi 91 2E 7F
+wait 116
+midi 81 2E 00
+param 4 2 0 7
+midi 99 27 7F
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 31 6F
+midi 9A 24 6F
+midi 91 2B 7F
+wait 87
+midi 81 2B 00
+param 4 4 0 30
+param 4 4 1 0
+param 4 4 2 56
+param 4 4 4 64
+param 4 4 5 22
+param 4 4 7 110
+param 4 4 8 64
+midi 99 31 7F
+midi 99 27 7F
+midi 99 2A 7F
+midi 9A 24 6F
+midi 9A 26 6F
+midi 91 2F 7F
+wait 75
+midi 81 2F 00
+tap PLAY
+midi 99 24 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 2E 6F
+midi 9A 26 6F
+midi 91 28 7F
+wait 97
+midi 81 28 00
+param 4 0 8 109
+midi 99 24 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 2E 6F
+midi 9A 24 6F
+midi 91 29 7F
+wait 105
+midi 81 29 00
+param 4 0 7 0
+midi 99 26 7F
+midi 99 24 7F
+midi 99 31 7F
+midi 9A 24 6F
+midi 9A 2A 6F
+midi 91 2A 7F
+wait 120
+midi 81 2A 00
+param 4 7 0 30
+param 4 7 1 0
+param 4 7 2 29
+param 4 7 4 88
+param 4 7 5 79
+param 4 7 7 110
+param 4 7 8 110
+midi 99 2A 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 31 6F
+midi 9A 2A 6F
+midi 91 25 7F
+wait 83
+midi 81 25 00
+midi 99 27 7F
+midi 99 2E 7F
+midi 99 31 7F
+midi 9A 31 6F
+midi 9A 2E 6F
+midi 91 2C 7F
+wait 45
+midi 81 2C 00
+param 4 0 12 98
+midi 99 31 7F
+midi 99 2A 7F
+midi 99 27 7F
+midi 9A 26 6F
+midi 9A 2E 6F
+midi 91 2C 7F
+wait 65
+midi 81 2C 00
+param 4 0 4 45
+midi 99 2A 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 27 6F
+midi 9A 26 6F
+midi 91 2A 7F
+wait 114
+midi 81 2A 00
+midi 99 2A 7F
+midi 99 2E 7F
+midi 99 27 7F
+midi 9A 2A 6F
+midi 9A 24 6F
+midi 91 25 7F
+wait 72
+midi 81 25 00
+param 4 2 5 59
+midi 99 2A 7F
+midi 99 27 7F
+midi 99 26 7F
+midi 9A 2A 6F
+midi 9A 26 6F
+midi 91 2D 7F
+wait 50
+midi 81 2D 00
+param 4 0 5 107
+midi 99 24 7F
+midi 99 2A 7F
+midi 99 31 7F
+midi 9A 24 6F
+midi 9A 26 6F
+midi 91 28 7F
+wait 80
+midi 81 28 00
+param 4 4 0 30
+param 4 4 1 0
+param 4 4 2 64
+param 4 4 4 64
+param 4 4 5 64
+param 4 4 7 0
+midi 99 2E 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 26 6F
+midi 9A 2A 6F
+midi 91 28 7F
+wait 95
+midi 81 28 00
+param 4 6 11 40
+param 4 6 12 40
+param 4 6 13 90
+param 4 6 14 0
+param 4 6 15 0
+param 4 7 11 40
+param 4 7 12 0
+param 4 7 13 0
+param 4 7 14 40
+param 4 7 15 0
+param 4 5 11 40
+param 4 5 12 40
+param 4 5 13 90
+param 4 5 14 40
+param 4 5 15 90
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 0
+param 4 4 14 40
+param 4 4 15 0
+midi 99 31 7F
+midi 99 27 7F
+midi 99 2A 7F
+midi 9A 31 6F
+midi 9A 2E 6F
+midi 91 24 7F
+wait 38
+midi 81 24 00
+param 4 7 0 90
+param 4 7 1 1
+param 4 7 2 64
+param 4 7 4 64
+param 4 7 5 64
+param 4 7 7 0
+param 4 7 8 100
+midi 99 2A 7F
+midi 99 27 7F
+midi 99 26 7F
+midi 9A 2E 6F
+midi 9A 31 6F
+midi 91 2B 7F
+wait 71
+midi 81 2B 00
+param 4 6 11 40
+param 4 6 12 90
+param 4 6 13 90
+param 4 6 14 0
+param 4 6 15 90
+param 4 7 11 0
+param 4 7 12 0
+param 4 7 13 0
+param 4 7 14 0
+param 4 7 15 0
+param 4 5 11 40
+param 4 5 12 0
+param 4 5 13 0
+param 4 5 14 0
+param 4 5 15 0
+param 4 4 11 90
+param 4 4 12 90
+param 4 4 13 0
+param 4 4 14 0
+param 4 4 15 90
+midi 99 26 7F
+midi 99 24 7F
+midi 99 31 7F
+midi 9A 31 6F
+midi 9A 2A 6F
+midi 91 29 7F
+wait 101
+midi 81 29 00
+param 4 0 5 83
+midi 99 26 7F
+midi 99 27 7F
+midi 99 2E 7F
+midi 9A 24 6F
+midi 9A 2E 6F
+midi 91 25 7F
+wait 110
+midi 81 25 00
+param 4 7 0 30
+param 4 7 1 1
+param 4 7 2 52
+param 4 7 4 64
+param 4 7 5 51
+param 4 7 7 110
+param 4 7 8 52
+midi 99 31 7F
+midi 99 27 7F
+midi 99 26 7F
+midi 9A 24 6F
+midi 9A 2A 6F
+midi 91 2A 7F
+wait 74
+midi 81 2A 00
+param 4 8 0 30
+param 4 8 1 0
+param 4 8 2 64
+param 4 8 4 64
+param 4 8 5 78
+param 4 8 7 60
+param 4 8 8 120
+midi 99 31 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 31 6F
+midi 9A 2A 6F
+midi 91 2F 7F
+wait 40
+midi 81 2F 00
+param 4 3 5 67
+midi 99 2A 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 2A 6F
+midi 9A 31 6F
+midi 91 2B 7F
+wait 64
+midi 81 2B 00
+midi 99 31 7F
+midi 99 27 7F
+midi 99 2A 7F
+midi 9A 2E 6F
+midi 9A 2A 6F
+midi 91 2E 7F
+wait 61
+midi 81 2E 00
+param 4 2 3 41
+midi 99 2A 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 24 6F
+midi 9A 2A 6F
+midi 91 28 7F
+wait 50
+midi 81 28 00
+param 4 6 11 0
+param 4 6 12 0
+param 4 6 13 0
+param 4 6 14 90
+param 4 6 15 0
+param 4 7 11 0
+param 4 7 12 0
+param 4 7 13 90
+param 4 7 14 0
+param 4 7 15 0
+param 4 5 11 0
+param 4 5 12 40
+param 4 5 13 40
+param 4 5 14 40
+param 4 5 15 0
+param 4 4 11 90
+param 4 4 12 40
+param 4 4 13 0
+param 4 4 14 0
+param 4 4 15 0
+midi 99 24 7F
+midi 99 26 7F
+midi 99 2A 7F
+midi 9A 2A 6F
+midi 9A 26 6F
+midi 91 27 7F
+wait 66
+midi 81 27 00
+param 4 0 7 95
+tap PLAY
+wait 1500

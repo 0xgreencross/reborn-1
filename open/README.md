@@ -12,11 +12,12 @@ and an audio input with ten channels, with no driver needed.
 - **Read the manual**: <https://reborn.greencross.art/manual/>, or [docs/MANUAL.md](docs/MANUAL.md)
 - **What's new**: [docs/NEW.md](docs/NEW.md)
 
-> **ReBorn-1 is in beta.** A very busy pattern can push the FM-1 to its limit. It then trades a little sound quality to keep
-> playing rather than drop out. Installing it is at your own risk. The install page can put M-VAVE's firmware back, an FM-1
+> **ReBorn-1 is in beta.** In our heaviest test, with every effect slot full, all 22 drums hitting at once and both 303s playing, BETA 17
+> stayed under 92 % load on three FM-1s and nothing dropped out. If a project ever asks for more, it trades a little sound quality
+> to keep playing. Installing it is at your own risk. The install page can put M-VAVE's firmware back, an FM-1
 > that keeps crashing starts in a safe mode, and the manual's Troubleshooting chapter covers the rest.
 
-> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version. One tester has BETA 16 running on it. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. You can put M-VAVE's firmware back if you need to.
+> **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version. One tester has ReBorn-1 running on it. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. You can put M-VAVE's firmware back if you need to.
 
 It is built on [X0X](https://github.com/charlesvestal/fm1-x0x) by Charles Vestal. Below, and in the code, X0X is the name of
 that base.

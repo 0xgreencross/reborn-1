@@ -54,12 +54,15 @@ typedef struct {
     mx_bqs_t hs[2], bs[MX_NBANDS][2];
     /* drive */
     float drive, drv_in, drv_out;  /* how much of the driven signal plays, 0 = off .. 1; the gain into tanh, and after it */
-    /* one-knob compressor (dB domain) */
-    float thr_db, makeup_db, env_db, gr_db, a_rel;
+    /* one-knob compressor (thresholds in dB, its gain reduction in mixer.c's GR_UNIT) */
+    float thr_db, makeup_db, env_db, gr_w, a_rel;
     uint8_t comp_on;
-    /* fader and pan, gliding */
-    float g_l, g_r, gc_l, gc_r;
-    float gr_view;             /* gain reduction for the meter, dB */
+    /* a stretch played in pieces (mx_strip_process_on): the compressor's gain and what is left of its 64 samples, how HPF runs
+     * in it, it has begun; its samples so far. (A strip that grows takes room from the effects' memory: spare.) */
+    float part_g;
+    uint8_t left, hpf_run, part;
+    uint16_t part_n;
+    uint32_t spare[2];
     dck_t dck[2];
 } mx_strip_t;
 
@@ -70,7 +73,29 @@ void mx_strip_set(mx_strip_t *s, int i, int v);
 void mx_strip_set_fine(mx_strip_t *s, int i, int v, int fine);   /* and fine, tenths of a dB beside it */
 /* in place: l (and r for a stereo strip) through drive, HPF, EQ, compressor. Pre-fader. */
 void mx_strip_process(mx_strip_t *s, float *l, float *r, int n);
+/* more: the stretch goes on in the next call (the same sound, whole or in pieces of 32 or a multiple) */
+void mx_strip_process_on(mx_strip_t *s, float *l, float *r, int n, int more);
+/* The same in three steps, so that the low cut and the EQ can be played by the chip's filter unit (hal/fm1_eq.h) while the core does something
+ * else: mx_strip_begin plays what comes before them. 0: it has played all of it, nothing is left. 1: then the filters (mx_strip_eq says which;
+ * mx_eq_side plays one side of them here), then mx_strip_end. */
+typedef struct {
+    const mx_bq_t *q[1 + MX_NBANDS];
+    mx_bqs_t *z[2][1 + MX_NBANDS];
+    float *x[2];
+    volatile uint32_t *say;                               /* (or 0) what is told once it is done, and the number */
+    uint16_t n;
+    uint8_t nq, sides, v;
+} mx_eqjob_t;
+int mx_strip_neq(const mx_strip_t *s);                    /* filters that would be left to mx_strip_eq, both sides; 0: none */
+int mx_strip_begin(mx_strip_t *s, float *l, float *r, int n);
+void mx_strip_drive(mx_strip_t *s, float *l, float *r, int n);          /* mx_strip_begin's own part, once mx_strip_neq has said there are any */
+void mx_strip_eq(mx_strip_t *s, float *l, float *r, int n, mx_eqjob_t *j);
+void mx_eq_side(const mx_eqjob_t *j, int side);
+void mx_eq_hiss(const mx_eqjob_t *j);                      /* always, before the unit gets it */
+void mx_strip_end(mx_strip_t *s, float *l, float *r, int n);
+void mx_strip_end_on(mx_strip_t *s, float *l, float *r, int n, int was, int more);    /* in pieces; was: it isn't the stretch's first */
 int mx_strip_flat(const mx_strip_t *s);
+int mx_strip_cost(const mx_strip_t *s);   /* what its stages take, in quarters of a percent of a core */
 /* its input has been silent a while and it stops running: filters and detector let go, its knobs taken as set */
 void mx_strip_rest(mx_strip_t *s);
 /* the post-fader gains this block should glide to (fader x pan, 0 when muted) */
@@ -110,6 +135,9 @@ int mx_buscomp_nparams(void);
 const x0x_param_t *mx_buscomp_param(int i);
 void mx_buscomp_set(mx_buscomp_t *c, int i, int v);
 void mx_buscomp_process(mx_buscomp_t *c, float *l, float *r, int n);
+/* the same in pieces: mx_buscomp_run for each, then mx_buscomp_meter once with the largest it returned */
+float mx_buscomp_run(mx_buscomp_t *c, float *l, float *r, int n);
+void mx_buscomp_meter(mx_buscomp_t *c, float peak, int n);
 void mx_buscomp_hold(mx_buscomp_t *c, int on);   /* 1: no letting go, as after a stop */
 
 /* ---- helpers shared with the effects ---- */
@@ -123,5 +151,8 @@ void mx_bq_lowshelf_m(mx_bq_t *q, float hz, float q_, float db);
 void mx_bq_highshelf_m(mx_bq_t *q, float hz, float q_, float db);
 void mx_bq_peak(mx_bq_t *q, float hz, float q_, float db);
 void mx_bq_highpass(mx_bq_t *q, float hz, float q_);
+void mx_bq_pass(const mx_bq_t *q, float *z, float *p, int n);     /* (no flush) */
+void mx_blend(float *x, const float *y, float w, int n);           /* x += (y - x) w, n >= 1 */
 void mx_bq_run(const mx_bq_t *q, mx_bqs_t *s, float *x, int n);
+void mx_bq_run_on(const mx_bq_t *q, mx_bqs_t *s, float *x, int n, int more);   /* more: the stretch goes on in the next call */
 float mx_bq_mag_db(const mx_bq_t *q, float hz);   /* |H| at hz, dB (tests, screens) */

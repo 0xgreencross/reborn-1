@@ -13,6 +13,44 @@ void motion_init(motion_t *m, lane_t *lanes)
         m->rt[i].applied = m->rt[i].rec_last = MOT_NONE;
 }
 
+_Static_assert(NLANE < MOT_END, "a lane's number is a byte in the lists");
+void motion_index(motion_t *m)
+{
+    const lane_t *l = &m->lane[NLANE];
+    int k, p;
+    for (p = 0; p <= MOT_PARTS; p++)
+        m->head[p] = MOT_END;
+    for (k = NLANE; k > 0;) {                          /* from the last: each goes in front of its list */
+        if (!(k & 3) && !(l[-1].used | l[-2].used | l[-3].used | l[-4].used)) {   /* (most are free) */
+            k -= 4;
+            l -= 4;
+            continue;
+        }
+        k--;
+        l--;
+        p = l->part;
+        if (!l->used || p >= MOT_PARTS)
+            continue;
+        m->next[k] = m->head[p];
+        m->head[p] = (uint8_t)k;
+    }
+    m->indexed = 1;
+}
+void motion_index_end(motion_t *m) { m->indexed = 0; }
+
+int motion_find_in(const motion_t *m, int pat, int part, int t, int v, int i)
+{
+    int k;
+    if (!m->indexed || part < 0 || part >= MOT_PARTS)
+        return motion_find(m->lane, pat, part, t, v, i);
+    for (k = m->head[part]; k != MOT_END; k = m->next[k]) {
+        const lane_t *l = &m->lane[k];
+        if (l->t == t && l->pat == pat && l->v == v && l->i == i)
+            return k;
+    }
+    return -1;
+}
+
 static void put(motion_t *m, const lane_t *l, lane_rt_t *r, int v)
 {
     if (r->applied != v) {
@@ -21,6 +59,7 @@ static void put(motion_t *m, const lane_t *l, lane_rt_t *r, int v)
         r->t = l->t;
         r->v = l->v;
         r->i = l->i;
+        m->held[(r - m->rt) >> 5] |= 1u << ((r - m->rt) & 31);
     }
 }
 
@@ -63,6 +102,7 @@ void motion_early(motion_t *m, int k, int step)
 
 void motion_step(motion_t *m, int part, int pat, int pstep, int pnext, int ppass)
 {
+    const uint8_t was = m->indexed;
     int k;
     if (part < 0 || part >= MOT_PARTS || pstep < 0 || pstep >= NSTEPS)
         return;
@@ -73,18 +113,18 @@ void motion_step(motion_t *m, int part, int pat, int pstep, int pnext, int ppass
     if (pnext < 0 || pnext >= NSTEPS)
         pnext = 0;
     /* first the lanes not on this pattern: their knobs back to base before this pattern's lanes play */
-    for (k = 0; k < NLANE; k++) {
+    if (!was)
+        motion_index(m);
+    for (k = m->head[part]; k != MOT_END; k = m->next[k]) {
         lane_t *l = &m->lane[k];
         lane_rt_t *r = &m->rt[k];
-        if (l->used && l->part == part && r->gen == l->gen && l->pat != pat)
+        if (l->pat != pat && r->gen == l->gen && (r->applied != MOT_NONE || r->ramp))
             to_base(m, r);
     }
-    for (k = 0; k < NLANE; k++) {
+    for (k = m->head[part]; k != MOT_END; k = m->next[k]) {
         lane_t *l = &m->lane[k];
         lane_rt_t *r = &m->rt[k];
         int v, nv, step, next = pnext, pass = ppass;
-        if (!l->used || l->part != part)
-            continue;
         if (r->gen != l->gen)
             fresh(m, l, r);
         if (r->rec_req != req_of(l))
@@ -141,28 +181,39 @@ void motion_step(motion_t *m, int part, int pat, int pstep, int pnext, int ppass
         r->to = (uint8_t)nv;
         r->part_parity = (uint8_t)(pstep & 1);      /* (the swing goes by the part's steps) */
     }
+    m->indexed = was;
 }
 
+/* one lane whose knob playback has moved */
+static void tick_lane(motion_t *m, int k)
+{
+    const lane_t *l = &m->lane[k];
+    lane_rt_t *r = &m->rt[k];
+    uint32_t L, a;
+    if (r->applied != MOT_NONE && (!l->used || r->gen != l->gen))
+        to_base(m, r);                              /* the lane went while its value played: the knob's again */
+    if (r->applied == MOT_NONE)
+        m->held[k >> 5] &= ~(1u << (k & 31));       /* (the knob's: not looked at until playback moves it again) */
+    if (!r->ramp || r->hold_req || r->rec_req || !l->used || r->gen != l->gen || l->part >= MOT_PARTS)
+        return;
+    L = m->len[l->part][r->part_parity];
+    if (!L)
+        return;                                        /* the first step: no length yet */
+    a = m->age[l->part];
+    if (a > L)
+        a = L;
+    put(m, l, r, (int)r->from + ((int)r->to - (int)r->from) * (int)a / (int)L);
+}
 void motion_tick(motion_t *m, uint32_t n)
 {
     int k, p;
     for (p = 0; p < MOT_PARTS; p++)
         m->age[p] += n;
-    for (k = 0; k < NLANE; k++) {
-        const lane_t *l = &m->lane[k];
-        lane_rt_t *r = &m->rt[k];
-        uint32_t L, a;
-        if (r->applied != MOT_NONE && (!l->used || r->gen != l->gen))
-            to_base(m, r);                          /* the lane went while its value played: the knob's again */
-        if (!r->ramp || r->hold_req || r->rec_req || !l->used || r->gen != l->gen || l->part >= MOT_PARTS)
-            continue;
-        L = m->len[l->part][r->part_parity];
-        if (!L)
-            continue;                                  /* the first step: no length yet */
-        a = m->age[l->part];
-        if (a > L)
-            a = L;
-        put(m, l, r, (int)r->from + ((int)r->to - (int)r->from) * (int)a / (int)L);
+    for (p = 0; p < (int)(sizeof m->held / sizeof m->held[0]); p++) {
+        uint32_t w = m->held[p];
+        for (k = p * 32; w; k++, w >>= 1)
+            if (w & 1u)
+                tick_lane(m, k);
     }
 }
 

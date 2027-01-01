@@ -7,6 +7,7 @@
 .ver h3 { font-size: 32px; line-height: 1.15; margin: 0 0 16px; text-wrap: balance; }
 .ver h4 { font: 600 20px/1.25 Barlow, sans-serif; margin: 20px 0 8px; }
 .ver ul { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; max-width: 40em; }
+.ver ul + p { margin: 18px 0 0; max-width: 40em; }
 .ver li > span { white-space: nowrap; }
 .when p { font-weight: 600; } .when .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 860px) { .ver { grid-template-columns: minmax(0, 1fr); } .ver h2 { font-size: 120px; } .ver h3 { font-size: 27px; } }

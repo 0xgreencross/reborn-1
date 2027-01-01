@@ -100,10 +100,11 @@ int main(void)
         memset(set, 'S', sizeof set);
         bad += check("no mark without a copy", st_mark(OBJ_SETTINGS, 1) != 0 && st_marked(OBJ_SETTINGS, &v) != 0);
         st_save(OBJ_SETTINGS, set, sizeof set);
-        bad += check("none after a save", st_marked(OBJ_SETTINGS, &v) != 0);
+        bad += check("none after a save", st_marked(OBJ_SETTINGS, &v) != 0 && st_marks_left(OBJ_SETTINGS) == 256);
         for (i = 0; i < 256u; i++)
             ok &= st_mark(OBJ_SETTINGS, 0x50000000u + i) == 0 && st_marked(OBJ_SETTINGS, &v) == 0 && v == 0x50000000u + i;
         bad += check("256 marks, the last one counts", (int)ok);
+        bad += check("no room left", st_marks_left(OBJ_SETTINGS) == 0);
         bad += check("then it is full, and keeps the last", st_mark(OBJ_SETTINGS, 7) != 0 && st_marked(OBJ_SETTINGS, &v) == 0 && v == 0x500000FFu);
         n = st_load(OBJ_SETTINGS, got, sizeof got);
         bad += check("the object is as it was", n == (int)sizeof set && !memcmp(got, set, sizeof set));

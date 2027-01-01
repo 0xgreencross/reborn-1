@@ -7,6 +7,8 @@ extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end
 extern uint32_t _pool_start[], _pool_end[], _rt_start[], _rt_end[], _rt_load[], _c1_start[], _c1_end[], _c1_load[],
     _hot_start[], _hot_end[], _hot_load[];
 
+#include "../unpack.h"
+
 /* --------------------------------------------------------------- audio --- */
 /* X0X: 512-frame halves (11.6 ms; Felucca 256). The render runs inside the DMA's deadline, and a
  * busy pattern averaging ~80 % ran over it about one half in 300 (a heavy step): a dropped half.
@@ -41,6 +43,7 @@ static void render_block(int32_t *o, uint32_t gap)  /* ALNK0: one half, measured
     uint32_t t0 = fm1_ticks(), us, budget = HALF_FRAMES * 1000000u / FS;
     x0x_dbg.in_audio = 1;
     bbox.audio = 1;
+    fm1_ic_share(0);                                /* the whole instruction cache is the sound's while it renders */
 #if FELUCCA_UAC
     uac_render_start();
     bbox.audio = 2;
@@ -50,12 +53,14 @@ static void render_block(int32_t *o, uint32_t gap)  /* ALNK0: one half, measured
     {
         uint32_t k;
         for (k = 0; k < HALF_FRAMES; k += REND_FRAMES) {
+            const uint8_t quiet = gap == 1u || bt_quiet || (bbox.main_ms && fm1_ms - bbox.main_ms > 1000u && audio_cpu_pct > 90u);
 #if FELUCCA_UAC
             bbox.audio = 3;
+            ua_alone = quiet;
             uac_block();                            /* the USB step for the block; the stems tap during it */
 #endif
             bbox.audio = 4;
-            if (gap == 1u || bt_quiet || (bbox.main_ms && fm1_ms - bbox.main_ms > 1000u && audio_cpu_pct > 90u)) {
+            if (quiet) {
                 /* silence: a flash erase has just ended, and this half is half played: the engine goes on with the next,
                  * whole (PLAY pressed meanwhile loses nothing); or the radio calibrates (ble_fm1.c), or a render past
                  * its time has kept the main loop out for a second: it gets one turn, or the watchdog would restart the
@@ -73,6 +78,8 @@ static void render_block(int32_t *o, uint32_t gap)  /* ALNK0: one half, measured
         }
     }
     us = (fm1_ticks() - t0) / FM1_TICKS_PER_US;
+    fm1_ic_share(1);                                /* between the halves the screen fills one way only: in a silence it would drive the
+                                                     * sound's code out, and the next hit would have to fetch it all */
 #if X0X_DEBUG
     x0x_worst.magic = 0x57525354u;                  /* "WRST" */
     x0x_worst.blocks++;
@@ -299,14 +306,14 @@ static void enter_uboot(const char *why)
 /* SAFE MODE: X0X crashed (or hung) twice while starting. Nothing that makes sound runs: no audio,
  * no engine, no UI; USB is on, so the web installer (X0X, or the stock firmware) and M-UPGRADE can
  * reach it. PLAY tries X0X again. The chip's own update mode stays the last resort (fm1_cstart). */
-static void safe_main(void)
+static __attribute__((noinline)) void safe_main(void)
 {
     char b[24];
     uint32_t t0, play, both, t_oct;
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 18, 240, &FONT_B, "SAFE MODE", C_HI, 1);
-    draw_text_box(0, 52, 240, &FONT_S, "IT CRASHED TWICE", C_WHITE, 1);
-    draw_text_box(0, 72, 240, &FONT_S, "WHILE STARTING.", C_WHITE, 1);
+    draw_text_box(0, 52, 240, &FONT_S, bootguard.failed >= 2u ? "IT CRASHED TWICE" : "ITS CODE IS DAMAGED", C_WHITE, 1);
+    draw_text_box(0, 72, 240, &FONT_S, bootguard.failed >= 2u ? "WHILE STARTING." : "IN THE MEMORY.", C_WHITE, 1);
     draw_text_box(0, 102, 240, &FONT_S, "NO SOUND. USB IS ON:", C_WHITE, 1);
     draw_text_box(0, 122, 240, &FONT_S, "REINSTALL REBORN-1", C_WHITE, 1);
     draw_text_box(0, 142, 240, &FONT_S, "FROM THE COMPUTER.", C_WHITE, 1);
@@ -472,6 +479,8 @@ static void fm1_main(void)
         plat_vdc14_level = (uint8_t)fm1_vdc14();
         plat_sysvdd_level = (uint8_t)fm1_sysvdd();
         plat_power_regs = fm1_power_regs();
+        if (!bootguard.failed)                      /* V16's boot loader leaves 320 MHz (fm1_clock.h). After a start that */
+            (void)fm1_clock_stock();                /* failed, the clock as it was: the change could be why */
         flash_ok = FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());   /* a known 1 MiB part, else RAM only */
         irq_restore(f);
         if (flash_ok) {
@@ -590,7 +599,7 @@ static void fm1_main(void)
         {
             int32_t b = fm1_adc_read(FM1_ADC_BATT);     /* the battery: a slow average (plat_battery) */
             if (b > 0)
-                batt_raw = batt_raw ? batt_raw + (b - batt_raw) / 32 : b;
+                batt_raw = batt_avg(batt_raw, b);
         }
         {
             int32_t a = fm1_adc_read(FM1_ADC_MASTER);
@@ -690,8 +699,15 @@ void fm1_cstart(void)
         *d = *s;
     for (s = _c1_load, d = _c1_start; d < _c1_end; s++, d++)
         *d = *s;                                    /* the second core's loop (fm1_cpu1.h) */
-    for (s = _hot_load, d = _hot_start; d < _hot_end; s++, d++)
-        *d = *s;                                    /* the audio's busiest code (HOT, tools/build.py) */
+    /* the audio's busiest code (HOT, tools/build.py). Safe mode needs none of it and doesn't unpack it; if it doesn't
+     * come out as it was packed, this is safe mode, where the FM-1 can be installed again */
+    if (!(p3 >> 8 & 1u) &&
+        (unpack16((const uint16_t *)(const void *)(_hot_load + 1), (uint16_t *)(void *)_hot_start, (const uint16_t *)(const void *)_hot_end) ||
+         st_crc32(_hot_start, (uint32_t)(_hot_end - _hot_start) * 4u) != _hot_load[0]))
+        p3 |= 1u << 8;
+    if (!(p3 >> 8 & 1u))                            /* (safe mode goes without: if this ever is what fails, the FM-1 starts) */
+        cacheram_ok = (uint8_t)fm1_cacheram_open();
+    fm1_ic_open();
     if (bbox.magic == BBOX_MAGIC && (p3 & 4u))      /* the watchdog: keep where it hung */
         bbox_last = bbox;
     for (d = (uint32_t *)(uintptr_t)&bbox; d < (uint32_t *)(uintptr_t)(&bbox + 1); d++)

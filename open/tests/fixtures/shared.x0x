@@ -1,0 +1,163 @@
+# what the second stretch of a block shares (engine.c rets_split, tail_run): returns that feed each other, Bus B with an insert,
+# two inserts on the mix, and knobs that change who feeds whom while it plays
+wait 50
+param 4 0 7 90
+param 4 0 11 80
+param 4 2 0 3
+param 5 0 1 90
+param 5 0 13 90
+param 5 1 2 90
+param 5 1 15 90
+param 4 5 11 90
+param 5 11 0 5
+param 5 10 0 18
+param 5 10 6 4
+param 6 1 8 1
+wait 100
+tap PLAY
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 24 7F
+wait 97
+midi 81 24 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 25 7F
+wait 97
+midi 81 25 00
+param 4 5 11 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 26 7F
+wait 97
+midi 81 26 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 27 7F
+wait 97
+midi 81 27 00
+param 4 6 11 90
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 28 7F
+wait 97
+midi 81 28 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 29 7F
+wait 97
+midi 81 29 00
+param 4 3 0 1
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2A 7F
+wait 97
+midi 81 2A 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2B 7F
+wait 97
+midi 81 2B 00
+param 4 6 14 70
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2C 7F
+wait 97
+midi 81 2C 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2D 7F
+wait 97
+midi 81 2D 00
+param 4 5 15 90
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2E 7F
+wait 97
+midi 81 2E 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2F 7F
+wait 97
+midi 81 2F 00
+param 4 6 11 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 24 7F
+wait 97
+midi 81 24 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 25 7F
+wait 97
+midi 81 25 00
+param 4 6 14 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 26 7F
+wait 97
+midi 81 26 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 27 7F
+wait 97
+midi 81 27 00
+param 5 11 6 14
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 28 7F
+wait 97
+midi 81 28 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 29 7F
+wait 97
+midi 81 29 00
+param 4 5 15 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2A 7F
+wait 97
+midi 81 2A 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2B 7F
+wait 97
+midi 81 2B 00
+param 5 10 6 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2C 7F
+wait 97
+midi 81 2C 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2D 7F
+wait 97
+midi 81 2D 00
+param 4 4 15 60
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 24 7F
+midi 91 2E 7F
+wait 97
+midi 81 2E 00
+midi 99 26 7F
+midi 9A 31 7F
+midi 91 2F 7F
+wait 97
+midi 81 2F 00
+param 4 3 0 0
+tap PLAY
+wait 700

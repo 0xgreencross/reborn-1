@@ -185,11 +185,28 @@ static void fm1_reset_reason(void)
     fm1_boot.wdt_con = fm1_p33_read(FM1_P3_WDT_CON);
 }
 
+/* the flash data cache's ways as the boot loader left them, if some are RAM now (fm1_cacheram.h): a core reset keeps the
+ * register, so the resets put it back and the boot loader finds what it always did. The freed ways hold no valid line.
+ * With its complement, or it isn't believed: a start that keeps failing resets before .bss is cleared. */
+static uint32_t fm1_dcache_way_was, fm1_dcache_way_not;
+static uint32_t fm1_icway_was;           /* the instruction cache's, if they are shared out (fm1_icways.h); 0: untouched */
+static __attribute__((noinline, unused)) void fm1_dcache_whole(void)
+{
+    if (fm1_dcache_way_was == ~fm1_dcache_way_not) {
+        __asm__ volatile("csync" ::: "memory");
+        *(volatile uint32_t *)0x1EEE00Cu = fm1_dcache_way_was;
+        if (fm1_icway_was)
+            *(volatile uint32_t *)0x1EEE010u = fm1_icway_was;
+        __asm__ volatile("csync" ::: "memory");
+    }
+}
+
 static void fm1_reboot(void)
 {
     __asm__ volatile("cli");
     *(volatile uint32_t *)0x1EEE004u |= 0x2u;          /* the second core held (fm1_cpu1.h) */
     *(volatile uint32_t *)0x1EEE004u &= ~0x8u;
+    fm1_dcache_whole();
     fm1_p33_or(FM1_P3_PR_PWR, 0x10);
     for (;;)
         ;
@@ -206,6 +223,7 @@ static void fm1_enter_uboot(void)
     *(volatile uint32_t *)0x1EEE348u = 0;
     for (i = 0; i < 16u; i++)
         FM1_BOOT_STATE[i] = (uint8_t)k[i];
+    fm1_dcache_whole();
     fm1_p33_or(FM1_P3_PR_PWR, 0x10);
     for (;;)
         ;
@@ -215,6 +233,7 @@ FM1_INLINE void fm1_core_reset(void)
 {
     *(volatile uint32_t *)0x1EEE004u |= 0x2u;          /* the second core held first (fm1_cpu1.h): it */
     *(volatile uint32_t *)0x1EEE004u &= ~0x8u;         /* must not run old code while the loader writes */
+    fm1_dcache_whole();
     FM1_PWR_CON |= 0x10u;
     for (;;)
         ;

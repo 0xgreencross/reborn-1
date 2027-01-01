@@ -42,7 +42,8 @@ typedef struct {
     uint32_t pad0[12];
     volatile uint32_t alive, done;              /* core 1: started; the last job it finished */
     volatile uint32_t bad, bad_job, bad_done, bad_fn;   /* jobs it would not run: how many, the last one */
-    uint32_t pad1[10];
+    volatile uint32_t part;                     /* core 1: the last job whose first part it finished (fm1_cpu1_mark) */
+    uint32_t pad1[9];
 } fm1_c1_mb_t;
 static fm1_c1_mb_t fm1_c1_mb __attribute__((aligned(64)));
 volatile uint32_t fm1_c1_trace;                 /* breadcrumbs (fm1_cpu1.S, fm1_c1_main) */
@@ -132,7 +133,7 @@ static int fm1_cpu1_start(void)
         _c1_ustack[i] = FM1_C1_MARK;
     fm1_c1_mb.alive = 0;
     fm1_c1_trace = 0;
-    fm1_c1_mb.done = fm1_c1_mb.job;
+    fm1_c1_mb.done = fm1_c1_mb.part = fm1_c1_mb.job;
     fm1_c1_mb.fn = 0;
     FM1_C1_SYNC();
     for (i = 0; i < 32u; i++)                   /* its interrupt bank: all off (core 0's is at 0x1EEF100) */
@@ -173,7 +174,7 @@ static inline int fm1_cpu1_run(void (*fn)(uint32_t), uint32_t arg)
 
 /* 0 = done; -1 = it read a wrong job or did not finish in time: core 1 is held from now on (the
  * caller does the work) */
-static inline int fm1_cpu1_wait(void)
+static int fm1_cpu1_wait_for(const volatile uint32_t *at)
 {
     uint32_t t0 = FM1_C1_T4;
     for (;;) {
@@ -184,7 +185,7 @@ static inline int fm1_cpu1_wait(void)
             fm1_c1_gave_up = 1;
             return -1;
         }
-        if (fm1_c1_mb.done == fm1_c1_mb.job)
+        if (*at == fm1_c1_mb.job)
             return 0;
         if (FM1_C1_T4 - t0 > 24000u * 8u) {     /* 8 ms: far past any stretch (or it faulted) */
             fm1_cpu1_hold();
@@ -193,4 +194,47 @@ static inline int fm1_cpu1_wait(void)
             return -1;
         }
     }
+}
+static inline int fm1_cpu1_wait(void) { return fm1_cpu1_wait_for(&fm1_c1_mb.done); }
+/* a job in two parts: core 1 says that what core 0 needs first is there (in the job itself), core 0 waits for that */
+static inline void fm1_cpu1_mark(void)
+{
+    FM1_C1_SYNC();
+    fm1_c1_mb.part = fm1_c1_mb.job;
+    FM1_C1_SYNC();
+}
+static inline int fm1_cpu1_wait_mark(void) { return fm1_cpu1_wait_for(&fm1_c1_mb.part); }
+/* on either core: what was written before is there for the other, which sees v */
+static inline void fm1_cpu_say(volatile uint32_t *at, uint32_t v)
+{
+    FM1_C1_SYNC();
+    *at = v;
+    FM1_C1_SYNC();
+}
+/* on either core: 1 if the piece (a bit of `there`) is now this core's alone: each writes only its own word, then looks at the other's */
+static inline int fm1_cpu_take(uint32_t there, volatile uint32_t *mine, const volatile uint32_t *other, uint32_t bit)
+{
+    if (!(there & bit) || (*mine | *other) & bit)
+        return 0;
+    *mine |= bit;
+    FM1_C1_SYNC();
+    return !(*other & bit);
+}
+/* on either core: 1 once *a or *b is v or more; 0 after 2 ms (the other core is held, or an interrupt keeps it) */
+#ifndef FM1_C1_IDLE
+#define FM1_C1_IDLE() ((void)0)                 /* (plat_fm1.c: this core's own job in the filter unit goes on, or two cores would wait for each other) */
+#endif
+static __attribute__((noinline)) int fm1_cpu_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v)
+{
+    const uint32_t t0 = FM1_C1_T4;
+    uint32_t left = 200000u;                    /* (and by itself, had the timer stopped) */
+    for (; left; left--) {
+        FM1_C1_SYNC();
+        if (*a >= v || *b >= v)
+            return 1;
+        FM1_C1_IDLE();
+        if (FM1_C1_T4 - t0 > 24000u * 2u)
+            break;
+    }
+    return 0;
 }

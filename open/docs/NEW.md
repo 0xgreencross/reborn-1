@@ -3,8 +3,40 @@
 The newest version first. Install it with the [web installer](../install/); the
 [manual](../manual/) covers everything in detail.
 
-## Next
+## The betas
 
+- **The battery on every screen** (BETA 17). A thin strip at the top edge shows its charge in all four skins: three cells, one for each third, or one strip without gaps while a computer powers the FM-1. Nothing on the screens moved for it.
+- **Fixed** (BETA 17): the battery's reading could stay almost a third behind as it ran down.
+- **Fixed** (BETA 17): under some insert effects' knobs, a long name ran into the one beside it. EMPHASIS, OVEREASY, LOW/HIGH, MF FREQ and DOWNWARD are now short there; turn the knob to see the whole name.
+- **Effects keep their settings when you switch them off** (BETA 17). Turning an insert or send slot to OFF, or to another effect, used to put its knobs back to their starting values. Now they are where you left them when you come back, also after a restart if you saved. The master's DRIVE comes back with the kind of distortion it had.
+- **The 303's second model is called RB-2** (BETA 17). Only the name on the screen changes: it sounds the same, and so do your projects.
+- **A smoother SPECTRUM in heavy projects** (BETA 17). With many inserts and compressors on, the curve became slow and
+  choppy, because the sound comes first and left it little time. Working it out and drawing it now takes much less. The sound
+  is the same.
+- **Everything at once** (BETA 17). In our heaviest test, every effect slot is full, all 22 drums hit at the same moment with both 303s playing, and a computer records all ten channels. On the three FM-1s we measured, the load stayed under 92 % at its highest moment, ReBorn-1 never had to make the sound simpler, and nothing dropped out.
+- **More power to spare** (BETA 17). The sound is shared better between the FM-1's two processors, and the sequencer, the drums, the reverb, the channels' filters and several insert effects take less work, the compressors, OTT, PHASER, CH EQ and TUBE EQ among them. The busiest drum hits are split between the two as well, so the heaviest moments ask for less. Effects that feed each other, Bus B and two effects on the whole mix are now split too. Recording all ten USB channels takes less as well: both processors share it. The distortions, the drums' DRIVE and the master are lighter too, and the code that runs all the time now sits in the FM-1's fast memory. Where BETA 16 had power to spare, the sound stays the same apart from the five effects below: what differs is tiny, mostly rounding. While a pattern plays, the highest moments come down most: a step, or the MIDI clock ReBorn-1 sends, no longer makes the effects and the mix work twice.
+- **Heavy patterns can sound fuller** (BETA 17). When BETA 16 ran short of power, it cut the drums' tails short so that nothing dropped out. BETA 17 rarely has to, so a busy pattern can have more low end and louder drums than before. In one heavy pattern of ours, the 909 came out 6 dB louder. Lighter patterns sound the same. If you balanced a full mix on BETA 16, check your levels.
+- **Five effects closer to what they are modelled on** (BETA 17). TUBE EQ now follows the whole circuit, so its two LOW knobs work together as they do there: turned up together they lift the deep lows and dip a little around 300 Hz. MUFF has its real tone control with the hollow middle, and SUSTAIN reaches further down. RAT, SCREAM and VCA (its attack and release) are closer too. At the same knob settings, projects that use these five sound different.
+- **Lighter echoes** (BETA 17). ECHO, TAPE and BBD take less of the FM-1's power, CLIP too.
+- **A broken value can't get the sound stuck** (BETA 17). If a faulty number ever reached the mix, the main output could have stayed at full level until a restart. We have not seen it happen in a public beta. ReBorn-1 now plays silence instead and starts its sound again within a moment.
+- **The control page matches the FM-1** (BETA 17). Patterns are numbered 1 to 32 and the knobs have the names you see on the FM-1. The delay's PING knob, which did nothing, is now TAPE and WIDTH.
+- **Screen readers hear ReBorn-1's own name** (BETA 17).
+- **Full speed after M-VAVE's V16** (BETA 17). An FM-1 that has had V16 should have started ReBorn-1 about 11 % slower than one with V15. ReBorn-1 now sets the speed itself. Nothing changes on an FM-1 that already ran at full speed.
+- **Stop ends a count-in from your computer too** (BETA 17). With recording and its count-in on, a Stop from the computer during the four clicks was ignored, and ReBorn-1 went on to play and record.
+- **Bluetooth searches nearby no longer hold up the sound** (BETA 17). Every time a phone or computer looked for Bluetooth devices, the FM-1 waited about 0.4 thousandths of a second for it. Connecting works as before.
+- **PERFORMANCE keeps nothing of the last page** (BETA 17). In WALNUT & WIRE, a thin frame around its box still showed the page you came from.
+- **SCENES draws its faces cleanly** (BETA 17). In the smiley look, turning the crossfader could leave a few pixels of the last mouth on the screen.
+- **The runner on STEPS is always the right one** (BETA 17). In LEVEL ONE, changing between the 909 and the 808 could leave the last one's runner on its step until the next step.
+- **The 303's filter curve on SOUND draws cleanly** (BETA 17). While a note faded, a few dots of the curve could stay where they had been a moment before.
+- **ATTACK turns the usual way round** (BETA 17). On the kicks, the 909's toms and the 808's clap, 0 now starts the drum at once, with the hardest hit, and 127 is the slowest swell. The middle is still the drum as recorded. ATTACK in your projects sounds as before: saved knobs, locked steps, recorded knob moves and both scenes are turned round when they load. If you ever go back to BETA 16, restore a backup made with BETA 16, or ATTACK will be the wrong way round there.
+- **The 303's filter curve shows the filter** (BETA 17). It followed the loudness of the note before. Now it moves with the filter's own envelope: a note takes it up to the faint curve and it falls back from there. Turning ENV up takes that top higher and the place it falls back to lower, as on a real 303. The sound is the same as before.
+- **No more hanging note on a 303** (BETA 17). With the arpeggiator on, while you record steps: holding a key, pressing PLAY and tapping another key could leave the first note sounding, also after a stop.
+- **Your skin always stays** (BETA 17). After 256 changes of skin or colour with no save in between, new ones chosen while playing could be gone after a restart. ReBorn-1 now makes room for them by itself while it is silent.
+- **AUTOSAVE OFF is off at once** (BETA 17). When you switched it off and pressed SAVE, the next change was still saved by itself once.
+- **Silence is silence after a stop** (BETA 17). With the master's DRIVE on and a strong compressor on the mix, a tiny constant offset stayed after a stop. You could not hear it, but the FM-1 took it for sound: saving could wait a few seconds longer than it had to, and old echoes were not cleared away.
+- **No tick in a USB recording when you choose a skin** (BETA 17). ReBorn-1 keeps your choice at once, and for about a thousandth of a second it sent the computer nothing.
+- **Knobs point where they should** (BETA 17). On a new page, a knob could keep the pointer of the one drawn there before, if the two stood within half a degree of each other.
+- **No more mixed screens** (BETA 17). In a heavy project, opening another page or letting go of a step while the screen was still being drawn could show parts of both pages for a moment.
 - **One press brings everything back** (BETA 16). Hold HOME and press SEL, on any screen. The effects you left on, the filter,
   every mute and solo, a FILL and a held arpeggio let go together. With QUANTISE on it happens as the next bar starts. To end
   the solos only, hold SAVE and press SEL (it was SEL and HOME).

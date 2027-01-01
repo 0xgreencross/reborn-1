@@ -101,7 +101,8 @@ typedef struct {
     float g[FDN_N], lp[FDN_N], damp, pre_n, pre_c;   /* (pre_c: the predelay as it plays) */
     uint16_t to[FDN_N];         /* the lengths SIZE asks for */
     uint8_t tick;
-    float env, gate, hold_n, hold_c, rel_k, gate_tgt;
+    float env, gate, hold_n, hold_c, rel_k;
+    int room;                   /* ticks until a line wraps (fdn_half) */
     float half_in, out_l0, out_r0, out_l1, out_r1;
     uint8_t phase;
 } fxs_fdn_t;
@@ -126,6 +127,8 @@ typedef struct {
     union { fxs_plate_t plate; fxs_bbd_t bbd; fxs_echo_t echo; fxs_spring_t spring; fxs_fdn_t fdn; fxs_ep3_t ep3; } m;
     float fin;                  /* the send comes in over ~6 ms after a change of model: its lines start without a step */
     uint8_t dirty;              /* a knob has moved: it plays from the next stretch on (declick.h) */
+    uint8_t more;               /* the stretch goes on in the next call: what ends one waits */
+    uint8_t at;                 /* where in the stretch this run begins, its low five bits: the echoes' wobbles go in 32s */
     float last[2];              /* the return's last sample: a change of model eases out from there */
     dck_t dck[2];
 } fxslot_t;
@@ -143,3 +146,5 @@ void fxslot_set(fxslot_t *s, int i, int v);
 /* 1: it adds nothing (OFF, and what it last played has eased out) */
 int fxslot_idle(const fxslot_t *s);
 void fxslot_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n);
+/* more: the stretch goes on in the next call (pieces of a multiple of 32: the same sound, whole or in pieces) */
+void fxslot_process_on(fxslot_t *s, const float *in, float *out_l, float *out_r, int n, int more);

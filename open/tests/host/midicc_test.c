@@ -14,6 +14,13 @@ static int fails;
 int plat_cpu2_on(void) { return 0; }
 int plat_cpu2_run(void (*fn)(uint32_t), uint32_t a) { (void)fn; (void)a; return 0; }
 int plat_cpu2_wait(void) { return 0; }
+void plat_cpu2_mark(void) {}
+void plat_cpu2_say(volatile uint32_t *at, uint32_t v) { *at = v; }
+int plat_cpu2_take(cpu2_line_t w[2], uint32_t c, uint32_t bit) { const int ok = (w[0].ready | w[1].ready) & bit && !((w[0].mine | w[1].mine) & bit); w[c].mine |= bit; return ok; }
+int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v) { return *a >= v || *b >= v; }
+int plat_cpu2_wait_mark(void) { return 0; }
+int plat_eq_start(const void *job) { (void)job; return 0; }
+void plat_eq_wait(void) {}
 uint32_t plat_cycles(void) { return 0; }
 int plat_midi_in(uint32_t *p) { (void)p; return 0; }
 uint32_t plat_master(void) { return 4096; }

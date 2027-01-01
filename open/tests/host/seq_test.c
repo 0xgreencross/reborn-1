@@ -695,6 +695,38 @@ static void test_ext_clock_and_midi_out(void)
             clocks++;
     CHECK(clocks == 96, "MIDI clocks in 2 s at 120 BPM: %d, want 96", clocks);
     CHECK(find(E_MIDI, 0xFA, 0) == 0, "Start sent first");
+    {   /* they don't cut the sound (sequencer.c clocks_out), and still go out in their order with the steps: as sample by sample */
+        static uint8_t was[2048];
+        int n1 = 0, bad = 0, pass;
+        for (pass = 0; pass < 2; pass++) {
+            reset();
+            P[0].drum[0].hit[0][0] = 0xFFFFu;
+            S.send_clock = 1;
+            S.bpm = 133.7f;
+            seq_start(&S);
+            nev = 0;
+            for (k = 0; k < 44100 * 2; k += pass ? 256 : 1)
+                run(pass ? 256 : 1);
+            for (i = 0, k = 0; i < nev && k < 100; i++, k++) {
+                const uint8_t e = (uint8_t)(evs[i].kind == E_MIDI ? evs[i].a : evs[i].kind);
+                bad += pass && was[k] != e;
+                was[k] = e;
+            }
+            n1 = pass ? n1 : k;
+        }
+        CHECK(n1 == 100 && !bad, "%d of %d clocks and steps out of their order", bad, n1);
+        reset();
+        S.send_clock = 1;
+        S.bpm = 300.0f;
+        seq_start(&S);
+        S.clk_to_next = 100u << 8;
+        CHECK(seq_until_event(&S, 256) == 256, "a clock cuts the block");
+        seq_stop(&S);
+        run(256);
+        nev = 0;
+        seq_start(&S);
+        run(10);
+    }
     seq_stop(&S);
     run(256);
     CHECK(find(E_MIDI, 0xFC, 0) > 0, "Stop sent");

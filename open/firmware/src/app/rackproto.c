@@ -37,7 +37,7 @@ static void rk_drop(uint32_t link)                 /* a link gone */
 }
 static uint8_t rk_dirty[(NTARGETS * NVOICES_MAX * NPARAMS_MAX + 7) / 8] X0X_POOL;
 static uint32_t rk_scan, rk_next_ms;
-static uint32_t rk_phash[NPARTS] X0X_POOL;
+static uint32_t rk_phash[NPARTS] X0X_NOINIT;                  /* (read only once rk_phash_ok) */
 static uint8_t rk_phash_ok;
 static uint32_t rk_song_h X0X_POOL, rk_perf_h X0X_POOL, rk_meter_ms;
 static uint16_t rk_main;                           /* the main output's peak since the last METERS */

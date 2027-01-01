@@ -7,6 +7,7 @@
  * What ReBirth has no knob for is ours, and does nothing at its neutral place: a pitch for every sound,
  * a second decay, the attack's weight, a sweep, the drive stage and the sends. */
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include "x0x_param.h"
 #include "drum909_dsp.h"
@@ -25,8 +26,18 @@ typedef struct {
     uint16_t primed;
 } rbd_src_t;
 
+/* The first RBD_HEAD samples of what the kits would play next, decoded ahead into memory the splash leaves (gfx.c): the hit, the
+ * dearest moment there is, unpacks nothing. Same samples, and what isn't there is unpacked as ever. While a source reads from a head its
+ * dec is: left RBD_IN_HEAD, p the head, acc how many are read */
+#define RBD_HEAD 256
+#define RBD_HEADS 24                  /* a kit: its eleven drums, and the snare's next noise */
+#define RBD_IN_HEAD 255u
+typedef struct { rbs_dec_t dec; int16_t s[RBD_HEAD]; } rbd_head_t;       /* dec: as it is behind them */
+void rbd_heads_in(void *mem, void *cocks);   /* main loop, once: RBD_HEADS of them, on a word; and of RBD_COCK bytes (0: none) */
+void rbd_heads_step(int k, int want); /* before a block: place k's sample is to be `want`; at most 64 samples' work (k < 0: only goes on) */
+
 typedef struct {
-    rbd_src_t a, b;               /* b: the snares' noise */
+    rbd_src_t a;
     float g, m, g2, c, y;         /* ReBirth's gain and its step, the noise's gain, the low-pass */
     float cg, cm;                 /* DECAY's cut: the gain it is at, and its step (1: none) */
     int32_t cut;                  /* ... the sample since the hit where its fade starts */
@@ -40,7 +51,26 @@ typedef struct {
     int32_t t, hold;              /* samples since the hit; blocks the gain is held */
     uint16_t step;                /* 24.8: source samples per output sample */
     uint8_t active, dual, filter, drive, ends;   /* ends: at the source's end only (ReBirth's pitched class) */
+    rbd_src_t b;                  /* the snares' noise (dual). Last: a cocked drum does without */
 } rbd_voice_t;
+/* A COCKED DRUM: all a hit works out (its sample found, its pitch, its decay, its drive's curve) is the same from hit to hit until a pot
+ * moves. So it is worked out beforehand, a drum a block, and lies ready; the hit itself copies it and sets its level. `v` is the
+ * voice as it starts at a gain of 1 and with no pitch of the hit's own, f what the level is multiplied by, one after the other (the order is the sound's last bit) */
+typedef struct { float f[3]; rbd_voice_t v; } rbd_cock_t;
+#define RBD_COCK offsetof(rbd_cock_t, v.b)          /* what one takes where they wait; a snare's noise is in its noise's place */
+extern uint8_t rbd_cock_ok[RBD_HEADS];   /* place k (as in the heads) holds what the next hit plays. A pot moved, its head filled anew, its noise gone on: 0 */
+int rbd_cock_go(int k, int noise);       /* is place k to be worked out now? noise: its noise's place, or -1 */
+void rbd_cock_put(int k, int noise, const rbd_cock_t *c);
+/* a hit on `v` at the level g, out of c, or (0) out of place k */
+void rbd_fire(rbd_voice_t *v, const rbd_cock_t *c, int k, int noise, float g);
+
+/* what a voice costs, in thousands of instructions a block as the simulator counts them (engine.c core_split): more
+ * for a part of the sample kept at a lower rate, a second sample (the snares), another pitch, the drive */
+#define RBD_COST 21
+static inline int rbd_cost(const rbd_voice_t *v)
+{
+    return !v->active ? 0 : RBD_COST + (v->a.dec.rate ? 5 : 0) + (v->dual ? 16 : 0) + (v->step != 256u || v->swp > 0.0f ? 7 : 0) + (v->drive ? 10 : 0);
+}
 
 /* where a voice goes: a block's L and R (r 0: mono), and the sends */
 typedef struct {
@@ -53,6 +83,9 @@ typedef struct {
 void rbd_start(rbd_voice_t *v, int sample, float gain, float m, int32_t hold);
 void rbd_noise(rbd_voice_t *v, int sample, float g2);
 void rbd_render(rbd_voice_t *v, const rbd_bus_t *b, int n);
+extern int rbd_cut[2];            /* a voice's pieces end here too, samples from where the render starts (0: nowhere). Between two renders */
+int rbd_heads_want(int k, int want);   /* is place k to be filled anew (and can it be: nothing else is being filled)? */
+int rbd_head_used(const rbd_voice_t *v, int n, int k);       /* does one of these voices still read place k? */
 
 #define RBD_QUIET 9.8304e-4f
 extern float rbd_thin;            /* 0, or: a voice under this part of its own start fades out in ~15 ms (the guard's) */
@@ -66,7 +99,10 @@ void rbd_decay(rbd_voice_t *v, int pot, float least);   /* 127: as recorded; bel
                                    * to where it fades, so as loud), to `least` ms. Call it after rbd_pitch */
 void rbd_short(rbd_voice_t *v, int pot, int knee, float at, float least);   /* a decay of ReBirth's own, which
                                    * stops far from short: under `knee` on down from `at` ms to `least` */
-void rbd_attack(rbd_voice_t *v, int pot);           /* 64: as recorded; below: softer, above: harder */
+/* ATTACK: 0 the hardest hit, at once; 64 as recorded; 127 the slowest swell. What the hit is made with counts the other way
+ * (as ReBirth's own ATTACK does, and as our pot did up to BETA 16: a saved one is turned round by this too) */
+static inline int rbd_attack_turn(int pot) { return pot <= 0 ? 127 : pot >= 127 ? 0 : 128 - pot; }
+void rbd_attack(rbd_voice_t *v, int pot);
 void rbd_sweep(rbd_voice_t *v, int pot);            /* 0: as recorded; above: falls into its note */
 void rbd_drive(rbd_voice_t *v, int drive, int dist);   /* drive 0: off */
 

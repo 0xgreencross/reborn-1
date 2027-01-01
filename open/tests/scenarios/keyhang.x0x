@@ -1,0 +1,31 @@
+# Step recording with the arpeggiator on: the keys play the 303 itself. One held as PLAY starts, then another tapped, which
+# goes to the arpeggiator: the first one's note ends too. It used to sound on after the stop. (Stress seed 19721.)
+wait 300
+part 303A
+tap ARP
+wait 100
+turn K1 2
+wait 200
+page STEPS
+tap REC
+wait 200
+expect rec 1
+turn K1 12
+wait 100
+key w4 down
+wait 200
+press PLAY
+wait 60
+expect playing 1
+key w2 down
+wait 5
+expect arpkeys0 1
+key w2 up
+key w4 up
+release PLAY
+wait 300
+midi FC 00 00
+wait 9000
+peakreset
+wait 1000
+expect peak_db_max -100

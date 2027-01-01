@@ -874,12 +874,22 @@ static void hw_rx_adv(uint32_t b, uint8_t found)
         hw_adv_program();               /* not taken: the engine stopped advertising on it (model), so start again */
 }
 
+/* A SCAN_REQ is all there once our address is, and nobody waits for it: the engine has answered it. Known by its header, `us` microseconds
+ * after it was found (its CRC's three bytes take 24), or, where the header isn't written, by nothing of a CONNECT_IND behind the address after
+ * 200 (its 22 bytes take 176; those looked at are its window, its interval, its timeout: never all 0). Waiting for the packet's end as for a
+ * CONNECT_IND, every phone that looked for devices nearby took 0.4 ms from the sound, 3.6 % of a half (measured 2027-01-01) */
+static int hw_rx_scan_req(uint32_t b, uint32_t us)
+{
+    RING_PUBLISH();
+    return (us >= 48u && (CB->rxahdr[b] & 0x0Fu) == 3u && CB->rxdhdr[b] >> 8 == 12u) || (us >= 200u && !hw_any(bb.rx[b].buf + HW_SWHDR + 17u, 16));
+}
+
 /* RX ISR, advertising: snapshot, look, and when nothing is there yet poll RAM a little (the IRQ may come at the
  * access address, before the packet's end); a content-only find waits for the packet's end (HW_RX_SETTLE_US) */
 static void hw_rx_adv_isr(uint32_t t0)
 {
     uint8_t g = drv.gen, f;
-    uint32_t k, w = 0;
+    uint32_t k, w = 0, at;
     int b = hw_adv_find(&f);
     hw_rx_snap(0, f, 0, 0);
     if (!(CB->rxbufcntl[drv.rx_next & 1u] & 1u))
@@ -891,7 +901,9 @@ static void hw_rx_adv_isr(uint32_t t0)
         hw_rx_snap(1, BDF_NONE, 0, w);
         return;
     }
-    while (f >= BDF_TOG_PREV && !(CB->rxbufcntl[b] & 1u) && (fm1_ticks() - t0) / FM1_TICKS_PER_US < HW_RX_SETTLE_US)
+    at = fm1_ticks();
+    while (f >= BDF_TOG_PREV && !(CB->rxbufcntl[b] & 1u) && (fm1_ticks() - t0) / FM1_TICKS_PER_US < HW_RX_SETTLE_US &&
+           !hw_rx_scan_req((uint32_t)b, (fm1_ticks() - at) / FM1_TICKS_PER_US))
         ;                                                  /* content only: let the engine finish the packet */
     if (w) {
         struct hw_adv_pdu o;

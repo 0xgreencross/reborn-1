@@ -1,0 +1,63 @@
+# A skin is kept however many were chosen since the last save (AUTOSAVE off, or playing on and on): the place for them holds
+# 256, and the settings are written again, as they were saved, in time, stopped and silent. Nothing else is saved with them.
+wait 300
+page SETUP
+setup AUTOSAVE
+turn ALGO -1
+tap SAVE
+wait 6000
+press GLO
+tapkey b1
+tapkey w6
+release GLO
+wait 600
+expect store_marks 1
+# something changed and not saved: it is not saved with a skin either
+expect tempo 125
+press HOME
+turn SELECT 7
+release HOME
+expect tempo 132
+fillmarks 200
+tap PLAY
+wait 500
+press GLO
+tapkey b2
+release GLO
+wait 1000
+expect store_marks 201
+expect skin 2
+tap PLAY
+wait 9000
+expect store_marks 1
+expect store_loud 0
+reboot
+wait 300
+expect skin 2
+expect tempo 125
+press GLO
+tapkey b1
+expect hue 6
+release GLO
+wait 600
+# none left, and it plays: kept as soon as it stops
+fillmarks 256
+tap PLAY
+wait 500
+press GLO
+tapkey b3
+release GLO
+wait 1000
+expect store_marks 256
+tap PLAY
+wait 9000
+expect skin 3
+expect store_marks 1
+expect store_loud 0
+reboot
+wait 300
+expect skin 3
+press GLO
+tapkey b1
+expect hue 6
+release GLO

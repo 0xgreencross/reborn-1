@@ -238,6 +238,7 @@ typedef struct {
     uint8_t clk_wait;                 /* clocks received whose ticks are still to play */
     uint8_t clk_n;                    /* clocks in the estimate, up to CLK_MEM (0 = none yet) */
     volatile uint8_t req_start, req_stop, req_cont; /* transport requests from the UI / MIDI */
+    volatile uint8_t stops;           /* how many stops were asked for: one that comes while nothing plays ends a count-in (rec.c) */
     volatile uint8_t req_sync;        /* a tap: back to the quarter's start (seq_sync) */
     uint32_t mut_rng[NBASS];          /* auto-mutate random streams */
     uint8_t bass_notes_out[NBASS];    /* note echoed on MIDI, for the note off */

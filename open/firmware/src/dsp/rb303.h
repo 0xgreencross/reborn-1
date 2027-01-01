@@ -65,3 +65,6 @@ void rb303_render(rb303_t *v, float *out, int n);
  * 1.5e-5): what still comes out is the original's residue, ~-100 dB raw, which a drive after
  * the voice would lift into hearing. The engine writes silence then. */
 int rb303_silent(const rb303_t *v);
+/* for a picture: the envelope, 0..1; the filter's cutoff now and at the envelope's top, in octaves over 80 Hz (the filter
+ * table's: 0.4 / 1602 of the sample rate times 1602^place, without what the resonance takes off) */
+void rb303_filter(const rb303_t *v, float *env, float *now, float *top);

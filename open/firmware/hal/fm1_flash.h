@@ -164,6 +164,7 @@ static RAMFN uint32_t fl_jedec_ram(void)                 /* 0x856014 or 0xB36014
     return id;
 }
 
+#ifdef FELUCCA_LOADER
 static RAMFN uint32_t fl_status_ram(void)                /* SR1 | SR2 << 8 */
 {
     fl_saved_t s; uint32_t v;
@@ -172,7 +173,9 @@ static RAMFN uint32_t fl_status_ram(void)                /* SR1 | SR2 << 8 */
     fl_exit(&s);
     return v;
 }
+#endif
 
+#ifdef FELUCCA_LOADER
 static RAMFN int fl_erase4k_ram(uint32_t off, uint32_t *took_us)
 {
     fl_saved_t s; int rc;
@@ -208,6 +211,29 @@ static RAMFN int fl_prog_ram(uint32_t off, const uint8_t *src, uint32_t n, uint3
     fl_exit(&s);
     return rc;
 }
+#else
+/* The app's: both in one, since the USB stream's hook in fl_wait_ready takes 2 KB of the fast memory each time it is there.
+ * src 0: the sector at off is erased (n: 4096), else n bytes of one page are programmed */
+static RAMFN int fl_change_ram(uint32_t off, const uint8_t *src, uint32_t n, uint32_t *took_us)
+{
+    fl_saved_t s; int rc; uint32_t i;
+    if (!FL_RANGE_OK(off, n) || (src ? n == 0 || n > 256u || ((off & 0xFFu) + n) > 256u          /* one page, no wrap */
+                                     : n != 0x1000u || (off & 0xFFFu))) return -1;
+    if (fl_enter(&s)) return -2;
+    fl_wren();
+    if (!(fl_rdsr(0x05) & 2u)) rc = -3;           /* WEL did not set */
+    else {
+        fl_cs(0); fl_tx(src ? 0x02 : 0x20); fl_addr(off);
+        if (src)
+            for (i = 0; i < n; i++) fl_tx(src[i]);
+        fl_cs(1);
+        fl_inval(off, n);
+        rc = fl_wait_ready(src ? 10000u : 500000u, took_us);      /* generic NOR max 3 ms, 400 ms */
+    }
+    fl_exit(&s);
+    return rc;
+}
+#endif
 
 static RAMFN int fl_read_ram(uint32_t off, uint8_t *dst, uint32_t n)   /* 0x0B fast read */
 {
@@ -238,10 +264,11 @@ static void fl_plain_window_init(void)
 static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); return 0; }
 static inline void irq_restore(uint32_t f) { (void)f; __asm__ volatile("csync\n\tsti" ::: "memory"); }
 
+#ifndef FELUCCA_LOADER
 static int fl_erase4k(uint32_t off, uint32_t *took_us)
 {
     uint32_t f = irq_save();
-    int rc = FL_FAR(fl_erase4k_ram)(off, took_us);
+    int rc = FL_FAR(fl_change_ram)(off, 0, 0x1000u, took_us);
     irq_restore(f);
     return rc;
 }
@@ -255,7 +282,7 @@ static int fl_write(uint32_t off, const uint8_t *src_ram, uint32_t n)
         uint32_t f;
         if (chunk > n) chunk = n;
         f = irq_save();
-        rc = FL_FAR(fl_prog_ram)(off, src_ram, chunk, &took);
+        rc = FL_FAR(fl_change_ram)(off, src_ram, chunk, &took);
         irq_restore(f);
         if (rc) return rc;
         off += chunk; src_ram += chunk; n -= chunk;
@@ -263,6 +290,7 @@ static int fl_write(uint32_t off, const uint8_t *src_ram, uint32_t n)
     return 0;
 }
 
+#endif
 /* Read back through XIP (needs fl_plain_window_init) and compare. */
 static int fl_verify_xip(uint32_t off, const uint8_t *ref, uint32_t n)
 {

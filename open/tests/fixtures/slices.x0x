@@ -1,0 +1,484 @@
+# returns that feed each other, in slices on both cores (engine.c rets_plan): every send model, strips and Bus B, while knobs move
+wait 30
+param 4 0 7 109
+param 4 0 11 63
+param 4 0 8 35
+param 4 0 9 55
+param 4 0 13 1
+param 4 0 15 0
+param 4 2 0 0
+param 4 2 1 107
+param 4 2 2 83
+param 4 2 3 67
+param 4 2 4 59
+param 4 2 5 74
+param 4 3 0 4
+param 4 3 1 88
+param 4 3 2 22
+param 4 3 3 75
+param 4 3 4 21
+param 4 3 5 115
+param 5 0 13 40
+param 5 0 14 40
+param 5 0 15 40
+param 5 0 1 50
+param 5 0 2 0
+param 5 1 13 90
+param 5 1 14 90
+param 5 1 15 0
+param 5 1 1 50
+param 5 1 2 50
+param 5 2 13 90
+param 5 2 14 0
+param 5 2 15 40
+param 5 2 1 0
+param 5 2 2 0
+param 5 3 13 90
+param 5 3 14 40
+param 5 3 15 40
+param 5 3 1 90
+param 5 3 2 50
+param 4 4 0 0
+param 4 4 1 1
+param 4 4 2 75
+param 4 4 4 64
+param 4 4 5 64
+param 4 4 7 0
+param 4 5 0 30
+param 4 5 1 0
+param 4 5 2 64
+param 4 5 4 64
+param 4 5 5 107
+param 4 5 7 110
+param 4 6 0 90
+param 4 6 1 0
+param 4 6 2 64
+param 4 6 4 102
+param 4 6 5 64
+param 4 6 7 110
+param 4 7 0 0
+param 4 7 1 0
+param 4 7 2 64
+param 4 7 4 64
+param 4 7 5 64
+param 4 7 7 0
+param 4 8 0 90
+param 4 8 1 0
+param 4 8 2 84
+param 4 8 4 47
+param 4 8 5 66
+param 4 8 7 0
+param 4 6 11 0
+param 4 6 12 40
+param 4 6 13 90
+param 4 6 14 0
+param 4 6 15 90
+param 4 7 11 0
+param 4 7 12 40
+param 4 7 13 40
+param 4 7 14 40
+param 4 7 15 0
+param 4 5 11 40
+param 4 5 12 40
+param 4 5 13 0
+param 4 5 14 0
+param 4 5 15 0
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 0
+param 4 4 14 0
+param 4 4 15 40
+param 5 10 0 31
+param 5 10 6 28
+param 5 11 0 13
+param 5 11 6 1
+param 5 2 0 1
+wait 60
+tap PLAY
+midi 99 2A 7F
+midi 99 31 7F
+midi 99 24 7F
+midi 9A 24 6F
+midi 9A 26 6F
+midi 91 2D 7F
+wait 49
+midi 81 2D 00
+param 4 6 11 90
+param 4 6 12 0
+param 4 6 13 0
+param 4 6 14 0
+param 4 6 15 0
+param 4 7 11 0
+param 4 7 12 90
+param 4 7 13 0
+param 4 7 14 90
+param 4 7 15 40
+param 4 5 11 0
+param 4 5 12 40
+param 4 5 13 90
+param 4 5 14 40
+param 4 5 15 90
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 90
+param 4 4 14 40
+param 4 4 15 90
+midi 99 27 7F
+midi 99 24 7F
+midi 99 2E 7F
+midi 9A 31 6F
+midi 9A 24 6F
+midi 91 2C 7F
+wait 61
+midi 81 2C 00
+param 4 3 5 123
+midi 99 2A 7F
+midi 99 27 7F
+midi 99 31 7F
+midi 9A 24 6F
+midi 9A 2A 6F
+midi 91 25 7F
+param 4 2 0 2
+param 4 3 0 5
+wait 67
+midi 81 25 00
+param 4 4 0 30
+param 4 4 1 0
+param 4 4 2 64
+param 4 4 4 91
+param 4 4 5 64
+param 4 4 7 110
+midi 99 2E 7F
+midi 99 31 7F
+midi 99 27 7F
+midi 9A 26 6F
+midi 9A 27 6F
+midi 91 29 7F
+wait 97
+midi 81 29 00
+param 4 6 0 90
+param 4 6 1 0
+param 4 6 2 69
+param 4 6 4 64
+param 4 6 5 64
+param 4 6 7 110
+param 4 6 8 104
+midi 99 27 7F
+midi 99 26 7F
+midi 99 2E 7F
+midi 9A 27 6F
+midi 9A 24 6F
+midi 91 30 7F
+wait 108
+midi 81 30 00
+param 4 7 0 0
+param 4 7 1 1
+param 4 7 2 22
+param 4 7 4 101
+param 4 7 5 25
+param 4 7 7 0
+midi 99 24 7F
+midi 99 2E 7F
+midi 99 2A 7F
+midi 9A 2A 6F
+midi 9A 31 6F
+midi 91 2E 7F
+param 4 2 0 3
+param 4 3 0 6
+wait 101
+midi 81 2E 00
+param 4 0 7 122
+midi 99 26 7F
+midi 99 2A 7F
+midi 99 27 7F
+midi 9A 26 6F
+midi 9A 24 6F
+midi 91 30 7F
+wait 118
+midi 81 30 00
+midi 99 2A 7F
+midi 99 26 7F
+midi 99 27 7F
+midi 9A 2A 6F
+midi 9A 31 6F
+midi 91 2B 7F
+wait 83
+midi 81 2B 00
+param 4 6 0 30
+param 4 6 1 0
+param 4 6 2 64
+param 4 6 4 64
+param 4 6 5 64
+param 4 6 7 60
+param 4 6 8 107
+midi 99 2A 7F
+midi 99 26 7F
+midi 99 27 7F
+midi 9A 26 6F
+midi 9A 2E 6F
+midi 91 30 7F
+param 4 2 0 4
+param 4 3 0 7
+wait 77
+midi 81 30 00
+param 4 6 11 40
+param 4 6 12 0
+param 4 6 13 90
+param 4 6 14 0
+param 4 6 15 40
+param 4 7 11 0
+param 4 7 12 90
+param 4 7 13 40
+param 4 7 14 0
+param 4 7 15 0
+param 4 5 11 0
+param 4 5 12 40
+param 4 5 13 0
+param 4 5 14 0
+param 4 5 15 40
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 90
+param 4 4 14 0
+param 4 4 15 90
+midi 99 27 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 24 6F
+midi 9A 2E 6F
+midi 91 29 7F
+wait 105
+midi 81 29 00
+param 4 0 5 100
+midi 99 2E 7F
+midi 99 24 7F
+midi 99 31 7F
+midi 9A 26 6F
+midi 9A 27 6F
+midi 91 26 7F
+wait 46
+midi 81 26 00
+param 4 0 14 0
+midi 99 27 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 24 6F
+midi 9A 2E 6F
+midi 91 2E 7F
+param 4 2 0 5
+param 4 3 0 8
+wait 84
+midi 81 2E 00
+midi 99 2A 7F
+midi 99 26 7F
+midi 99 27 7F
+midi 9A 2A 6F
+midi 9A 24 6F
+midi 91 2D 7F
+wait 49
+midi 81 2D 00
+midi 99 2A 7F
+midi 99 2E 7F
+midi 99 24 7F
+midi 9A 26 6F
+midi 9A 2A 6F
+midi 91 29 7F
+wait 106
+midi 81 29 00
+param 4 6 11 0
+param 4 6 12 90
+param 4 6 13 40
+param 4 6 14 0
+param 4 6 15 90
+param 4 7 11 90
+param 4 7 12 90
+param 4 7 13 40
+param 4 7 14 0
+param 4 7 15 90
+param 4 5 11 40
+param 4 5 12 40
+param 4 5 13 0
+param 4 5 14 40
+param 4 5 15 90
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 0
+param 4 4 14 0
+param 4 4 15 0
+midi 99 2E 7F
+midi 99 24 7F
+midi 99 26 7F
+midi 9A 27 6F
+midi 9A 24 6F
+midi 91 2F 7F
+param 4 2 0 6
+param 4 3 0 1
+wait 109
+midi 81 2F 00
+param 4 6 0 90
+param 4 6 1 0
+param 4 6 2 64
+param 4 6 4 33
+param 4 6 5 81
+param 4 6 7 0
+midi 99 2E 7F
+midi 99 27 7F
+midi 99 26 7F
+midi 9A 2E 6F
+midi 9A 26 6F
+midi 91 30 7F
+wait 95
+midi 81 30 00
+param 4 6 0 90
+param 4 6 1 0
+param 4 6 2 64
+param 4 6 4 31
+param 4 6 5 64
+param 4 6 7 0
+param 4 6 8 62
+midi 99 26 7F
+midi 99 24 7F
+midi 99 2A 7F
+midi 9A 2A 6F
+midi 9A 2E 6F
+midi 91 28 7F
+wait 52
+midi 81 28 00
+param 4 6 11 0
+param 4 6 12 0
+param 4 6 13 0
+param 4 6 14 40
+param 4 6 15 90
+param 4 7 11 90
+param 4 7 12 0
+param 4 7 13 90
+param 4 7 14 0
+param 4 7 15 40
+param 4 5 11 40
+param 4 5 12 40
+param 4 5 13 0
+param 4 5 14 40
+param 4 5 15 40
+param 4 4 11 90
+param 4 4 12 40
+param 4 4 13 40
+param 4 4 14 0
+param 4 4 15 40
+midi 99 31 7F
+midi 99 2E 7F
+midi 99 27 7F
+midi 9A 31 6F
+midi 9A 26 6F
+midi 91 29 7F
+param 4 2 0 7
+param 4 3 0 2
+wait 85
+midi 81 29 00
+wait 3500
+midi 99 27 7F
+midi 99 31 7F
+midi 99 26 7F
+midi 9A 2E 6F
+midi 9A 27 6F
+midi 91 24 7F
+wait 72
+midi 81 24 00
+param 4 2 1 115
+midi 99 24 7F
+midi 99 2A 7F
+midi 99 27 7F
+midi 9A 2E 6F
+midi 9A 27 6F
+midi 91 2C 7F
+wait 86
+midi 81 2C 00
+param 4 6 11 0
+param 4 6 12 0
+param 4 6 13 0
+param 4 6 14 0
+param 4 6 15 40
+param 4 7 11 40
+param 4 7 12 40
+param 4 7 13 0
+param 4 7 14 0
+param 4 7 15 0
+param 4 5 11 40
+param 4 5 12 40
+param 4 5 13 90
+param 4 5 14 40
+param 4 5 15 0
+param 4 4 11 0
+param 4 4 12 0
+param 4 4 13 0
+param 4 4 14 0
+param 4 4 15 0
+midi 99 2E 7F
+midi 99 2A 7F
+midi 99 26 7F
+midi 9A 31 6F
+midi 9A 24 6F
+midi 91 2E 7F
+param 4 2 0 8
+param 4 3 0 3
+wait 108
+midi 81 2E 00
+tap PLAY
+midi 99 31 7F
+midi 99 27 7F
+midi 99 2E 7F
+midi 9A 2E 6F
+midi 9A 26 6F
+midi 91 29 7F
+wait 116
+midi 81 29 00
+midi 99 2E 7F
+midi 99 2A 7F
+midi 99 27 7F
+midi 9A 2E 6F
+midi 9A 31 6F
+midi 91 2B 7F
+wait 48
+midi 81 2B 00
+param 4 7 0 30
+param 4 7 1 1
+param 4 7 2 24
+param 4 7 4 64
+param 4 7 5 64
+param 4 7 7 110
+param 4 7 8 108
+midi 99 26 7F
+midi 99 2E 7F
+midi 99 27 7F
+midi 9A 2A 6F
+midi 9A 27 6F
+midi 91 2E 7F
+param 4 2 0 1
+param 4 3 0 4
+wait 47
+midi 81 2E 00
+param 4 0 14 79
+midi 99 31 7F
+midi 99 27 7F
+midi 99 24 7F
+midi 9A 24 6F
+midi 9A 26 6F
+midi 91 29 7F
+wait 54
+midi 81 29 00
+midi 99 26 7F
+midi 99 2A 7F
+midi 99 24 7F
+midi 9A 31 6F
+midi 9A 27 6F
+midi 91 2E 7F
+wait 111
+midi 81 2E 00
+param 4 6 0 0
+param 4 6 1 1
+param 4 6 2 64
+param 4 6 4 64
+param 4 6 5 64
+param 4 6 7 0
+param 4 6 8 94
+tap PLAY
+wait 1500

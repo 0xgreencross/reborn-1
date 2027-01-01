@@ -5,7 +5,9 @@
  *   - the output is finite and under its limit, and falls silent once stopped;
  *   - every value of the project is in its range;
  *   - stopped, with every performance effect let go, the engine plays the project's own sound;
+ *   - the sound never has to start anew for an invalid number (engine.c, sound_guard);
  *   - a save and a reboot bring the same project back.
+ * A seed plays other actions when built with gcc than with clang: they work out a call's arguments in another order.
  *   stress SEED ACTIONS [LOG [QUIET]]     LOG: every action as an x0x_host script, to replay by hand */
 #define main x0x_host_main
 #include "../host/x0x_host.c"
@@ -179,9 +181,14 @@ static void settle(void)
     let_go();
     W(700);
     if (rk_held) W(RK_HOLD_MS);                           /* the app's fingers: gone when it stays silent */
+    for (tries = 0; tries < 6 && (rp_hold[0].on || rp_hold[1].on); tries++) W(500);   /* a button the PANEL request holds, up to 2.5 s (seed 25621:
+                                                           * ENV, so that SEL was not PUNCH's) */
     for (tries = 0; tries < 6 && ui.overlay; tries++) { btn(B_HOME, 1); btn(B_HOME, 0); W(60); }
     for (i = 0; i < NPARTS; i++)                          /* each part's channel as GLO has it now (seed 10785) */
         if (seq.ch[i] != SEQ_CH_OFF) midi(0xB0u | seq.ch[i], 123, 0);
+    for (i = 0; i < NBASS; i++)                           /* a held arpeggio plays on by design, and one whose channel is OFF hears no
+                                                           * all-notes-off (seed 201 built with clang): its HOLD let go, as SEL on ARP does */
+        if (seq.ch[PART_303A + i] == SEQ_CH_OFF && arp[i].hold) { engine_arp(i, EA_HOLD, 0, 0); lgf("# arpeggio %d let go\n", i); }
     midi(0xFC, 0, 0);
     W(60);
     if (perf_testing()) W(20000);
@@ -293,6 +300,7 @@ static void lean(void)
         if (!rnd(10)) {                                   /* SAVE + SEL: whatever was soloed, none is now. HOME + SEL, twice: at once, nothing is muted or left on either */
             const int all = (int)rnd(2);
             let_go();
+            if (rk_held) W(RK_HOLD_MS);                       /* (nor a finger on the web page: what it holds goes on, by design; seed 18286) */
             for (i = 0; i < 6 && ui.overlay; i++) { btn(B_HOME, 1); btn(B_HOME, 0); W(60); }
             if (perf_testing() || rp_hold[0].on || rp_hold[1].on) return;   /* (PANEL still holds a button: GLO + HOME is a card) */
             btn(all ? B_HOME : B_SAVE, 1); W(20); btn(B_SEL, 1); W(20); btn(B_SEL, 0); W(20);
@@ -456,6 +464,10 @@ int main(int argc, char **argv)
     }
     reboot_check();
     silence();
+    if (engine_sound_restarts()) {                        /* no bad number ever came up: the sound never had to start anew */
+        fprintf(stderr, "FAIL: the sound started anew %u times\n", engine_sound_restarts());
+        fails++;
+    }
     fprintf(stderr, "seed %s: %u actions, %.0f s played, %u faults, peak %.1f dBFS, queue drops %u, saves %u\n", argc > 1 ? argv[1] : "0", n,
             now_ms / 1000.0, fails, 20.0 * log10((double)peak_w + 1e-9), drops, store_writes);
     return fails != 0;

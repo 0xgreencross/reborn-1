@@ -21,7 +21,7 @@ static inline void dck_hit(dck_t *d, float was, float now)
 }
 /* (out of line, once per unit: it runs for 10 ms after a turn, and the code of every block has to fit the instruction
  * cache) */
-__attribute__((noinline, unused)) static void dck_ease(dck_t *d, float *x, int n)
+__attribute__((noinline, unused)) static void dck_ease(dck_t *d, float *x, int n, int more)
 {
     float o = d->o, e = d->e;
     int i;
@@ -30,15 +30,20 @@ __attribute__((noinline, unused)) static void dck_ease(dck_t *d, float *x, int n
         o = o * DCK_A + e * DCK_B;
         e *= DCK_A;
     }
-    if (fm_fabsf(o) + fm_fabsf(e) < 1e-5f)
+    if (!more && fm_fabsf(o) + fm_fabsf(e) < 1e-5f)
         o = e = 0.0f;
     d->o = o;
     d->e = e;
 }
-static inline void dck_run(dck_t *d, float *x, int n)
+/* more: the stretch goes on in the next call, and its end is looked at there (the same sound, whole or in pieces) */
+static inline void dck_run_on(dck_t *d, float *x, int n, int more)
 {
     if (d->o != 0.0f || d->e != 0.0f)
-        dck_ease(d, x, n);
+        dck_ease(d, x, n, more);
+}
+static inline void dck_run(dck_t *d, float *x, int n)
+{
+    dck_run_on(d, x, n, 0);
 }
 
 /* A knob that jumps goes there in a few strides, DCK_SEG samples apart, each eased as above: a filter's state then never

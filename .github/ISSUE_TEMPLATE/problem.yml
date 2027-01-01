@@ -28,7 +28,7 @@ body:
     attributes:
       label: Version on your FM-1
       description: Press GLO and turn SELECT to ABOUT.
-      placeholder: BETA 16
+      placeholder: BETA 17
     validations: { required: true }
   - type: dropdown
     id: logo

@@ -46,7 +46,9 @@ const shots = process.argv[2], ok = (c, m) => { console.log(`${c ? 'ok' : 'FAIL'
   if (shots) await pg.locator('#u-909').screenshot({ path: shots + '/909.png' });
   for (let i = 0; i < 4; i++) await pg.click('#u-909 [aria-label="Shorter"]');
   // effects
-  await pg.selectOption('[aria-label="SEND 3 model"]', { index: 1 }); await wait(900);
+  for (const [n, i] of [['TAPE', 0], ['WIDTH', 1]]) { const s = `#u-fx [aria-label="${n}"]`, was = await value(4, 1, i); await drag(s, was > 64 ? 40 : -40);
+    const is = await value(4, 1, i); ok(is !== was && is === await shown(s), `the delay's ${n}, by its own number: ${was} to ${is}`); }
+  await pg.selectOption('[aria-label="SLOT C model"]', { index: 1 }); await wait(900);
   const names = await pg.locator('.fxslot.spring .knob:not([hidden]) label').allTextContents(); ok(await value(4, 2, 0) === 1 && names.length > 1 && !names.includes('-'), 'send C\'s model brings its knobs: ' + names);
   // what the FM-1 changes without a word (an undo): the page reads it by itself
   for (const c of ['press HOME', 'tap REC', 'release HOME']) { pipe.write(c + '\n'); await wait(150); }

@@ -621,9 +621,73 @@ static int pref_get(pref_t r)
 }
 
 static int8_t pref_fine;                               /* the tenths of a dB pref_set stores beside the knob (pref_db) */
+/* An effect keeps its knobs: an insert's or a send slot's model that is switched off, or changed for another, finds them
+ * as they were when it is chosen again. They are saved with the sound, in T_FINE's free voices 5-11 (zeros in an older
+ * project: none), oldest first: the slot (1-16), the model, its knobs from MIX on. Only knobs that were moved take a
+ * place, so turning MODEL past the others keeps theirs. Full, one goes whose slot has a newer one: with 14 slots each has
+ * its last effect for sure. */
+#define KEPT_N 15                                      /* (more than there are slots) */
+#define KEPT_LEN (1 + FXI_NPOTS)
+#define KEPT ((uint8_t *)&proj.sound + (T_FINE * NVOICES_MAX + 5) * NPARAMS_MAX)
+#define DIST_KEPT proj.sound.v[T_FINE][11][15]         /* the type the master's DRIVE had when the knob was turned down to nothing */
+typedef char kept_fits[KEPT_N * KEPT_LEN < 7 * NPARAMS_MAX && (int)FXS_NPOTS == (int)FXI_NPOTS && KEPT_N > (NPARTS + 2) * NINS + NSLOTS ? 1 : -1];
+static void kept_drop(int n)
+{
+    int i;
+    for (i = n * KEPT_LEN; i < KEPT_N * KEPT_LEN; i++)
+        KEPT[i] = i < (KEPT_N - 1) * KEPT_LEN ? KEPT[i + KEPT_LEN] : 0;
+}
+static int kept_find(int from, int id, int model)      /* model 0: any */
+{
+    for (; from < KEPT_N; from++)
+        if (KEPT[from * KEPT_LEN] == id && (!model || KEPT[from * KEPT_LEN + 1] == model))
+            return from;
+    return -1;
+}
+static void model_knobs(int t, int v, int b0, int was, int now)   /* that slot's MODEL went from was to now */
+{
+    const x0x_param_t *(*const desc)(int, int) = t == T_MIX ? fxins_param : fxslot_param;
+    const int k0 = t == T_MIX ? (int)FXI_MIX : (int)FXS_P1;       /* (a send slot's LEVEL is the slot's own) */
+    const int id = t == T_MIX ? 1 + (v - MIX_INS_V) * NINS + b0 / FXI_NPOTS : 15 + v - FX_SLOT_V;
+    uint8_t *p = &proj.sound.v[t][v][b0];
+    int k, n, moved = 0;
+    if (was == now)
+        return;
+    if (was) {
+        for (k = k0; k < FXI_NPOTS; k++)
+            moved |= p[k] != desc(was, k)->def;
+        if ((n = kept_find(0, id, was)) >= 0)          /* (an older firmware has been at the project) */
+            kept_drop(n);
+        if (moved) {
+            if (KEPT[(KEPT_N - 1) * KEPT_LEN]) {
+                for (n = 0; n < KEPT_N - 1 && KEPT[n * KEPT_LEN] != id && kept_find(n + 1, KEPT[n * KEPT_LEN], 0) < 0; n++)
+                    ;
+                kept_drop(n);
+            }
+            for (n = 0; KEPT[n * KEPT_LEN]; n++)
+                ;
+            n *= KEPT_LEN;
+            KEPT[n] = (uint8_t)id;
+            KEPT[n + 1] = (uint8_t)was;
+            for (k = k0; k < FXI_NPOTS; k++)
+                KEPT[n + 1 + k] = p[k];
+        }
+    }
+    n = now ? kept_find(0, id, now) : -1;
+    for (k = k0; k < FXI_NPOTS; k++) {
+        const x0x_param_t *d = desc(now, k);
+        const int x = n < 0 ? d->def : KEPT[n * KEPT_LEN + 1 + k];
+        p[k] = (uint8_t)(x > d->max ? d->max : x);
+        engine_set(t, v, b0 + k, p[k]);
+    }
+    if (n >= 0)
+        kept_drop(n);
+}
+
 static void pref_set(pref_t r, int v)
 {
     const x0x_param_t *d = pref_desc(r);
+    int was;
     if (!d || r.kind == R_ACT)
         return;
     v = v < 0 ? 0 : v > d->max ? d->max : v;
@@ -652,6 +716,7 @@ static void pref_set(pref_t r, int v)
             rec_fresh();
         break;
     case R_ENG:
+        was = proj.sound.v[r.a][r.b][r.c];
         proj.sound.v[r.a][r.b][r.c] = (uint8_t)v;
         engine_fine_put(&proj.sound, r.a, r.b, r.c, pref_fine);
         engine_set(r.a, r.b, r.c, engine_snd(&proj.sound, r.a, r.b, r.c));
@@ -662,21 +727,10 @@ static void pref_set(pref_t r, int v)
                               &proj.sound.v[T_MST][0][MST_MAKEUP]);
         } else if (r.a == T_MST && r.b == 0 && r.c == MST_DJF)
             master_djf_pots(v, &proj.sound.v[T_MST][0][MST_MODE], &proj.sound.v[T_MST][0][MST_CUTOFF]);
-        else if (r.a == T_MIX && r.b >= MIX_INS_V && r.b <= MIX_BUSB_INS_V && r.c % FXI_NPOTS == FXI_MODEL) {
-            int k, b0 = r.c - FXI_MODEL;               /* an insert's new model starts from its own settings */
-            for (k = FXI_MIX; k < FXI_NPOTS; k++) {
-                const x0x_param_t *q = fxins_param(v, k);
-                proj.sound.v[T_MIX][r.b][b0 + k] = q ? q->def : 0;
-                engine_set(T_MIX, r.b, b0 + k, proj.sound.v[T_MIX][r.b][b0 + k]);
-            }
-        } else if (r.a == T_FX && r.b >= FX_SLOT_V && r.b < FX_SLOT_V + NSLOTS && r.c == FXS_MODEL) {
-            int k;                                     /* a new model starts from its own knob settings */
-            for (k = FXS_P1; k < FXS_NPOTS; k++) {
-                const x0x_param_t *q = fxslot_param(v, k);
-                proj.sound.v[T_FX][r.b][k] = q ? q->def : 0;
-                engine_set(T_FX, r.b, k, proj.sound.v[T_FX][r.b][k]);
-            }
-        }
+        else if (r.a == T_MIX && r.b >= MIX_INS_V && r.c % FXI_NPOTS == FXI_MODEL)
+            model_knobs(T_MIX, r.b, r.c, was, v);
+        else if (r.a == T_FX && r.b >= FX_SLOT_V && r.b < FX_SLOT_V + NSLOTS && r.c == FXS_MODEL)
+            model_knobs(T_FX, r.b, 0, was, v);
         break;
     case R_SWING: pat_of(PART_909)->swing = (uint8_t)v; break;
     case R_DLEN: pat_of(r.a)->drum[r.a].len = (uint8_t)(v + 1); break;
@@ -1384,12 +1438,14 @@ static int part_used(const pattern_t *pt, int part)
 
 static int pattern_used(const pattern_t *pt)
 {
-    int v, s, used = 0;
+    int v, s;
     for (v = 0; v < NDRUM; v++)
-        used |= sm_any(pt->drum[0].hit[v]) | sm_any(pt->drum[1].hit[v]);
+        if (sm_any(pt->drum[0].hit[v]) || sm_any(pt->drum[1].hit[v]))
+            return 1;
     for (s = 0; s < NSTEPS; s++)
-        used |= bstep_gate(&pt->bass[0].step[s]) != G_REST || bstep_gate(&pt->bass[1].step[s]) != G_REST;
-    return used;
+        if (bstep_gate(&pt->bass[0].step[s]) != G_REST || bstep_gate(&pt->bass[1].step[s]) != G_REST)
+            return 1;
+    return 0;
 }
 
 /* motion lanes of one part pattern: gone, and the knobs back to their own values */
@@ -1581,7 +1637,7 @@ static void save_now(void)
     else
         say("SAVED", 0);
     if (!rc)
-        ui.dirty = 0;
+        ui.dirty = ui.last_autosave = 0;              /* (AUTOSAVE's switch is saved with it: no last one of its own) */
 }
 static void save_project(void)
 {
@@ -2471,12 +2527,14 @@ static void turn_ref(pref_t r, int e, int knob)
         e = accel(knob, e, d->max);
     cc_hand = 1;
     if (is_mst_drive(r) && (e > 0 || !mst_drive_off())) {   /* the master's DRIVE: up from OFF it takes a type */
-        int v = (mst_drive_off() ? 0 : pref_get(r)) + e;    /* (SAT; DIST, in the list, has the others), down at 0 */
+        int v = (mst_drive_off() ? 0 : pref_get(r)) + e;    /* (its last, or SAT; DIST, in the list), down at 0 */
         if (mst_drive_off())                                /* it is off again */
-            pref_set(PR(R_ENG, T_FX, 0, FX_DIST), 3);
+            pref_set(PR(R_ENG, T_FX, 0, FX_DIST), DIST_KEPT ? DIST_KEPT : 3);
         pref_set(r, v);
-        if (v <= 0)
+        if (v <= 0) {
+            DIST_KEPT = proj.sound.v[T_FX][0][FX_DIST];
             pref_set(PR(R_ENG, T_FX, 0, FX_DIST), 0);
+        }
     } else if (!is_mst_drive(r)) {
         if (r.kind == R_ENG && r.a == T_MST && r.b == MST_BUS && !proj.sound.v[T_MST][MST_BUS][MXB_MODE] &&
             (r.c == MXB_RATIO || r.c == MXB_ATTACK || r.c == MXB_SCHPF || r.c == MXB_MIX))
@@ -3618,6 +3676,7 @@ static void transport_toggle(void)
         rec_drop();
         count_in.on = 1;                              /* four clicks, then it plays (rec_tick) */
         count_in.beat = 0;
+        count_in.stops = seq.stops;
         count_in.t0 = plat_ms();
     } else {
         seq.song_start = ui.song_sel < song()->len ? ui.song_sel : 0;
@@ -3983,8 +4042,10 @@ static void knob_reset(pref_t r)
     if (!d || motion_forget(r))
         return;
     cc_hand = 1;
-    if (is_mst_drive(r))                              /* (its power-on state is off) */
+    if (is_mst_drive(r)) {                            /* (its power-on state is off) */
         pref_set(PR(R_ENG, T_FX, 0, FX_DIST), 0);
+        DIST_KEPT = 0;
+    }
     pref_set(r, d->def);
     cc_hand = 0;
     motion_touch(r);
@@ -4167,6 +4228,8 @@ static uint8_t spl_on;                         /* the boot splash has the whole 
 /* ===================================================================== LEDs === */
 static void leds(void)
 {
+    static uint32_t used_at;                          /* the bank's patterns with notes, looked through once a frame (this runs twice) */
+    static uint16_t used;
     uint32_t b = 0, k = 0, d = 0, i;                  /* the buttons; the keys that are bright, dim */
     const int blink = (ui.frame & 8u) != 0, p = ui.part;
 #define W(n, v) do { if (v) k |= 1u << WHITE_KEY[n]; else d |= 1u << WHITE_KEY[n]; } while (0)
@@ -4209,6 +4272,11 @@ static void leds(void)
             B(i, (int)i == ui.sel[p]);
     } else {
         const int own = steps_view() || ui.view == V_EDIT, pats = ui.over || ui.view == V_LIVE || ui.view == V_SPEC;
+        if (pats && used_at != (ui.frame << 1 | 1u) + ((uint32_t)ui.pbank << 24)) {
+            used_at = (ui.frame << 1 | 1u) + ((uint32_t)ui.pbank << 24);
+            for (used = 0, i = 0; i < 16; i++)
+                used |= (uint16_t)(pattern_used(&proj.pat[ui.pbank * 16 + (int)i]) << i);
+        }
         if (pats)                                     /* the patterns: with notes dim, the one playing, the next one blinks */
             for (i = 0; i < 16; i++) {
                 const int n = ui.pbank * 16 + (int)i;
@@ -4217,7 +4285,7 @@ static void leds(void)
                         W(i, 1);
                 } else if (seq.ppat[p] == n)
                     W(i, 1);
-                else if (pattern_used(&proj.pat[n]))
+                else if (used >> i & 1u)
                     W(i, 0);
             }
         if (ui.over)
@@ -4750,6 +4818,13 @@ void ui_init(void)
 /* The skin stays as it was chosen, whatever comes next: kept SKIN_KEEP ms after the last choice, playing or not. Before the
  * project was ever saved there is nothing to keep it by: then the project is saved, as soon as it is stopped and silent. */
 #define SKIN_KEEP 300u
+#define SKIN_ROOM 128                                  /* fewer choices than this still fit: room is made at the next stop */
+static uint8_t skin_low;                               /* 1: so few, 2: none (asked once a choice: it reads the flash) */
+static void skin_room(void)
+{
+    const int left = plat_store_marks_left(OBJ_SET);
+    skin_low = left < 0 || left >= SKIN_ROOM ? 0 : left ? 1 : 2;
+}
 static void skin_keep(void)
 {
     const uint32_t w = skin_word(), now = plat_ms();
@@ -4757,14 +4832,36 @@ static void skin_keep(void)
         skin_seen = w;
         skin_ms = now;
     }
-    if (w == skin_was || now - skin_ms < SKIN_KEEP || save_hold)
+    if ((w == skin_was && !skin_low) || now - skin_ms < SKIN_KEEP || save_hold)
         return;
-    if (project_skin_keep(w) == 0) {
-        skin_was = w;
+    if (w != skin_was && skin_low < 2) {
+        const int rc = project_skin_keep(w);
+        if (!rc)
+            skin_was = w;
+        skin_room();
+        if (!rc)
+            return;
+    }
+    if (seq_busy(&seq) || ui.rec || perf_testing() || ui.overlay == O_ASK)
+        return;
+    if (w == skin_was) {                              /* room for the next ones: no hurry, once nothing is heard by itself */
+        if (engine_quiet_ms() < SAVE_QUIET || plat_buttons() & 1u << B_PLAY)
+            return;
+        skin_room();                                  /* (saved meanwhile: there is) */
+        if (skin_low)
+            (void)project_skin_renew(w);
+        skin_low = 0;                                 /* (failed: the next choice asks again) */
         return;
     }
-    if (seq_busy(&seq) || ui.rec || perf_testing() || ui.overlay == O_ASK || !save_clear(engine_quiet_ms() >= SAVE_PAUSE))
+    if (!save_clear(engine_quiet_ms() >= SAVE_PAUSE))
         return;
+    if (skin_low && project_skin_renew(w) == 0) {
+        skin_was = w;
+        skin_low = 0;
+        engine_hush(0);
+        return;
+    }
+    skin_low = 0;
     if (project_save(save_gives_way) != PROJ_LATER) {
         (void)project_skin_keep(w);                   /* (the other skins' colours) */
         skin_was = w;                                 /* (failed: a skin is not worth trying on and on) */
@@ -4822,9 +4919,19 @@ static void autosave(void)
 #define DRAW_SPLIT 55u
 static uint8_t draw_at;                               /* the part to draw next, 0: no frame begun */
 /* draw_at 1: what has changed is found (walnut_px.c); from 2 on: each turn paints and sends one rectangle of it */
+/* A key between two parts may open another page: the frame begins again, or one page's knobs stand in the other's
+ * picture until the next frame. */
+static uint32_t draw_what(void)
+{
+    return ui.view | (uint32_t)ui.over << 8 | (uint32_t)ui.part << 16 | (uint32_t)(uint8_t)(held_on() ? held_any_step() : -1) << 24;
+}
 static void draw_step(void)
 {
+    static uint32_t what;
+    if (draw_at == 2 && what != draw_what())
+        draw_at = 1;
     if (draw_at == 1) {
+        what = draw_what();
         w_look();
         draw_at = 2;
         return;

@@ -237,6 +237,12 @@ wait 300
 tap PLAY
 wait 2000
 expect playing 0
+# a stop from the computer ends it too (stress seed 17127, clang: it played and recorded all the same)
+tap PLAY
+wait 300
+midi FC 00 00
+wait 2500
+expect playing 0
 press REC
 wait 400
 turn K4 -1

@@ -21,6 +21,13 @@
 int plat_cpu2_on(void) { return 0; }
 int plat_cpu2_run(void (*fn)(uint32_t), uint32_t a) { (void)fn; (void)a; return 0; }
 int plat_cpu2_wait(void) { return 0; }
+void plat_cpu2_mark(void) {}
+void plat_cpu2_say(volatile uint32_t *at, uint32_t v) { *at = v; }
+int plat_cpu2_take(cpu2_line_t w[2], uint32_t c, uint32_t bit) { const int ok = (w[0].ready | w[1].ready) & bit && !((w[0].mine | w[1].mine) & bit); w[c].mine |= bit; return ok; }
+int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v) { return *a >= v || *b >= v; }
+int plat_cpu2_wait_mark(void) { return 0; }
+int plat_eq_start(const void *job) { (void)job; return 0; }
+void plat_eq_wait(void) {}
 uint32_t plat_cycles(void) { return 0; }
 int plat_midi_in(uint32_t *p) { (void)p; return 0; }
 uint32_t plat_master(void) { return 4096; }
@@ -267,7 +274,7 @@ int main(int c, char **a)
     if (DO("mute")) { fresh(0); mutes("808", seq_part_mask(1), 0); mutes("808 BD", 0, 1u << NDRUM); fresh(1); mutes("909", seq_part_mask(0), 0); mutes("909 BD", 0, 1u);
         fresh(2); mutes("303 A", seq_part_mask(2), 0); S(T_303, 0, BASS_MODEL, 1); mutes("303 A X0X", seq_part_mask(2), 0); }
     if (DO("drum")) { fresh(0); all("808 BD", T_808, 0); all("808 kit", T_808, 11); fresh(1); all("909 BD", T_909, 0); all("909 kit", T_909, 11); }
-    if (DO("bass")) { fresh(2); all("RB-1", T_303, 0); S(T_303, 0, BASS303_DRIVE, 60); all("RB-1 drv", T_303, 0); S(T_303, 0, BASS_MODEL, 1); all("X0X", T_303, 0); }
+    if (DO("bass")) { fresh(2); all("RB-1", T_303, 0); S(T_303, 0, BASS303_DRIVE, 60); all("RB-1 drv", T_303, 0); S(T_303, 0, BASS_MODEL, 1); all("RB-2", T_303, 0); }
     printf("clicks: %d of %d knobs over %.0f dB\n", fails, knobs, (double)limit);
     return fails != 0;
 }

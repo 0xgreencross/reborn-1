@@ -36,10 +36,11 @@ static void sm_eyes(float x, float y, float e, float rx, float ry)
 /* a smiley of any size. q: how happy; off: crossed out */
 static void sm_face(int x, int y, int r, float q, int off, int look, uint16_t c)
 {
-    const float X = (float)x, Y = (float)y, R = (float)r, d = R * 0.5f * q, y0 = Y + R * 0.22f;
+    const int32_t mood = (int32_t)w_f(q * 4.0f);                      /* drawn in the steps it is looked at in, or some of the last mouth stays */
+    const float X = (float)x, Y = (float)y, R = (float)r, d = R * 0.5f * (q = (float)mood / 64.0f), y0 = Y + R * 0.22f;
     const int w = ri(R * 0.6f), t = r < 12 ? 1 : ri(R * 0.13f), e = ri(R * 0.33f), ey = ri(Y - R * 0.27f);
     int i;
-    if (!psee(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, WH4(w_f(q * 4.0f), off, look, c)))
+    if (!psee(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, WH4((uint32_t)mood, off, look, c)))
         return;
     pdisc(X, Y, R + 1.0f, pp[S_INK]);
     pdisc(X, Y, R, c);
@@ -431,12 +432,16 @@ static void sm_spec(void)                                             /* lasers 
     int i, k;
     pr(0, 0, 120, 100, pp[S_INK]);
     for (i = 0; i < 28; i++) {
-        const int h = ri(specq(i, 28, 0) * 74.0f), x = 4 + i * 4;
+        const int x = 4 + i * 4;
+        int h;
+        if (pmiss(x, 4))
+            continue;
+        h = ri(specq(i, 28, 0) * 74.0f);
         for (k = 0; k < h; k += 3)
             pr(x, 98 - k, 3, 2, pp[k > 50 ? S_HEAT : k > 28 ? S_YEL : k > 12 ? S_A : S_D3]);
         pr(x, 95 - ri(specq(i, 28, 1) * 74.0f), 3, 1, pp[S_WHT]);
     }
-    sm_face(60, 13, 11, 0.4f + (float)ws.mas[0] * (0.6f / 32.0f), 0, 0, pp[S_YEL]);
+    sm_face(60, 15, 11, 0.4f + (float)ws.mas[0] * (0.6f / 32.0f), 0, 0, pp[S_YEL]);
     pnum(4, 2, nextpat(ui.part) + 1, SM_DIG, pp[S_YEL], PT(24, AL, 17));
     pnum(117, 2, (int)(seq.bpm + 0.5f), SM_DIG + 1, pp[S_WHT], PT(40, AR, 17));
     pr(0, 100, 120, 20, pp[S_A]);

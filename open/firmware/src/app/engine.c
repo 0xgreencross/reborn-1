@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* X0X audio engine; see engine.h. */
+#include <stddef.h>
 #include "engine.h"
 #include "plat.h"
 #include "../seq/arp.h"
@@ -16,6 +17,8 @@
 #include "../dsp/fxslot.h"
 #include "../dsp/fxins.h"
 #include "../dsp/fastmath.h"
+#include "../../hal/pi32_clear.h"
+#include "../../hal/pi32_mix.h"
 
 #define POOL X0X_POOL
 X0X_RAM_CALL(rb303_render);
@@ -50,7 +53,7 @@ static uint8_t bass_cut[NBASS];          /* its model has changed: what played e
 /* RB-1's level into bass303_post: its RMS at Volume 96 as the X0X model's (an open note, default
  * knobs, 0.35 against 0.186 of the raw voice; tools/voicebench measures both) */
 #define RB_UNIT 1.9f
-static const char *const MODEL_NAMES[] = {"RB-1", "X0X"};
+static const char *const MODEL_NAMES[] = {"RB-1", "RB-2"};
 static const x0x_param_t MODEL_P = {"Model", 1, BASS_RB, MODEL_NAMES};
 typedef char bass_model_index_ok[BASS_MODEL == BASS303_NPARAMS ? 1 : -1];
 /* the pots RB-1 has, by bass303's index (-1: X0X only; Volume, Drive and DrvTyp: bass303_post) */
@@ -72,13 +75,9 @@ static float vel_gain(int vel) { return vel ? (float)vel * (1.0f / (float)VEL_PL
 NOINL static void vel_apply(int k, float *o, uint32_t n)
 {
     float g = vel_g[k], t = vel_t[k];
-    uint32_t i;
     if (g == 1.0f && t == 1.0f)
         return;
-    for (i = 0; i < n; i++) {
-        g += (t - g) * VEL_GLIDE;
-        o[i] *= g;
-    }
+    g = pi32_mulg(o, g, t, VEL_GLIDE, (int)n);
     vel_g[k] = fm_fabsf(t - g) < 1e-4f ? t : g;
 }
 static void vel_set(int k, int vel)
@@ -87,8 +86,15 @@ static void vel_set(int k, int vel)
     if (bass_idle[k])
         vel_g[k] = vel_t[k];
 }
+/* An event inside a block cuts the voices at its sample, but only once it does something to them: the first thing that starts, ends or
+ * sets a sound (cut_here) plays what came before it. A step without a note, the clock, a playhead cut nothing: wait_n are the samples that
+ * have gone by uncut. (A cut with 22 drums ringing makes a block up to 11 points dearer.) */
+static uint32_t wait_n;
+static void cut_now(void);
+static inline void cut_here(void) { if (wait_n) cut_now(); }
 static void bass_on(int k, int note, int acc, int sl)       /* acc: STEP_ON */
 {
+    cut_here();
     trig_n++;
     bass_hush[k] = 0;
     vel_set(k, STEP_VEL(acc));
@@ -98,8 +104,17 @@ static void bass_on(int k, int note, int acc, int sl)       /* acc: STEP_ON */
     else
         bass303_note_on(&b303[k], note, acc, sl);
 }
+/* A note's end inside a block cuts the 303s alone, where they are played, on either core: bass_render ends it at this sample (+ 1,
+ * counted as late.n; 0: nothing waits). It waits no longer than wait_n: whatever cuts plays it too */
+static uint16_t bass_end[NBASS];
+static uint32_t late_n(void);
 static void bass_off(int k)
 {
+    if (wait_n && !bass_end[k]) {
+        bass_end[k] = (uint16_t)(late_n() + wait_n + 1u);
+        return;
+    }
+    cut_here();
     rb303_note_off(&rb[k]);
     bass303_note_off(&b303[k]);
 }
@@ -421,6 +436,12 @@ int engine_snd(const sound_t *s, int t, int v, int i)
     return f ? (s->v[t][v][i] & 127) | (f & 31) << 7 : s->v[t][v][i];
 }
 
+/* An event inside a block (a step, a note's end) cuts only the voices there. What they play before it waits in the parts' buffers (late.n samples from
+ * late.at on, in the block), and the channels, the effects and the mix run once over the whole: a second pass over them made such a block up to 15
+ * points dearer than its neighbours. Where an event does change a channel, an effect or the mix, late_mix plays what waits first: cut there, as ever. */
+static struct { uint32_t at, n; uint16_t bar; uint8_t v9, v8, vb[2]; float *l, *r; } late POOL;   /* v..: what has sounded in it; bar: + 1, where one began in it */
+static void late_mix(void);
+static uint32_t late_n(void) { return late.n; }
 static void apply_param(int t, int v, int i, int val)    /* ISR. val: the pot, and its tenths above it (engine_snd) */
 {
     int fine = 0;
@@ -431,6 +452,10 @@ static void apply_param(int t, int v, int i, int val)    /* ISR. val: the pot, a
         fine = ((val >> 7 & 31) ^ 16) - 16;
         val &= 127;
     }
+    if (t != T_MST)                                       /* (the master comes after all of it) */
+        cut_here();
+    if (late.n && (t == T_FX || t == T_MIX))
+        late_mix();
     switch (t) {
     case T_909: drum909_set(&d909, v, i, val); break;
     case T_808: drum808_set(&d808, v, i, val); break;
@@ -714,6 +739,42 @@ void engine_sound_reverb_cut(sound_t *s)
         *p = def;
 }
 
+/* ATTACK the other way round: 0 starts at once, 127 swells in. Every drum keeps sounding as it did */
+int engine_is_attack(int t, int v, int i)
+{
+    return (t == T_909 || t == T_808) && v < NDRUM && i < engine_nparams(t, v) && pot_is(engine_param(t, v, i), "Attack");
+}
+void engine_sound_attack(sound_t *s)
+{
+    int t, v, i;
+    for (t = T_909; t <= T_808; t++)
+        for (v = 0; v < NDRUM; v++)
+            for (i = 0; i < engine_nparams(t, v); i++)
+                if (engine_is_attack(t, v, i))
+                    s->v[t][v][i] = (uint8_t)rbd_attack_turn(s->v[t][v][i]);
+}
+
+static int filter_place(float oct)                          /* octaves over 80 Hz */
+{
+    return (int)(fm_clampf(oct * (1.0f / 7.8138f), 0.0f, 1.0f) * 1023.0f);
+}
+void engine_303_filter(int b, float *env, int *now, int *peak)
+{
+    float e, lo, top;
+    if (bass_model[b] == BASS_RB) {
+        rb303_filter(&rb[b], &e, &lo, &top);
+    } else {
+        const bass303_t *s = &b303[b];
+        const float c = fm_log2f(s->cutoff * (1.0f / 80.0f)) - s->env_scaler * s->env_offset;
+        e = s->env_y;
+        lo = c + s->env_scaler * e + s->accent_gain * s->rc2_y;
+        top = c + s->env_scaler;
+    }
+    *env = e;
+    *now = filter_place(lo);
+    *peak = filter_place(top);
+}
+
 void engine_put(const sound_t *s, int t, int v, int i)
 {
     engine_set(t, v, i, engine_snd(s, t, v, i));
@@ -813,12 +874,15 @@ static uint32_t trg_rand(uint32_t x)
 }
 static const uint8_t *s_dlens(void *x, int kit)   /* seq_sink_t.dlens: the pattern's T_DLEN lane */
 {
-    int k = motion_find(mot.lane, seq.ppat[kit], kit, T_DLEN, kit << 4, 0);
+    int k = motion_find_in(&mot, seq.ppat[kit], kit, T_DLEN, kit << 4, 0);
     (void)x;
     return k < 0 ? 0 : mot.lane[k].val;
 }
 int engine_master_pot(int i) { return *(volatile uint8_t *)&mst.pot[i]; }
-int engine_drum_len(int kit, int v) { return seq_dlen(s_dlens(0, kit), v); }
+int engine_drum_len(int kit, int v)           /* (the main loop's too: outside a block there is no list, and it looks at every lane) */
+{
+    return seq_dlen(s_dlens(0, kit), v);
+}
 int engine_drum_step(int kit, int v)
 {
     int len = engine_drum_len(kit, v);
@@ -901,9 +965,9 @@ static void cond_step(int t, int p)
         for (v = 0; v < nv; v++)
             for (k = 0; k < NSW; k++)
                 trg.once[ctrk(t, v)][k] = 0;
-    for (k = 0; k < NLANE; k++) {
+    for (k = mot.head[t]; k != MOT_END; k = mot.next[k]) {   /* (motion_index: the part's lanes in use) */
         const lane_t *l = &mot.lane[k];
-        if (!l->used || l->t < T_PROB || l->part != t || l->pat != seq.ppat[t] || (l->v >> 4) != t ||
+        if (l->t < T_PROB || l->pat != seq.ppat[t] || (l->v >> 4) != t ||
             (l->v & 15) >= nv)
             continue;
         if (l->t == T_PROB)
@@ -963,9 +1027,9 @@ static void s_early(void *x, int t, int v, int step)
     (void)x;
     if ((unsigned)t >= NPARTS || (unsigned)step >= NSTEPS)
         return;
-    for (k = 0; k < NLANE; k++) {
+    for (k = mot.head[t]; k != MOT_END; k = mot.next[k]) {
         const lane_t *l = &mot.lane[k];
-        if (l->used && l->t == T_PROB && l->part == t && l->pat == seq.ppat[t] && l->v == (t << 4 | v))
+        if (l->t == T_PROB && l->pat == seq.ppat[t] && l->v == (t << 4 | v))
             c = l->val[step];
     }
     trg.res[t][v] = (uint8_t)(c == MOT_NONE ? 1 : cond_eval(t, v, c, step, t < NKIT ? engine_drum_len(t, v) : 0,
@@ -974,9 +1038,9 @@ static void s_early(void *x, int t, int v, int step)
     trg.early[t][v] = (uint8_t)(step + 1);
     if (!trg.res[t][v] || !mot_on)
         return;
-    for (k = 0; k < NLANE; k++) {                 /* its locks: what its step will apply */
+    for (k = mot.head[t]; k != MOT_END; k = mot.next[k]) {   /* its locks: what its step will apply */
         const lane_t *l = &mot.lane[k];
-        if (l->used && l->t == pt && l->part == t && l->pat == seq.ppat[t] && l->v == pv && l->val[step] != MOT_NONE)
+        if (l->t == pt && l->pat == seq.ppat[t] && l->v == pv && l->val[step] != MOT_NONE)
             motion_early(&mot, k, step);          /* (a stop before the step hands the knob back) */
     }
 }
@@ -1029,6 +1093,7 @@ static int s_drum_seq(void *x, int kit, int v, float vel)
 }
 static void s_drum(void *x, int kit, int v, float vel)
 {
+    cut_here();
     trig_n++;
     (void)x;
     if (v == 0)                          /* BD (both kits' track 1): the master's PUMP key */
@@ -1051,7 +1116,7 @@ static uint8_t key_plain[NBASS];                                 /* main loop: t
 static void arp_look(int b)
 {
     arp_pat[b] = seq.ppat[PART_303A + b];
-    arp_lane[b] = (uint8_t)motion_find(mot.lane, arp_pat[b], PART_303A + b, T_ARP, (PART_303A + b) << 4, 0);
+    arp_lane[b] = (uint8_t)motion_find_in(&mot, arp_pat[b], PART_303A + b, T_ARP, (PART_303A + b) << 4, 0);
 }
 const uint8_t *arp_set_of(int b)
 {
@@ -1118,17 +1183,22 @@ static int key_mode(int b)                            /* main loop: ARP on 303 b
 int engine_arp_keys(int b) { return !arp_off_rec && key_mode(b) != ARP_OFF; }
 void engine_key_on(int b, int note, int acc, int legato)
 {
+    const uint8_t was = key_plain[b];
     key_plain[b] = (uint8_t)!engine_arp_keys(b);
-    if (key_plain[b])
+    if (key_plain[b]) {
         engine_bass_on(b, note, acc, legato);
-    else
-        engine_arp(b, EA_DOWN, note, acc);
+        return;
+    }
+    if (was)                                          /* a key still down from before the arpeggiator took over (step */
+        engine_bass_off(b);                           /* recording, then PLAY): its note ends here, no release would find it */
+    engine_arp(b, EA_DOWN, note, acc);
 }
 void engine_key_off(int b, int note)
 {
     engine_arp(b, EA_UP, note, 0);
     if (key_plain[b])
         engine_bass_off(b);
+    key_plain[b] = 0;
 }
 void engine_arp_bypass(int on) { arp_off_rec = (uint8_t)on; }
 
@@ -1265,6 +1335,7 @@ static const uint8_t DRUM_CC0[3] = {102, 20, 70};       /* voice 1's Level, Tune
 /* a hit off its Tune by `pitch` semitones (a ratchet's, OCTAVE UP's) */
 static void drum_pitched(void *x, int kit, int v, float vel, int pitch)
 {
+    cut_here();
     if (kit)
         drum808_pitch(&d808, (float)pitch);
     else
@@ -1651,14 +1722,7 @@ static void drain(void)
 static float part_peak[NPARTS];
 __attribute__((noinline)) static void meter(int p, const float *x, float g, uint32_t n)
 {
-    uint32_t i;
-    float pk = part_peak[p];
-    for (i = 0; i < n; i++) {
-        float a = fm_fabsf(x[i]) * g;
-        if (a > pk)
-            pk = a;
-    }
-    part_peak[p] = pk;
+    part_peak[p] = fm_maxf(part_peak[p], pi32_loudest(x, x, (int)n) * g);      /* (g: not below 0) */
 }
 
 /* dry into L and R by the part's pan; the sends stay mono (the reverb and delay make the width) */
@@ -1672,24 +1736,21 @@ static void glide_set(glide_t *g, float t)
     if (g->cur < 0.0f)
         g->cur = t;
 }
-__attribute__((noinline)) static void add_glide(float *dst, const float *src, glide_t *g, uint32_t n)
+/* more: the stretch goes on in the next call, and its end is looked at there */
+__attribute__((noinline)) static void add_glide_on(float *dst, const float *src, glide_t *g, uint32_t n, int more)
 {
-    uint32_t i;
     float c = g->cur, t = g->tgt;
     if (c == t) {
         if (c != 0.0f)
-            for (i = 0; i < n; i++)
-                dst[i] += src[i] * c;
+            pi32_addk(dst, src, c, (int)n);
         return;
     }
-    for (i = 0; i < n; i++) {
-        c += (t - c) * GLIDE_A;
-        dst[i] += src[i] * c;
-    }
-    if (fm_fabsf(t - c) < 1e-5f)
+    c = pi32_addg(dst, src, c, t, GLIDE_A, (int)n);
+    if (!more && fm_fabsf(t - c) < 1e-5f)
         c = t;
     g->cur = c;
 }
+static void add_glide(float *dst, const float *src, glide_t *g, uint32_t n) { add_glide_on(dst, src, g, n, 0); }
 /* each part's gains: dry left and right, its reverb and delay sends, and (drums) the voices' own sends */
 enum { GL_L, GL_R, GL_REV, GL_DLY, GL_VREV, GL_VDLY, GL_SC, GL_SD, GL_N };
 #define GL_INIT {{-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}}
@@ -1714,21 +1775,9 @@ static void mix_targets(int p, float g)                     /* g: the part level
 }
 /* a silent part's gains move at once: glides run only while the part sounds, so without this a send or a
  * level turned down (or reset) in silence let the next hit's start through at its old gain */
-NOINL static void buf_clear(float *x, uint32_t n)
-{
-    while (n--)
-        *x++ = 0.0f;
-}
-NOINL static void buf_add(float *d, const float *x, uint32_t n)
-{
-    while (n--)
-        *d++ += *x++;
-}
-NOINL static void buf_mid(float *d, const float *l, const float *r, uint32_t n)   /* (l in the middle: l exactly) */
-{
-    while (n--)
-        *d++ = (*l++ + *r++) * 0.5f;
-}
+static void buf_clear(float *x, uint32_t n) { pi32_zero(x, (int)n); }
+static void buf_add(float *d, const float *x, uint32_t n) { pi32_sum(d, d, x, (int)n); }
+static void buf_mid(float *d, const float *l, const float *r, uint32_t n) { pi32_mid(d, l, r, (int)n); }   /* (l in the middle: l exactly) */
 NOINL static void mix_settle(int p)
 {
     int i;
@@ -1745,10 +1794,11 @@ NOINL static void strip_inserts(int p, float *l, float *r, uint32_t n)
         fxins_process(&mxm->ins[p][k], l, r, (int)n);
 }
 
+static uint8_t slot_from POOL;                                   /* 1: slot C's are apart (sends_c) */
 NOINL static void slot_sends(int p, const float *m, uint32_t n)
 {
     int k;
-    for (k = 0; k < NSLOTS; k++)
+    for (k = slot_from; k < NSLOTS; k++)
         if (mxm->slot[k].model != FXS_OFF)
             add_glide(mxm->snd[k], m, &mix_glide[p][GL_SC + k], n);
 }
@@ -1758,7 +1808,7 @@ NOINL static void slot_sends(int p, const float *m, uint32_t n)
  * put to rest. 1: run the part's chain this stretch. */
 #define PART_TAIL 11025                                    /* 0.25 s */
 static int16_t part_tail[NPARTS];
-NOINL static int part_on(int p, int sounds, uint32_t n)
+static int part_on(int p, int sounds, uint32_t n)
 {
     int k;
     if (sounds) {
@@ -1786,27 +1836,25 @@ volatile uint32_t eng_dbg_wait, eng_dbg_nsub;  /* 24 MHz ticks waiting for core 
 
 /* the mix of one stretch between two events: dry left and right, the reverb and delay sends;
  * t0..tr the 808's scratch, mono the 909's kit send */
-static float dry_l[256], dry_r[256], rev[256], dly[256], t0[256], t1[256], t2[256], tr[256], mono[256], mono2[256];   /* mono2: the second core's */
+static float dry_l[256], dry_r[256], rev[256], dly[256], tr[256], mono[256], mono2[256];   /* mono2: the second core's */
+static float t0[256] POOL;
+static float t1[256] X0X_NOINIT, t2[256] X0X_NOINIT;            /* (engine_init clears them) */
 
 /* a glide applied in place to a buffer that started at zero: buf * c is 0 + buf * c exactly, so this
  * is add_glide(zeros, buf) to the bit (the same steps of c) */
-__attribute__((noinline)) static void scale_glide(float *buf, glide_t *g, uint32_t n)
+__attribute__((noinline)) static void scale_glide_on(float *buf, glide_t *g, uint32_t n, int more)
 {
-    uint32_t i;
     float c = g->cur, t = g->tgt;
     if (c == t) {
-        for (i = 0; i < n; i++)
-            buf[i] *= c;
+        pi32_mulk(buf, c, (int)n);
         return;
     }
-    for (i = 0; i < n; i++) {
-        c += (t - c) * GLIDE_A;
-        buf[i] *= c;
-    }
-    if (fm_fabsf(t - c) < 1e-5f)
+    c = pi32_mulg(buf, c, t, GLIDE_A, (int)n);
+    if (!more && fm_fabsf(t - c) < 1e-5f)
         c = t;
     g->cur = c;
 }
+static void scale_glide(float *buf, glide_t *g, uint32_t n) { scale_glide_on(buf, g, n, 0); }
 
 /* a 303 into its buffer. Either core renders it: it touches this 303 only */
 static float *bass_buf[NBASS];
@@ -1847,19 +1895,20 @@ static void mutes_apply(void)
             bass_hush[b] = (uint8_t)(now >> (MUTE_BASS0 + b) & 1u);
     muted_was = now;
 }
-__attribute__((noinline)) static void bass_render(int b, uint32_t n)
+__attribute__((noinline)) static void bass_piece(int b, uint32_t at, uint32_t n)      /* the samples from `at` on */
 {
-    float *o = bass_buf[b];
-    uint32_t i;
+    float *o = bass_buf[b] + at;
+    if (!n) {                                         /* (it has played already, all of it) */
+        bass_idle[b] = 1;
+        return;
+    }
     if (bass_model[b] == BASS_RB) {
         rb303_render_ram(&rb[b], o, (int)n);                  /* (silent too: its state moves on) */
         bass_idle[b] = rb303_silent(&rb[b]);
         if (bass_idle[b]) {
-            for (i = 0; i < n; i++)
-                o[i] = 0.0f;
+            pi32_zero(o, (int)n);
         } else {
-            for (i = 0; i < n; i++)
-                o[i] *= RB_UNIT;
+            pi32_mulk(o, RB_UNIT, (int)n);
             bass303_post(&b303[b], o, (int)n);
         }
     } else {
@@ -1879,38 +1928,182 @@ __attribute__((noinline)) static void bass_render(int b, uint32_t n)
     }
     bass_last[b] = bass_idle[b] ? 0.0f : o[n - 1];
 }
-
-/* which 303s the second core takes this stretch (bit b): the first has the 909, the second the 808,
- * and each 303 that sounds goes where there is less to do. The weights are rough costs: a drum voice 2,
- * a 303 7, an insert 9 (18 on a drum machine). The sound is the same whoever renders what */
-#define W_303 7
-#define W_INS 9                         /* an insert on a mono part; twice that in stereo */
-static int ins_cost(int p)
+/* (the drums' pieces end there as well: the same numbers as if they were cut, without a second pass) */
+static void drums_cut(uint32_t at)
 {
-    int k, w = 0;
+    int b;
+    for (b = 0; b < NBASS; b++)
+        rbd_cut[b] = bass_end[b] > at + 1u ? (int)(bass_end[b] - 1u - at) : 0;
+}
+static void bass_render(int b, uint32_t at, uint32_t n)
+{
+    const uint32_t end = at + n;
+    for (;;) {                                        /* up to where a note ends (bass_off): both 303s in the same pieces */
+        uint32_t k = end + 1u;
+        int c;
+        for (c = 0; c < NBASS; c++)
+            if (bass_end[c] > at + 1u && bass_end[c] < k + 1u)
+                k = bass_end[c] - 1u;
+        if (k > end)
+            break;
+        bass_piece(b, at, k - at);
+        if (bass_end[b] == k + 1u) {
+            rb303_note_off(&rb[b]);
+            bass303_note_off(&b303[b]);
+        }
+        at = k;
+        if (k == end)
+            return;
+        late.vb[b] |= !bass_idle[b];
+    }
+    bass_piece(b, at, end - at);
+}
+
+/* Who does what this stretch, by what it costs: ticks of the 24 MHz timer for 256 samples, as the parts took on the FM-1
+ * (2026-12-30; the inserts' by fx_costs.h). They are fixed numbers, so the same project is shared alike every time. The
+ * first core has the 909's channel, the second the 808; the 303s go where the busier core ends up with
+ * least, the second also taking some of the 909's voices (many drums ringing at once were the peaks of the load).
+ * Bits 0, 1: the 303s that are the second core's; bits 16 up: the 909's voices that are. Those are summed apart, so they
+ * are picked alike with one core: the sound is the same, whoever renders what */
+#include "fx_costs.h"
+#define W_MIX 3200                      /* the first core's own: the buffers, the sends, putting the 909 together, and the timer's interrupts */
+#define W_V9 88                         /* the drums' voices, for a unit of rbd_cost */
+#define W_V8 87
+#define W_RB 3050                       /* ReBirth's 303, resting too: it works on, unheard */
+#define W_303 10400                     /* X0X's, oversampled */
+#define W_CHAN 3700                     /* a machine's channel: its strip flat, its sends, its USB channels */
+#define W_QUARTER 348                   /* a quarter of a percent (fx_costs.h) */
+static int chan_cost(int p)             /* a part's channel, a 303's in mono */
+{
+    const uint8_t *c = p >= PART_303A ? FX_INS_MONO : FX_INS_COST;
+    int k, w = (p >= PART_303A ? W_CHAN / 2 : W_CHAN) + mx_strip_cost(&mxm->s[p]) * W_QUARTER;
     for (k = 0; k < NINS; k++)
-        w += fxins_off(&mxm->ins[p][k]) ? 0 : W_INS;
+        w += fxins_off(&mxm->ins[p][k]) ? 0 : c[mxm->ins[p][k].now[FXI_MODEL] % FXI_NMODELS] * W_QUARTER;
     return w;
 }
-static uint32_t bass_split(void)
+static int tail_cost(int p)             /* what comes after its filters */
 {
-    int n9 = drum909_active(&d909), n8 = drum808_active(&d808), c0 = 2 * n9, c1 = 2 * n8, b;
-    uint32_t m = 0;
-    c0 += n9 ? 2 * ins_cost(PART_909) : 0;
-    c1 += n8 ? 2 * ins_cost(PART_808) : 0;
-    for (b = NBASS - 1; b >= 0; b--) {
-        int w = (bass_model[b] == BASS_RB ? rb303_silent(&rb[b]) : b303[b].idle) ? 0 : W_303 + ins_cost(PART_303A + b);
-        if (c1 < c0 + w) {
-            m |= 1u << b;
-            c1 += w;
-        } else
-            c0 += w;
+    int k, w = 900 + (mxm->s[p].comp_on ? (mxm->s[p].stereo ? 7 : 8) * W_QUARTER : 0);
+    for (k = 0; k < NINS; k++)
+        w += fxins_off(&mxm->ins[p][k]) ? 0 : FX_INS_COST[mxm->ins[p][k].now[FXI_MODEL] % FXI_NMODELS] * (p < PART_303A ? W_QUARTER : W_QUARTER / 2);
+    return w;
+}
+/* the same, if it runs in the coming stretch: also silent, while it rings out (part_on). Without that the core still at the
+ * 909's effects got both 303s too, just after the last notes */
+static int chan_now(int p, int sounds, uint32_t n) { return sounds || part_tail[p] > (int)n ? chan_cost(p) : 0; }
+/* The channels' low cut and EQ in the chip's filter unit (plat_eq_start). It takes about twice as long as a core would, but the core goes on
+ * meanwhile: with the next part's voice, then with the last one's compressor and inserts. So a part is played in three steps, voice and DRIVE,
+ * filters, the rest, and each core (row 0 the first, 1 the second) has at most one part at its filters. Whether a part's filters go to the unit
+ * (eq_use) is settled before anything is played, by what everything costs and never by what is done first: the unit rounds finer than a core,
+ * and the same project has to sound the same every time, with one core or two. */
+#define EQ_MIN 96u                      /* a shorter stretch isn't worth it */
+#define W_EQ 740                        /* the unit, a filter over 256 samples: ticks as below */
+typedef struct { mx_eqjob_t j, own; int8_t at; } eq_row_t;
+static eq_row_t eq_row[2] = {{.at = -1}, {.at = -1}};
+static uint8_t eq_use;                  /* bit: part */
+/* (Only the parts': in the returns and Bus B the heavy setups took more with the unit than without on the FM-1, fc8890e, 2026-12-31.) */
+/* Where there is nothing to do meanwhile, and the other core doesn't want the unit: it has the right side's filters but the first, and the core
+ * the rest. Bits as above */
+static uint8_t eq_half;
+static int eq_worth(const mx_strip_t *s, int meanwhile)
+{
+    const int q = mx_strip_neq(s) * W_EQ;
+    return q && meanwhile * 4 >= q * 3;
+}
+/* a strip's filters, after mx_strip_begin has said 1. use: by the unit, if there is one; 1: they are under way */
+static int eq_go(eq_row_t *c, mx_strip_t *s, float *l, float *r, uint32_t n, int use, int half)
+{
+    int k;
+    mx_strip_eq(s, l, r, (int)n, &c->j);
+    if (half && !use && c->j.sides == 2 && c->j.nq > 1) {
+        mx_eqjob_t *const j = &c->j;
+        mx_bq_run(j->q[0], j->z[1][0], r, (int)n);
+        j->sides = 1;
+        j->x[0] = r;
+        j->nq--;
+        for (k = 0; k < j->nq; k++) {
+            j->q[k] = j->q[k + 1];
+            j->z[0][k] = j->z[1][k + 1];
+        }
+        mx_eq_hiss(j);
+        use = plat_eq_start(j);
+        if (!use)
+            mx_eq_side(j, 0);
+        mx_strip_eq(s, l, r, (int)n, &c->own);
+        mx_eq_side(&c->own, 0);
+        if (use)
+            plat_eq_wait();
+        return 0;
     }
-    return m;
+    if (use) {
+        mx_eq_hiss(&c->j);
+        if (plat_eq_start(&c->j))
+            return 1;
+    }
+    for (k = 0; k < c->j.sides; k++)
+        mx_eq_side(&c->j, k);
+    return 0;
+}
+/* n samples, m of them still to be played by the voices (late); chans: and what follows them. For the voices alone, 0 */
+static uint32_t core_split(uint32_t n, uint32_t m_, int chans)
+{
+#define OF_M(x) ((x) * (int)m_ / (int)n)
+#define CHAN(p, on) (chans ? chan_now(p, on, n) : 0)
+    const int n9 = OF_M(drum909_cost(&d909) * W_V9), n8 = OF_M(drum808_cost(&d808) * W_V8), c0 = n9 + CHAN(PART_909, n9 | (chans && late.v9)),
+              c1 = n8 + CHAN(PART_808, n8 | (chans && late.v8));
+    int w[NBASS], voice[NBASS], b, least = 1 << 30, give = 0;
+    uint32_t m, best = 0;
+    for (b = 0; b < NBASS; b++) {
+        const int rbm = bass_model[b] == BASS_RB;
+        const int off = rbm ? rb303_silent(&rb[b]) : b303[b].idle;
+        voice[b] = off ? 0 : OF_M((rbm ? W_RB : W_303) + bass303_drive_cost(&b303[b]) * 118);
+        w[b] = (off ? (rbm ? OF_M(W_RB) : 0) : voice[b]) + CHAN(PART_303A + b, !off || (chans && late.vb[b]));
+    }
+    for (m = 0; m < 1u << NBASS; m++) {                   /* the way whose busier core has least */
+        int d0 = c0 + (chans ? W_MIX : 0), d1 = c1, g;
+        for (b = 0; b < NBASS; b++)
+            *(m >> b & 1u ? &d1 : &d0) += w[b];
+        g = d0 > d1 ? (d0 - d1) / 2 : 0;
+        g = g > n9 / 2 ? n9 / 2 : g < OF_M(RBD_COST * W_V9) * 2 / 3 ? 0 : g;   /* (from there on one voice evens it out better than none, with the buffers it takes) */
+        d0 = d0 - g > d1 + g ? d0 - g : d1 + g;
+        if (d0 < least) {
+            least = d0;
+            best = m;
+            give = g;
+        }
+    }
+    if (give)
+        give = give * (int)n / (int)m_;                   /* (its voices' costs: as over the whole) */
+    if (!chans)
+        return best | drum909_pick(&d909, give ? give / W_V9 + RBD_COST / 2 : 0) << 16;
+    eq_use = 0;
+    for (b = 0; n >= EQ_MIN && b < 2; b++) {              /* each core's parts in their order: whose filters go to the unit */
+        const int kit = b ? PART_808 : PART_909;
+        int i, v = 0, before = 0;
+        for (i = 0; i < NBASS; i++)
+            v += (int)(best >> i & 1u) == b ? voice[i] : 0;
+        if ((b ? n8 : n9) && v && eq_worth(&mxm->s[kit], v)) {
+            eq_use |= (uint8_t)(1u << kit);
+            before = tail_cost(kit);
+        }
+        for (i = 0; i < NBASS; i++)
+            if ((int)(best >> i & 1u) == b && voice[i]) {
+                v -= voice[i];
+                if (eq_worth(&mxm->s[PART_303A + i], before + v)) {
+                    eq_use |= (uint8_t)(1u << (PART_303A + i));
+                    before = tail_cost(PART_303A + i);
+                } else
+                    before = 0;
+            }
+    }
+    eq_half = 0;
+    if (n >= EQ_MIN && !eq_use)                           /* (one of the two: the busier's) */
+        eq_half = (uint8_t)(1u << (n9 >= n8 ? PART_909 : PART_808));
+    return best | drum909_pick(&d909, give ? give / W_V9 + RBD_COST / 2 : 0) << 16;
 }
 
 /* the second core's job (or the first's, after its own part, with one core): the 808 into t0..tr
- * and the 303s bass_split gave it (arg bits 9 up); arg bit 8: not timed (the cycle counter is the
+ * and the 303s core_split gave it (arg bits 9, 10; bits 16 up: the 909 voices it does first); arg bit 8: not timed (the cycle counter is the
  * first core's). Nothing here is mixed: the first core does that afterwards, in one core's order */
 static uint8_t d808_was_active;
 
@@ -1972,7 +2165,10 @@ static void s_bar(void *x)                   /* the bar starts: FILL for a bar, 
 {
     (void)x;
     pf.bars++;
-    pf.gph = 0;
+    if (late.n + wait_n)
+        late.bar = (uint16_t)(late.n + wait_n + 1u);  /* (what waits is in the last bar) */
+    else
+        pf.gph = 0;
     if (pf.fill_arm == 1) {
         pf.fill_bar = 1;
         pf.fill_arm = 2;
@@ -2135,10 +2331,8 @@ static void perf_audio(float *l, float *r, uint32_t n)
             pa_start(beat);
         } else {
             if (pf.pa_clear) {               /* the line cleared a piece a block, then the delay has it back */
-                uint32_t k = pf.pa_clear > 8192u ? 8192u : pf.pa_clear, off = fxm.flex_len - pf.pa_clear, j;
-                uint8_t *z = (uint8_t *)fxmem_flex(&fxm) + off;
-                for (j = 0; j < k; j++)
-                    z[j] = 0;
+                uint32_t k = pf.pa_clear > 8192u ? 8192u : pf.pa_clear, off = fxm.flex_len - pf.pa_clear;
+                pi32_clear((uint8_t *)fxmem_flex(&fxm) + off, k);
                 pf.pa_clear -= k;
                 if (!pf.pa_clear) {
                     fxbus_set_delay_mem(&fx, (int16_t *)fxmem_flex(&fxm), (int)(fxm.flex_len / 2u));
@@ -2293,37 +2487,42 @@ NOINL static void busb_feed(int p, const float *l, const float *r, uint32_t n)
     add_glide(mxm->bl, l, &mxm->bsg[p][0], n);
     add_glide(mxm->br, r ? r : l, &mxm->bsg[p][1], n);
 }
+static void parts_there(void);
 /* a return strip, after its effect made (l, r): EQ, fader and pan in place, then its sends (post-fader)
  * to the effects after it and to Bus B; m: scratch for the mono send */
-static void ret_strip(int k, float *l, float *r, float *m, uint32_t n)
+/* o: from there in the stretch, l and r already; more: it goes on in the next call */
+static void ret_strip(int k, float *l, float *r, float *m, uint32_t o, uint32_t n, int more)
 {
     mx_strip_t *s = &mxm->ret[k];
     float gl, gr;
     int to, any = 0;
-    mx_strip_process(s, l, r, (int)n);
-    mx_strip_fader(s, &gl, &gr);
-    glide_set(&mxm->rg[k][0], gl);
-    glide_set(&mxm->rg[k][1], gr);
-    scale_glide(l, &mxm->rg[k][0], n);
-    scale_glide(r, &mxm->rg[k][1], n);
+    mx_strip_process_on(s, l, r, (int)n, more);
+    if (!o) {
+        mx_strip_fader(s, &gl, &gr);
+        glide_set(&mxm->rg[k][0], gl);
+        glide_set(&mxm->rg[k][1], gr);
+        for (to = 0; to < NRET + 2; to++)
+            glide_set(&mxm->rs[k][to], mxm->ret_snd[k][to < NRET ? to : NRET]);
+    }
+    scale_glide_on(l, &mxm->rg[k][0], n, more);
+    scale_glide_on(r, &mxm->rg[k][1], n, more);
     for (to = 0; to < NRET; to++) {
-        glide_set(&mxm->rs[k][to], mxm->ret_snd[k][to]);
         any |= mxm->rs[k][to].cur != 0.0f || mxm->rs[k][to].tgt != 0.0f;
     }
+    if (k == RET_C && (any || busb_on))
+        parts_there();
     if (any) {
         buf_mid(m, l, r, n);
         for (to = 0; to < NRET; to++) {
             float *dst = to == RET_A ? rev : to == RET_B ? dly
                          : mxm->slot[to - RET_C].model != FXS_OFF ? mxm->snd[to - RET_C] : 0;
             if (dst && engine_ret_sends_to(k, to))
-                add_glide(dst, m, &mxm->rs[k][to], n);
+                add_glide_on(dst + o, m, &mxm->rs[k][to], n, more);
         }
     }
-    glide_set(&mxm->rs[k][NRET], mxm->ret_snd[k][NRET]);
-    glide_set(&mxm->rs[k][NRET + 1], mxm->ret_snd[k][NRET]);
     if (busb_on) {
-        add_glide(mxm->bl, l, &mxm->rs[k][NRET], n);
-        add_glide(mxm->br, r, &mxm->rs[k][NRET + 1], n);
+        add_glide_on(mxm->bl + o, l, &mxm->rs[k][NRET], n, more);
+        add_glide_on(mxm->br + o, r, &mxm->rs[k][NRET + 1], n, more);
     }
 }
 /* a return that changes nothing: flat, unity, centred, no sends (the mix is then X0X's, bit for bit) */
@@ -2371,115 +2570,367 @@ static void stop_tick(uint32_t n);
 static int echo_model(int m) { return m == FXS_BBD || m == FXS_ECHO || m == FXS_TAPE || m == FXS_EP3; }
 /* an echo's return, faded: from echo_g on. Down in STOP_FADE samples; back up at once for PLAY or a new note */
 #define ECHO_STEP (echo_up ? 1.0f / 256.0f : -1.0f / (float)STOP_FADE)
-static void echo_fade(float *l, float *r, uint32_t n)
+static float echo_at[NRET];                    /* a return's, played in pieces: where the last one left it */
+static void echo_fade(int k, float *l, float *r, uint32_t o, uint32_t n)
 {
     const float d = ECHO_STEP;
-    float g = echo_g;
+    float g = o ? echo_at[k] : echo_g;
     uint32_t i;
     for (i = 0; i < n; i++) {
         g = fm_clampf(g + d, 0.0f, 1.0f);
         l[i] *= g;
         r[i] *= g;
     }
+    echo_at[k] = g;
 }
-NOINL static float peak_of(const float *l, const float *r, uint32_t n)
-{
-    float pk = 0.0f;
-    uint32_t i;
-    for (i = 0; i < n; i++)
-        pk = fm_maxf(pk, fm_maxf(fm_fabsf(l[i]), fm_fabsf(r[i])));
-    return pk;
-}
+static float peak_of(const float *l, const float *r, uint32_t n) { return pi32_loudest(l, r, (int)n); }
 NOINL static void stem_out(uint32_t ch, uint32_t nc, const float *l, const float *r, float g0, float g1, uint32_t n)
 {
     plat_usb_stem(ch, nc, l, r, g0 * hush_at, g1 * (hush_at + hush_step * (float)n), n);
 }
 
 static float *ret_buf[NRET][2];               /* where each return plays, before it is mixed */
-static void slot_ret(int b, uint32_t n)       /* send slot C or D into its buffers */
+/* The returns and Bus B on both cores. Each plays into buffers of its own, and the first core mixes them afterwards, always
+ * in the same order: C, D, the delay, the reverb, Bus B. One that sends to another plays before it on the same core, so
+ * the sound is the same to the bit however they are shared. rets_split: the ones for the second core (bit: RET_A..D),
+ * whatever leaves the longer side shortest by what they cost (fx_costs.h); Bus B is always the first core's. */
+static uint32_t ins_cost(int p, int k)
 {
-    float *l = ret_buf[RET_C + b][0], *r = ret_buf[RET_C + b][1];
-    buf_clear(l, n);
-    buf_clear(r, n);
-    fxslot_process(&mxm->slot[b], mxm->snd[b], l, r, (int)n);
-    if (stop_fade && echo_model(mxm->slot[b].model))
-        echo_fade(l, r, n);
+    const fxins_t *s = &mxm->ins[p][k];
+    return FX_INS_COST[s->pot[FXI_MODEL]] + (s->pot[FXI_MODEL] == FXI_OTT ? 6u : 0u);    /* (OTT on a sudden hit, where it counts: its level runs through its curve then) */
 }
-static void room_delay(float *al, float *ar, float *dl, float *dr, uint32_t n)   /* both returns, into al ar */
+static int heard(const float *x, uint32_t n)
 {
-    if (!stop_fade && ret_neutral(RET_A) && ret_neutral(RET_B)) {   /* X0X's: room, then the delay onto it */
-        fxbus_ret_room(&fx, rev, al, ar, (int)n);
-        fxbus_ret_delay_add(&fx, dly, al, ar, (int)n);
-        return;
+    while (n--)
+        if (*x++ != 0.0f)
+            return 1;
+    return 0;
+}
+/* The returns, Bus B, the mix and the mix's end in slices: each step plays the stretch in pieces of RET_N samples, and what comes after it starts
+ * as soon as its first piece is there, on the other core. rets_plan makes both cores' timetables from what each step costs; rets_slices goes
+ * through one, waiting for a piece it needs where the timetable was wrong. ret_done says how many pieces of each have played, a line of it for each
+ * core to write. Whoever plays a piece, each step sees every sample in order: the same sound. */
+#define RET_N 64u
+#define RET_PLACES (NRET + 1)                                /* the returns in their order, then Bus B */
+#define ST_MIX RET_PLACES                                    /* the mix, left and right */
+#define ST_TAIL (ST_MIX + 2)                                 /* the mix's end: the FX page's, two inserts, the bus compressor, the master */
+#define RET_STEPS (ST_TAIL + 5)
+#define ST_PRE RET_STEPS                                     /* the second core's first, whole: the parts into the mix and the sends (parts_pre) */
+#define ST_SC (ST_PRE + 1)                                   /* the first core's: slot C's sends (sends_c). They read mono2, which the second core's returns write over */
+#define ST_FX (ST_SC + 1)                                   /* and the next: the FX stem's two sides, whole, once they are mixed, by whichever core is through first (rets_plan) */
+static uint8_t fx_late POOL;                                     /* they wait for that */
+static uint8_t parts_late POOL;                                   /* the parts are mixed in there */
+static volatile uint32_t ret_done[2][16] __attribute__((aligned(64)));
+static uint8_t tail_go, tail_fx;                             /* the slices are the mix's end alone (tail_run); the FX page's end is in it */
+#define TT (tail_go ? 1 : parts_late ? 2 : 0)
+static struct { uint16_t w[RET_STEPS], needs[RET_STEPS + 1], n, took; uint8_t p[2][RET_STEPS * 4 + 2]; } ret_tt[3] __attribute__((section(".noinit")));
+                                    /* the timetables (1: the mix's end alone, 2: with parts_late; engine_init clears them) and what they were made from; p: step | piece << 4 | how many more pieces with it << 6; 0xFF: the end */
+static uint8_t rets_plain;                                   /* the reverb's and the delay's strips that change nothing (bit) */
+#define RETS_SLICED 0x100u
+#define W_PRE 9u                                              /* ST_PRE */
+#define W_SIDE 8u                                             /* a side of the mix with its Dist */
+#define W_FXS 2u                                              /* and its USB stem */
+#define RETS_ONE 0x200u                                      /* in slices, the mix and its end with them */
+/* slot C may have begun before the parts were mixed: they come first where both go (the same sum, and never both cores at it) */
+static void parts_there(void)
+{
+    if (parts_late)
+        plat_cpu2_see(&ret_done[0][ST_PRE], &ret_done[1][ST_PRE], 4u);
+}
+static uint32_t ret_have(int i) { return ret_done[0][i] > ret_done[1][i] ? ret_done[0][i] : ret_done[1][i]; }
+/* w: what a piece of each step costs (0: it has none); nd: which steps must have played the same piece before it (bits, only earlier ones). The core
+ * that is free first takes, of the pieces that could start soonest, the one with most to come after it */
+NOINL static uint32_t rets_plan(const uint16_t *w, const uint16_t *nd, uint32_t n);
+static uint32_t rets_plan(const uint16_t *w, const uint16_t *nd, uint32_t n)
+{
+    const int tt = TT, np = (int)((n + RET_N - 1u) / RET_N);
+    uint32_t end[RET_STEPS][4], t[2] = {0, 0}, from[RET_STEPS], after[RET_STEPS], top[RET_STEPS];
+    int next[RET_STEPS], at[2] = {0, 0}, i, j, c, left = 0, same = ret_tt[tt].n == n;
+    uint32_t alone = (1u << RET_PLACES) - 1u;                /* the places that feed none and are fed by none: in longer pieces, which cost less */
+    for (i = 0; i < RET_STEPS; i++) {
+        ret_done[0][i] = 0;
+        ret_done[1][i] = w[i] ? 0u : 4u;                     /* (nothing there: played) */
+        same &= ret_tt[tt].w[i] == w[i] && ret_tt[tt].needs[i] == nd[i];
+        ret_tt[tt].w[i] = w[i];
+        ret_tt[tt].needs[i] = nd[i];
+        next[i] = w[i] ? 0 : np;
+        left += w[i] ? np : 0;
+        after[i] = top[i] = 0;
+        from[i] = nd[i] >> ST_PRE & 1u ? W_PRE * (uint32_t)np : 0;
+        if (!w[i])
+            alone &= ~(1u << i);
+        else if (i < RET_PLACES && nd[i] & (1u << ST_PRE) - 1u)
+            alone &= ~(nd[i] | 1u << i);
     }
-    fxbus_ret_delay(&fx, dly, dl, dr, (int)n);
-    if (stop_fade)
-        echo_fade(dl, dr, n);
-    ret_strip(RET_B, dl, dr, mono, n);
-    fxbus_ret_room(&fx, rev, al, ar, (int)n);
-    ret_strip(RET_A, al, ar, mono, n);
-    buf_add(al, dl, n);
-    buf_add(ar, dr, n);
+    ret_done[0][ST_PRE] = 0;
+    ret_done[0][ST_SC] = 0;
+    ret_done[1][ST_PRE] = ret_done[1][ST_SC] = parts_late ? 0u : 4u;
+    fx_late = w[ST_MIX] != 0;
+    for (i = 0; i < 2; i++) {
+        ret_done[0][ST_FX + i] = 0;
+        ret_done[1][ST_FX + i] = fx_late ? (uint32_t)np - 1u : 4u;   /* (as if it were a last piece: it waits for the mix's) */
+    }
+    if (same)                                                /* (it takes half a percent: only when something has changed) */
+        return ret_tt[tt].took;
+    ret_tt[tt].n = (uint16_t)n;
+    for (i = RET_STEPS - 1; i >= 0; i--) {                   /* the longest way from a piece's start to the end: its own and what waits for it, */
+        after[i] += w[i];                                    /* and the dearest step on it once more for each piece to come */
+        top[i] = top[i] > w[i] ? top[i] : w[i];
+        for (j = 0; j < i; j++)
+            if (nd[i] >> j & 1u) {
+                after[j] = after[j] > after[i] ? after[j] : after[i];
+                top[j] = top[j] > top[i] ? top[j] : top[i];
+            }
+    }
+    if (parts_late) {
+        ret_tt[tt].p[1][at[1]++] = ST_PRE | 3u << 6;
+        t[0] = 2u * (uint32_t)np;                            /* (the first core: sends_c) */
+        t[1] = W_PRE * (uint32_t)np;
+    }
+    while (left) {
+        uint32_t least = ~0u, most = 0;
+        int best = 0, k, m = 1;
+        c = t[1] < t[0];
+        for (i = 0; i < RET_STEPS; i++) {
+            uint32_t at_ = from[i] > t[c] ? from[i] : t[c], len;
+            if (at_ > least || (k = next[i]) == np)
+                continue;
+            for (j = 0; j < i; j++)
+                if (nd[i] >> j & 1u && w[j]) {
+                    if (next[j] <= k)
+                        break;
+                    at_ = end[j][k] > at_ ? end[j][k] : at_;
+                }
+            len = after[i] + (uint32_t)(np - 1 - k) * top[i];
+            if (j == i && (at_ < least || (at_ == least && len > most))) {
+                least = at_;
+                most = len;
+                best = i;
+            }
+        }
+        k = next[best];
+        if (alone >> best & 1u) {                            /* whole, the last one of each core in halves: what comes after starts sooner */
+            for (i = j = 0; i < RET_PLACES; i++)
+                j += (alone >> i & 1u) && !next[i];
+            m = j > 2 ? np : 2;
+            m = m > np - k ? np - k : m;
+        }
+        ret_tt[tt].p[c][at[c]++] = (uint8_t)(best | k << 4 | (m - 1) << 6);
+        t[c] = from[best] = least + w[best] * (uint32_t)m;
+        next[best] += m;
+        left -= m;
+        for (; m; m--)
+            end[best][k++] = t[c];
+    }
+    for (i = 0; fx_late && i < 2; i++) {
+        c = t[1] < t[0];
+        if (at[c] < RET_STEPS * 4 + 1)                       /* (else slices_run plays it) */
+            ret_tt[tt].p[c][at[c]++] = (uint8_t)((ST_FX + i) | (np - 1) << 4);
+        t[c] += 8u * W_FXS * (uint32_t)np;
+    }
+    ret_tt[tt].p[0][at[0]] = ret_tt[tt].p[1][at[1]] = 0xFF;
+    return ret_tt[tt].took = (uint16_t)((t[0] > t[1] ? t[0] : t[1]) / (uint32_t)np);
 }
-/* The returns on both cores: while none feeds another (nothing then waits for another) or Bus B (which adds them up in
- * their order), each can play anywhere, into buffers of its own; the first core mixes them afterwards in the order one
- * core uses. rets_split: the ones for the second core (bit: RET_A..D), whatever leaves the longer side shortest by
- * these rough costs; the delay is always the first core's. 0: one after the other on the first. It does not look at
- * how many cores there are, so the sound is the same to the bit either way. */
-static uint32_t rets_split(void)
+static void tail_steps(uint16_t *w, uint16_t *nd, uint32_t first);
+NOINL static uint32_t rets_split(uint32_t used, uint32_t n, int one);
+/* one: the block's one stretch, and nothing happens at its end: the mix and its end may come with the returns */
+static uint32_t rets_split(uint32_t used, uint32_t n, int one)
 {
-    static const uint8_t COST[FXS_NMODELS] = {0, 10, 7, 7, 9, 8, 11, 10, 8};   /* FXS_: OFF PLATE BBD ECHO TAPE SPRING .. */
-    uint32_t w[NRET], m, best = 0, most = ~0u;
-    int k, to, any = 0;
-    if (busb_on || fx.dirty)                          /* (a knob of the room and one of the delay: one record) */
-        return 0;
-    w[RET_A] = fx.room.quiet >= FX_RM_QUIET ? 1u : 8u;
-    w[RET_B] = fx.dl_quiet >= fx.dlen ? 1u : 5u;
-    for (k = 0; k < NSLOTS; k++)
-        w[RET_C + k] = fxslot_idle(&mxm->slot[k]) ? 0u : COST[mxm->slot[k].model];
+    uint32_t w[NRET], loud[NRET], tied[NRET] = {0, 0, 0, 0}, m, best = 0, most = ~0u;
+    int k, to, any = 0, feeds = 0;
+    const uint32_t bus = busb_on ? 14u + ins_cost(NPARTS + 1, 0) + ins_cost(NPARTS + 1, 1) : 0u;
     for (k = 0; k < NRET; k++) {
-        any += w[k] > 1u;
-        for (to = 0; to < NRET; to++)
-            if (mxm->ret_snd[k][to] > 0.0f || mxm->rs[k][to].cur > 0.0f || mxm->rs[k][to].tgt > 0.0f)
-                return 0;
+        w[k] = !(used >> k & 1u) ? 0u : 1u + (k == RET_A ? 30u : k == RET_B ? 20u : FX_SLOT_COST[mxm->slot[k - RET_C].model])
+                                        + (uint32_t)mx_strip_cost(&mxm->ret[k]);
+        for (to = 0; to < NRET + busb_on; to++)
+            if (mxm->ret_snd[k][to] > 0.0f || mxm->rs[k][to].cur > 0.0f || mxm->rs[k][to].tgt > 0.0f
+                || (to == NRET && (mxm->rs[k][NRET + 1].cur > 0.0f || mxm->rs[k][NRET + 1].tgt > 0.0f)))
+                tied[k] |= 1u << to;
+        feeds |= tied[k] != 0;
+        loud[k] = w[k];
     }
-    if (any < 2)
-        return 0;
-    for (m = 1; m < 1u << NRET; m++) {
-        uint32_t here = 0, there = 0;
-        if (m >> RET_B & 1u)
-            continue;
-        for (k = 0; k < NRET; k++)
+    if (fx.room.quiet >= FX_RM_QUIET && !parts_late && !heard(rev, n))  /* (the first hit after a silence wakes it; not known yet with parts_late) */
+        w[RET_A] = 2u;
+    if (fx.dl_quiet >= fx.dlen && !parts_late && !heard(dly, n))
+        w[RET_B] = 2u;
+    for (k = 0; k < NRET; k++)
+        any += w[k] > 2u;
+    rets_plain = (uint8_t)(ret_neutral(RET_A) << RET_A | ret_neutral(RET_B) << RET_B);
+    if ((any < 2 || feeds) && (stop_fade || rets_plain != 3))   /* (as it always sounded) */
+        rets_plain = 0;
+    for (m = 0; m < 1u << NRET; m++) {
+        uint32_t here = bus, there = 0;
+        for (k = 0; k < NRET; k++) {
             *(m >> k & 1u ? &there : &here) += w[k];
+            if (tied[k] & (m >> k & 1u ? ~m & 31u : m))      /* what it sends to is on the other core */
+                break;
+        }
         here = here > there ? here : there;
-        if (here < most) {
+        if (k == NRET && here < most) {
             most = here;
             best = m;
         }
     }
+    best = fx.seen ? best & used : 0;                    /* (the very first stretch: the room and the delay both say so) */
+    if (fx.dirty)
+        fxbus_part(&fx);
+    if ((feeds || one) && fx.seen && n > RET_N) {
+        uint16_t c[RET_STEPS] = {0}, nd[RET_STEPS] = {0};    /* in eighths of the weights above */
+        uint32_t t[RET_PLACES], all = 0;
+        for (m = 0; m < RET_PLACES; m++) {                   /* what feeds it, and what adds to the same buffer before it */
+            k = m == NRET ? NRET : m < 2 ? RET_C + (int)m : NRET - 1 - (int)m;
+            c[m] = (uint16_t)(8u * (m == NRET ? bus : loud[k]));         /* (as if it sounds: a timetable that stays as it is costs nothing) */
+            t[m] = m == NRET ? 0u : (tied[k] >> RET_C & 3u) | (tied[k] >> RET_B & 1u) << 2 | (tied[k] >> RET_A & 1u) << 3 | (tied[k] >> NRET & 1u) << NRET;
+            for (k = 0; k < (int)m; k++)
+                nd[m] |= (uint16_t)(((t[k] >> m & 1u) | ((t[k] & t[m]) != 0)) << k);
+            all |= (uint32_t)(c[m] != 0) << m;
+        }
+        if (one) {
+            c[ST_MIX] = c[ST_MIX + 1] = 8u * W_SIDE;
+            nd[ST_MIX] = nd[ST_MIX + 1] = (uint16_t)all;
+            const uint8_t was = parts_late;
+            uint16_t nl[RET_STEPS];
+            tail_fx = 1;
+            tail_steps(c, nd, 3u << ST_MIX);
+            for (m = 0; m < RET_STEPS; m++)                   /* (slot C waits for the parts only where it goes on: ret_strip) */
+                nl[m] = (uint16_t)(nd[m] | (m >= ST_TAIL ? 0u : (m ? 1u << ST_PRE : 0u) | 1u << ST_SC));
+            parts_late = 1;                                   /* (made while the reverb and the delay still sleep, not in the block that wakes them) */
+            rets_plan(c, nl, n);
+            parts_late = was;
+            if (!was)
+                rets_plan(c, nd, n);
+            return RETS_ONE;
+        }
+        if (rets_plan(c, nd, n) * 17u < most * 8u * 16u)     /* (a piece costs a little more than its part of the whole) */
+            return RETS_SLICED;
+    }
     return best;
 }
-static void rets_run(uint32_t which, float *m, uint32_t n)   /* m: a buffer to work in, the core's own */
+/* the return at place i of that order, or Bus B (after them): the samples o to o + n of the stretch; more: it goes on. A
+ * return's strip and its sends come with it. m: a buffer to work in, the core's own */
+static inline __attribute__((always_inline)) void ret_fx(int k, uint32_t o, uint32_t n, int more);
+NOINL static void ret_play(int i, float *m, uint32_t o, uint32_t n, int more)
 {
-    int k;
-    for (k = 0; k < NRET; k++) {
-        float *l = ret_buf[k][0], *r = ret_buf[k][1];
-        if (!(which >> k & 1u))
-            continue;
-        if (k == RET_A) {
-            fxbus_ret_room(&fx, rev, l, r, (int)n);
-        } else if (k == RET_B) {
-            fxbus_ret_delay(&fx, dly, l, r, (int)n);
-            if (stop_fade)
-                echo_fade(l, r, n);
-        } else if (fxslot_idle(&mxm->slot[k - RET_C])) {
-            continue;
-        } else {
-            slot_ret(k - RET_C, n);
-        }
-        if (k >= RET_C || !ret_neutral(k))
-            ret_strip(k, l, r, m, n);
+    const int k = i < 2 ? RET_C + i : NRET - 1 - i;     /* C, D, the delay, the reverb: RET_POS */
+    if (i == NRET) {
+        float *const l = mxm->bl + o, *const r = mxm->br + o;
+        mx_strip_process_on(&mxm->busb, l, r, (int)n, more);
+        for (i = 0; i < NINS; i++)
+            fxins_process_at(&mxm->ins[NPARTS + 1][i], l, r, (int)n, (int)o, more);
+        return;
     }
+    ret_fx(k, o, n, more);
+    if (!(rets_plain >> k & 1u))
+        ret_strip(k, ret_buf[k][0] + o, ret_buf[k][1] + o, m, o, n, more);
+}
+/* its effect alone */
+static inline __attribute__((always_inline)) void ret_fx(int k, uint32_t o, uint32_t n, int more)
+{
+    float *const l = ret_buf[k][0] + o, *const r = ret_buf[k][1] + o;
+    if (k == RET_A) {
+        fxbus_ret_room_on(&fx, rev + o, l, r, (int)n, more);
+    } else if (k == RET_B) {
+        fxbus_ret_delay_on(&fx, dly + o, l, r, (int)n, more);
+    } else {
+        buf_clear(l, n);
+        buf_clear(r, n);
+        fxslot_process_on(&mxm->slot[k - RET_C], mxm->snd[k - RET_C] + o, l, r, (int)n, more);
+    }
+    if (stop_fade && (k == RET_B || (k != RET_A && echo_model(mxm->slot[k - RET_C].model))))
+        echo_fade(k, l, r, o, n);
+}
+static void rets_run(uint32_t which, float *m, uint32_t n)
+{
+    int i;
+    for (i = 0; i < NRET; i++)
+        if (which >> (i < 2 ? RET_C + i : NRET - 1 - i) & 1u)
+            ret_play(i, m, 0, n, 0);
+}
+static uint8_t tail_with[5];
+static int tail_at;                                       /* where in the block fxins_clock's place is: its last stretch */
+static float *tail_l, *tail_r, tail_vol, tail_bus, tail_mst, tail_pk;   /* (.._bus, _mst: the meters, once a block; _pk: the peak before it) */
+static void tail_part(uint32_t i, uint32_t o, uint32_t k, int more)
+{
+    float *const l = tail_l + o, *const r = tail_r + o;
+    uint32_t from = i;
+    while (from && !tail_with[from - 1u])
+        from--;
+    for (; from <= i; from++)
+        if (from == 0) {
+            if (tail_fx)
+                fxbus_tail_st(&fx, l, r, (int)k, 2, more);
+            tail_pk = fm_maxf(tail_pk, peak_of(l, r, k));
+        } else if (from <= NINS)
+            fxins_process_at(&mxm->ins[NPARTS][from - 1u], l, r, (int)k, (int)o - tail_at, more);
+        else if (from == NINS + 1u)
+            tail_bus = fm_maxf(tail_bus, mx_buscomp_run(&mxm->bus, l, r, (int)k));
+        else
+            tail_mst = fm_maxf(tail_mst, master_run(&mst, l, r, (int)k, tail_vol));
+}
+static void mix_piece(uint32_t c, uint32_t o, uint32_t n, int more);
+static void fx_stem(uint32_t c, uint32_t o, uint32_t n);
+static void parts_pre(uint32_t n);
+static void sends_c(uint32_t n);
+static void ret_slice(int c, uint32_t e, uint32_t n)
+{
+    const uint32_t i = e & 15u, k = e >> 4 & 3u, end = k + 1u + (e >> 6), o = k * RET_N, most = end * RET_N - o, m = n - o < most ? n - o : most;
+    const int more = n - o > most;
+    if (i < RET_PLACES)
+        ret_play((int)i, c ? mono2 : mono, o, m, more);
+    else if (i < ST_TAIL)
+        mix_piece(i - ST_MIX, o, m, more);
+    else if (i == ST_PRE)
+        parts_pre(n);
+    else if (i >= ST_FX)
+        fx_stem(i - ST_FX, 0, n);
+    else
+        tail_part(i - ST_TAIL, o, m, more);
+    plat_cpu2_say(&ret_done[c][i], end);
+}
+/* core c's timetable. A piece it needs that never comes (the other core has given up): it stops there */
+static void rets_slices(uint32_t arg)
+{
+    const uint32_t c = arg >> 16, n = arg & 0xFFFFu;
+    const int tt = TT;
+    const uint8_t *p = ret_tt[tt].p[c];
+    for (; *p != 0xFF; p++) {
+        const uint32_t i = *p & 15u, k = *p >> 4 & 3u;
+        uint32_t j, needs = i < ST_FX ? ret_tt[tt].needs[i] : 1u << (ST_MIX + i - ST_FX);
+        int there = !k || plat_cpu2_see(&ret_done[0][i], &ret_done[1][i], k);
+        for (j = 0; there && needs; j++, needs >>= 1)
+            if (needs & 1u)
+                there = plat_cpu2_see(&ret_done[0][j], &ret_done[1][j], k + 1u);
+        if (!there)
+            break;
+        ret_slice((int)c, *p, n);
+    }
+}
+/* both timetables, and what the second core left, had it failed (or with one core: all of it) */
+NOINL static void slices_run(uint32_t n)
+{
+    uint32_t i;
+    int b;
+    if (n > RET_N && plat_cpu2_on()) {
+        const int on2 = plat_cpu2_run(rets_slices, 1u << 16 | n);
+        if (parts_late) {
+            sends_c(n);
+            plat_cpu2_say(&ret_done[0][ST_SC], 4u);
+        }
+        rets_slices(n);
+        if (on2)
+            plat_cpu2_wait();
+    }
+    if (!ret_have(ST_PRE))
+        ret_slice(0, ST_PRE | 3u << 6, n);
+    parts_late = 0;
+    for (i = 0; i * RET_N < n; i++)
+        for (b = 0; b < RET_STEPS; b++)
+            if (ret_have(b) <= i)
+                ret_slice(0, (uint32_t)b | i << 4, n);
+    for (b = ST_FX; b < ST_FX + 2; b++)
+        if (ret_have(b) < i)
+            ret_slice(0, (uint32_t)b | (i - 1u) << 4, n);
+    fx_late = 0;
 }
 static void rets_job(uint32_t arg) { rets_run(arg >> 8, mono2, arg & 0xFFu ? arg & 0xFFu : 256u); }
 
@@ -2489,41 +2940,143 @@ static void rets_job(uint32_t arg) { rets_run(arg >> 8, mono2, arg & 0xFFu ? arg
 /* What each part does alone: its strip, inserts and PERFORM effects, its level and its USB stem, on whichever core
  * played it. Then the first core mixes the parts, always in the same order, so the sound is the same to the bit. */
 static uint8_t part_live[NPARTS];          /* it is in this stretch's mix */
-/* a mono part (a 303): its stem has its level, no pan (*sg is the last stretch's) */
-NOINL static void mono_chain(int p, float *x, int sounds, uint32_t ch, float *sg, uint32_t n)
+static void mono_chain(int p, float *x, uint32_t n)     /* what comes after its strip */
 {
     const float g = mix_level[p];
-    part_live[p] = (uint8_t)part_on(p, sounds, n);
-    if (!part_live[p]) {
-        stem_out(ch, 1, 0, 0, STEM_UNIT, STEM_UNIT, n);
-        mix_settle(p);
-    } else {
-        mx_strip_process(&mxm->s[p], x, 0, (int)n);
-        strip_inserts(p, x, 0, n);
-        perf_part(p, x, 0, n);
-        stem_out(ch, 1, x, 0, *sg * STEM_UNIT, g * STEM_UNIT, n);
-        mix_targets(p, g);
-        meter(p, x, g, n);
+    strip_inserts(p, x, 0, n);
+    perf_part(p, x, 0, n);
+    mix_targets(p, g);
+    meter(p, x, g, n);
+}
+static void kit8_chain(uint32_t n);
+static void kit9_chain(uint32_t n);
+static float *part_l(int p) { return p == PART_909 ? dry_l : p == PART_808 ? t0 : bass_buf[p - PART_303A]; }
+static float *part_r(int p) { return p == PART_909 ? dry_r : p == PART_808 ? tr : 0; }
+/* a part after its filters; eq: they were played apart */
+static void part_rest(int p, int eq, uint32_t n)
+{
+    if (eq)
+        mx_strip_end(&mxm->s[p], part_l(p), part_r(p), (int)n);
+    if (p == PART_909)
+        kit9_chain(n);
+    else if (p == PART_808)
+        kit8_chain(n);
+    else
+        mono_chain(p, bass_buf[p - PART_303A], n);
+}
+/* The parts' USB stems: whichever core is through with its parts first takes them, one after the other (each part's is there once all else it does
+ * is done, and is read before the parts are mixed) */
+static cpu2_line_t stem_w[2] POOL;
+static void stem_play(int p, uint32_t n)
+{
+    if (p < PART_303A || p >= PART_303A + NBASS)      /* a kit (the mix holds only the 909 so far) */
+        stem_out(p == PART_909 ? USB_CH_909 : USB_CH_808, 2, part_l(p), part_r(p), STEM_UNIT, STEM_UNIT, n);
+    else {                                            /* a mono part: its level, no pan (stem_g: the last stretch's) */
+        const float g = mix_level[p];
+        stem_out(USB_CH_BASS1 + (uint32_t)(p - PART_303A), 1, part_l(p), 0, stem_g[p - PART_303A] * STEM_UNIT, g * STEM_UNIT, n);
+        stem_g[p - PART_303A] = g;
     }
-    *sg = g;
 }
-static void mono_mix(int p, const float *x, uint32_t n)
+static void stems_take(uint32_t c, uint32_t n)
 {
-    if (!part_live[p])
-        return;
-    add_glide(dry_l, x, &mix_glide[p][GL_L], n);
-    add_glide(dry_r, x, &mix_glide[p][GL_R], n);
-    add_glide(rev, x, &mix_glide[p][GL_REV], n);
-    add_glide(dly, x, &mix_glide[p][GL_DLY], n);
-    slot_sends(p, x, n);
-    busb_feed(p, x, 0, n);
+    int p;
+    for (p = 0; p < NPARTS; p++)
+        if (plat_cpu2_take(stem_w, c, 1u << p)) {
+            stem_play(p, n);
+            plat_cpu2_say(&stem_w[c].done, stem_w[c].done | 1u << p);
+        }
 }
-static void bass_part(int b, uint32_t n)
+static void stem_there(const eq_row_t *c, int p)
 {
-    bass_render(b, n);
-    mono_chain(PART_303A + b, bass_buf[b], !bass_idle[b], USB_CH_BASS1 + (uint32_t)b, &stem_g[b], n);
+    cpu2_line_t *const w = &stem_w[c - eq_row];
+    plat_cpu2_say(&w->ready, w->ready | 1u << p);
 }
-static void kit8_chain(uint32_t n)                     /* t0 tr: the 808; mono2: both sides, for its sends */
+/* A part whose voice has been played (p < 0: none): its strip and all that follows, or those of the part before it on this core, while the unit
+ * has this one's filters */
+static void part_go(eq_row_t *c, int p, uint32_t n)
+{
+    float *l = p < 0 ? 0 : part_l(p), *r = p < 0 ? 0 : part_r(p);
+    const int eq = p >= 0 && mx_strip_begin(&mxm->s[p], l, r, (int)n), was = c->at;
+    int on = 0;
+    if (was >= 0)
+        plat_eq_wait();
+    c->at = -1;
+    if (eq && (on = eq_go(c, &mxm->s[p], l, r, n, eq_use >> p & 1, eq_half >> p & 1)) != 0)
+        c->at = (int8_t)p;
+    if (was >= 0) {
+        part_rest(was, 1, n);
+        stem_there(c, was);
+    }
+    if (p >= 0 && !on) {
+        part_rest(p, eq, n);
+        stem_there(c, p);
+    }
+}
+/* The 808 and the 303s into the mix (dry_l, dry_r, Bus B) and into the sends (rev, dly, C, D): two jobs that share no
+ * buffer, each adding the parts up in the order one core always used, so they can run at once */
+static void parts_dry(uint32_t n)
+{
+    int b;
+    if (part_live[PART_808]) {
+        busb_feed(PART_808, t0, tr, n);
+        buf_add(dry_l, t0, n);
+        buf_add(dry_r, tr, n);
+    }
+    for (b = 0; b < NBASS; b++) {
+        const int p = PART_303A + b;
+        if (!part_live[p])
+            continue;
+        add_glide(dry_l, bass_buf[b], &mix_glide[p][GL_L], n);
+        add_glide(dry_r, bass_buf[b], &mix_glide[p][GL_R], n);
+        busb_feed(p, bass_buf[b], 0, n);
+    }
+}
+static void parts_send(uint32_t n)
+{
+    int b;
+    if (part_live[PART_808]) {
+        add_glide(rev, t1, &mix_glide[PART_808][GL_VREV], n);
+        add_glide(dly, t2, &mix_glide[PART_808][GL_VDLY], n);
+        kit_sends(PART_808, mono2, n);
+    }
+    for (b = 0; b < NBASS; b++) {
+        const int p = PART_303A + b;
+        if (!part_live[p])
+            continue;
+        add_glide(rev, bass_buf[b], &mix_glide[p][GL_REV], n);
+        add_glide(dly, bass_buf[b], &mix_glide[p][GL_DLY], n);
+        slot_sends(p, bass_buf[b], n);
+    }
+}
+static void parts_pre(uint32_t n)
+{
+    slot_from = 1;
+    parts_send(n);
+    slot_from = 0;
+    parts_dry(n);
+}
+static void sends_c(uint32_t n)
+{
+    int p;
+    for (p = PART_808; p < NPARTS; p++)
+        if (part_live[p])
+            add_glide(mxm->snd[0], p == PART_808 ? mono2 : bass_buf[p - PART_303A], &mix_glide[p][GL_SC], n);
+}
+static void bass_part(eq_row_t *c, int b, uint32_t n)
+{
+    const int p = PART_303A + b;
+    bass_render(b, late.n, n - late.n);
+    bass_idle[b] &= !late.vb[b];
+    part_live[p] = (uint8_t)part_on(p, !bass_idle[b], n);
+    if (part_live[p])
+        part_go(c, p, n);
+    else {
+        stem_out(USB_CH_BASS1 + (uint32_t)b, 1, 0, 0, STEM_UNIT, STEM_UNIT, n);
+        mix_settle(p);
+        stem_g[b] = mix_level[p];
+    }
+}
+static void kit8_go(eq_row_t *c, uint32_t n)
 {
     part_live[PART_808] = (uint8_t)part_on(PART_808, d808_was_active, n);
     if (!part_live[PART_808]) {
@@ -2537,38 +3090,180 @@ static void kit8_chain(uint32_t n)                     /* t0 tr: the 808; mono2:
         buf_clear(t2, n);
         buf_clear(tr, n);
     }
-    mx_strip_process(&mxm->s[PART_808], t0, tr, (int)n);
+    part_go(c, PART_808, n);
+}
+static void kit8_chain(uint32_t n)                     /* t0 tr: the 808; mono2: both sides, for its sends */
+{
     strip_inserts(PART_808, t0, tr, n);
     perf_part(PART_808, t0, tr, n);
     mix_targets(PART_808, mix_level[PART_808]);
     buf_mid(mono2, t0, tr, n);                        /* the kit send */
     scale_glide(t0, &mix_glide[PART_808][GL_L], n);
     scale_glide(tr, &mix_glide[PART_808][GL_R], n);
-    stem_out(USB_CH_808, 2, t0, tr, STEM_UNIT, STEM_UNIT, n);
 }
 
+/* the 909's voices of `which`, apart: into the returns' buffers, free until rets_split */
+NOINL static void dry_clear(uint32_t at, uint32_t n)
+{
+    buf_clear(dry_l + at, n);
+    buf_clear(dry_r + at, n);
+    buf_clear(rev + at, n);
+    buf_clear(dly + at, n);
+}
+NOINL static void share909(uint32_t which, uint32_t at, uint32_t n)
+{
+    buf_clear(mxm->al + at, n);
+    buf_clear(mxm->ar + at, n);
+    buf_clear(mxm->dl + at, n);
+    buf_clear(mxm->dr + at, n);
+    drum909_render_some(&d909, which, mxm->al + at, mxm->ar + at, mxm->dl + at, mxm->dr + at, (int)n);
+}
+NOINL static void share909_add(uint32_t at, uint32_t n)
+{
+    buf_add(dry_l + at, mxm->al + at, n);
+    buf_add(dry_r + at, mxm->ar + at, n);
+    buf_add(rev + at, mxm->dl + at, n);
+    buf_add(dly + at, mxm->dr + at, n);
+}
+/* the 808's voices from `at` on; 1: they sound, or have in what waits before it. Silent, they do nothing (and are not mixed) */
+NOINL static int voices808(uint32_t at, uint32_t n)
+{
+    float *const x[4] = {t0, tr, t1, t2};
+    const int on = drum808_active(&d808);
+    uint32_t i;
+    if (!n)
+        return late.v8;
+    if (on || late.v8) {
+        const uint32_t from = late.v8 ? at : 0u;
+        for (i = 0; i < 4u; i++)
+            buf_clear(x[i] + from, at + n - from);
+    }
+    if (on)
+        drum808_render_st(&d808, t0 + at, tr + at, t1 + at, t2 + at, (int)n);
+    else
+        drum808_pan_settle(&d808);
+    return on || late.v8;
+}
+/* Voices alone, late.n samples from here on (arg: how many; the rest as core2_job's), either core's share */
+static void voices_job(uint32_t arg)
+{
+    const uint32_t at = late.n, n = arg & 0xFFu;
+    int b;
+    if (arg >> 16)
+        share909(arg >> 16, at, n);
+    d808_was_active = (uint8_t)voices808(at, n);
+    for (b = 0; b < NBASS; b++)
+        if (arg >> (9 + b) & 1u)
+            bass_render(b, at, n);
+}
 static void core2_job(uint32_t arg)
 {
-    uint32_t n = arg & 0xFFu ? arg & 0xFFu : 256u, i, timed = !(arg & 0x100u), pt = timed ? plat_cycles() : 0;
+    uint32_t n = arg & 0xFFu ? arg & 0xFFu : 256u, timed = !(arg & 0x100u), pt = timed ? plat_cycles() : 0;
     int b;
-    d808_was_active = (uint8_t)drum808_active(&d808);
-    if (d808_was_active) {                                /* silent, it does nothing (and is not mixed) */
-        for (i = 0; i < n; i++)
-            t0[i] = t1[i] = t2[i] = tr[i] = 0.0f;
-        drum808_render_st(&d808, t0, tr, t1, t2, (int)n);
-    } else
-        drum808_pan_settle(&d808);
-    kit8_chain(n);
+    eq_row[1].at = -1;                                    /* (a core that was given up in the middle leaves its row) */
+    if (arg >> 16) {                                      /* first what the first core waits for */
+        share909(arg >> 16, late.n, n - late.n);
+        plat_cpu2_mark();
+    }
+    d808_was_active = (uint8_t)voices808(late.n, n - late.n);
+    kit8_go(&eq_row[1], n);
     if (timed)
         PROF_ADD(PR_808, pt);
     for (b = 0; b < NBASS; b++)
         if (arg >> (9 + b) & 1u)
-            bass_part(b, n);
+            bass_part(&eq_row[1], b, n);
+    part_go(&eq_row[1], -1, n);
+    stems_take(1, n);
 }
-static void render_sub(float *out_l, float *out_r, uint32_t n)
+static void kit9_chain(uint32_t n)                     /* the 909, in the mix (dry_l, dry_r), after its strip */
+{
+    strip_inserts(PART_909, dry_l, dry_r, n);
+    perf_part(PART_909, dry_l, dry_r, n);
+    mix_targets(PART_909, mix_level[PART_909]);
+    buf_mid(mono, dry_l, dry_r, n);               /* the kit send: the whole machine, both sides */
+    scale_glide(dry_l, &mix_glide[PART_909][GL_L], n);   /* (the part's PAN: in the kit's voices) */
+    scale_glide(dry_r, &mix_glide[PART_909][GL_R], n);
+    scale_glide(rev, &mix_glide[PART_909][GL_VREV], n);
+    scale_glide(dly, &mix_glide[PART_909][GL_VDLY], n);
+    busb_feed(PART_909, dry_l, dry_r, n);
+    kit_sends(PART_909, mono, n);
+}
+/* one side of the mix, on either core: the returns in their order (C, D, the delay, the reverb) onto the parts, Bus B,
+ * and the FX stem, every return. arg: frames, 0x10000 the right side */
+static uint8_t rets_used;
+static uint8_t dist_done[2];                             /* the FX page's Dist has been on that side already */
+NOINL static void fx_stem(uint32_t c, uint32_t o, uint32_t n) { stem_out(USB_CH_FX + c, 1, (c ? t2 : t1) + o, 0, STEM_UNIT, STEM_UNIT, n); }
+/* the samples o to o + n of it; more: it goes on */
+static void mix_piece(uint32_t c, uint32_t o, uint32_t n, int more)
+{
+    float *d = (c ? dry_r : dry_l) + o, *t = (c ? t2 : t1) + o, *a = ret_buf[RET_A][c] + o, *to = bass_buf[c] + o;
+    int b;
+    buf_clear(t, n);
+    for (b = RET_C; b < NRET; b++)
+        if (rets_used >> b & 1u) {
+            buf_add(d, ret_buf[b][c] + o, n);
+            buf_add(t, ret_buf[b][c] + o, n);
+        }
+    buf_add(a, ret_buf[RET_B][c] + o, n);
+    buf_add(t, a, n);
+    pi32_sum(to, d, a, (int)n);                           /* (out is where D played) */
+    if (busb_on)
+        add_glide_on(to, (c ? mxm->br : mxm->bl) + o, &mxm->bg[c], n, more);
+    if (!fx_late)
+        fx_stem(c, o, n);
+    dist_done[c] = (uint8_t)fxbus_dist_early(&fx, (int)c | (o || more ? 2 : 0), to, (int)n);
+}
+static void mix_side(uint32_t arg) { mix_piece(arg >> 16, 0, arg & 0xFFFFu, 0); }
+/* An event is coming in n samples: the voices up to there, and no more. Everything else follows with the rest (render_sub, late_mix) */
+NOINL static void voices_wait(float *out_l, float *out_r, uint32_t n)
+{
+    const uint32_t at = late.n, split = core_split(n, n, 0), there = plat_cpu2_on() ? split & 0xFFu : 0, some = split >> 16;
+    const int n9 = drum909_active(&d909);
+    int b, on2;
+    if (!at) {
+        late.l = out_l;
+        late.r = out_r;
+    }
+    bass_buf[0] = late.l;
+    bass_buf[1] = late.r;
+    drums_cut(at);
+    on2 = plat_cpu2_run(voices_job, n | there << 9 | some << 16);
+    dry_clear(at, n);
+    drum909_render_some(&d909, ~some, dry_l + at, dry_r + at, rev + at, dly + at, (int)n);   /* (silent: only its noise goes on) */
+    if (!n9)
+        drum909_pan_settle(&d909);
+    for (b = 0; b < NBASS; b++)
+        if (!(there >> b & 1u))
+            bass_render(b, at, n);
+    if (!on2 || plat_cpu2_wait())
+        voices_job(n | there << 9 | some << 16);
+    if (some)
+        share909_add(at, n);
+    late.v9 |= n9 != 0;
+    late.v8 |= d808_was_active;
+    for (b = 0; b < NBASS; b++)
+        late.vb[b] |= !bass_idle[b];
+    late.n = at + n;                                      /* (last: the voices started from it) */
+    bass_end[0] = bass_end[1] = 0;
+}
+static uint32_t rets_go(uint32_t n, int one)
+{
+    uint32_t used = 1u << RET_A | 1u << RET_B;
+    int b;
+    for (b = 0; b < NSLOTS; b++)
+        used |= (uint32_t)!fxslot_idle(&mxm->slot[b]) << (RET_C + b);
+    rets_used = (uint8_t)used;
+    return rets_split(used, n, one);
+}
+/* whole: the block is this one stretch; 2: and nothing happens at its end (engine_render), so that the mix's end may come with it. 1: it has */
+NOINL static int render_sub(float *out_l, float *out_r, uint32_t n, int whole)
 {
     int b, on2;
-    uint32_t arg = n & 0xFFu, i, pt, there = plat_cpu2_on() ? bass_split() : 0;
+    uint32_t two = 0;
+    const uint32_t at = late.n, m = n - at;               /* the voices still to play */
+    uint32_t arg = n & 0xFFu, pt, split = core_split(n, m, 1), there = plat_cpu2_on() ? split & 0xFFu : 0;
+    const uint32_t some = m ? split >> 16 : 0;
+    const int n9 = drum909_active(&d909) | late.v9;       /* (before the second core has any of it) */
     bass_buf[0] = out_l;
     bass_buf[1] = out_r;
     {   /* the beat for the inserts' PUMP: a 16th's length x 4, and where this stretch starts in the bar */
@@ -2577,45 +3272,50 @@ static void render_sub(float *out_l, float *out_r, uint32_t n)
             fxins_clock(spb, (float)pf.gph / spb);
     }
     arg |= there << 9;
-    on2 = plat_cpu2_run(core2_job, arg | 0x100u);
-    buf_clear(dry_l, n);
-    buf_clear(dry_r, n);
-    buf_clear(rev, n);
-    buf_clear(dly, n);
+    drums_cut(at);
+    for (b = 0; b < 2; b++)
+        stem_w[b].ready = stem_w[b].mine = stem_w[b].done = 0;
+    on2 = plat_cpu2_run(core2_job, arg | 0x100u | some << 16);
+    dry_clear(at, m);
     busb_plan(n);
     for (b = 0; b < NSLOTS; b++)
         if (mxm->slot[b].model != FXS_OFF)
             buf_clear(mxm->snd[b], n);
     {   /* the 909, straight into the mix: L, R and its voices' sends, then scaled in place */
         PROF_T(p9);
-        if (!part_on(PART_909, drum909_active(&d909), n)) {
-            drum909_render(&d909, mono, mono, mono, (int)n);   /* writes nothing; advances the noise */
+        if (!part_on(PART_909, n9, n)) {
+            if (m)
+                drum909_render(&d909, mono, mono, mono, (int)m);   /* writes nothing; advances the noise */
             drum909_pan_settle(&d909);                    /* silent: pans move at once, no glide */
             mix_settle(PART_909);
             stem_out(USB_CH_909, 2, 0, 0, STEM_UNIT, STEM_UNIT, n);
         } else {
-            drum909_render_st(&d909, dry_l, dry_r, rev, dly, (int)n);
-            mx_strip_process(&mxm->s[PART_909], dry_l, dry_r, (int)n);   /* its channel strip (voice sends: pre) */
-            strip_inserts(PART_909, dry_l, dry_r, n);
-            perf_part(PART_909, dry_l, dry_r, n);
-            mix_targets(PART_909, mix_level[PART_909]);
-            buf_mid(mono, dry_l, dry_r, n);               /* the kit send: the whole machine, both sides */
-            scale_glide(dry_l, &mix_glide[PART_909][GL_L], n);   /* (the part's PAN: in the kit's voices) */
-            scale_glide(dry_r, &mix_glide[PART_909][GL_R], n);
-            scale_glide(rev, &mix_glide[PART_909][GL_VREV], n);
-            scale_glide(dly, &mix_glide[PART_909][GL_VDLY], n);
-            stem_out(USB_CH_909, 2, dry_l, dry_r, STEM_UNIT, STEM_UNIT, n);   /* the mix holds only the 909 so far */
-            busb_feed(PART_909, dry_l, dry_r, n);
-            kit_sends(PART_909, mono, n);
+            if (m)
+                drum909_render_some(&d909, ~some, dry_l + at, dry_r + at, rev + at, dly + at, (int)m);
+            if (some) {
+                if (!on2 || plat_cpu2_wait_mark()) {
+                    on2 = 0;
+                    share909(some, at, m);
+                }
+                share909_add(at, m);
+            }
+            part_go(&eq_row[0], PART_909, n);             /* its channel (voice sends: before it) */
         }
         PROF_ADD(PR_909, p9);
     }
     for (b = 0; b < NBASS; b++)
         if (!(there >> b & 1u)) {
             PROF_T(pb);
-            bass_part(b, n);
+            bass_part(&eq_row[0], b, n);
             PROF_ADD(PR_303A + b, pb);
         }
+    part_go(&eq_row[0], -1, n);
+    parts_late = whole == 2 && n > RET_N && plat_cpu2_on() && fx.seen && fxbus_tail_ready(&fx) && mxm->slot[0].model != FXS_OFF
+                 && ((fx.room.quiet < FX_RM_QUIET && fx.dl_quiet < fx.dlen)        /* asleep: only where it changes nothing who wakes (rets_plain) */
+                     || mxm->slot[1].model != FXS_OFF || (!stop_fade && ret_neutral(RET_A) && ret_neutral(RET_B)));
+    if (parts_late)                                       /* (then nothing in the returns' timetable hangs on what the parts sound like: it is made */
+        two = rets_go(n, 1);                              /* while the second core is still at them or takes the USB stems) */
+    stems_take(0, n);
     pt = plat_cycles();
 #if X0X_DEBUG
     eng_dbg_nsub++;
@@ -2633,76 +3333,79 @@ static void render_sub(float *out_l, float *out_r, uint32_t n)
         core2_job(arg);                                   /* one core (or the second failed): here */
     else
         PROF_ADD(PR_808, pt);                             /* what the first core waited for the second */
-    if (part_live[PART_808]) {
-        busb_feed(PART_808, t0, tr, n);
-        buf_add(dry_l, t0, n);
-        buf_add(dry_r, tr, n);
-        add_glide(rev, t1, &mix_glide[PART_808][GL_VREV], n);
-        add_glide(dly, t2, &mix_glide[PART_808][GL_VDLY], n);
-        kit_sends(PART_808, mono2, n);
+    for (b = 0; b < NPARTS; b++)                      /* one both reached for, and neither has */
+        if ((stem_w[0].ready | stem_w[1].ready) & ~(stem_w[0].done | stem_w[1].done) & 1u << b)
+            stem_play(b, n);
+    if (!parts_late) {
+        on2 = plat_cpu2_run(parts_send, n);
+        parts_dry(n);
+        if (!on2 || plat_cpu2_wait())
+            parts_send(n);
     }
-    for (b = 0; b < NBASS; b++)
-        mono_mix(PART_303A + b, bass_buf[b], n);
     {
         PROF_T(pfx);
         float *al = mxm->al, *ar = mxm->ar;
-        uint32_t two = rets_split();
-        ret_buf[RET_A][0] = al;
-        ret_buf[RET_A][1] = ar;
+        ret_buf[RET_A][0] = t0;                       /* (what the parts were in; slot C may begin before they are mixed) */
+        ret_buf[RET_A][1] = tr;
         ret_buf[RET_B][0] = mxm->dl;
         ret_buf[RET_B][1] = mxm->dr;
-        for (b = 0; b < NSLOTS; b++) {                /* (what the parts were in, when two run at once) */
-            ret_buf[RET_C + b][0] = two ? b ? out_l : t0 : al;
-            ret_buf[RET_C + b][1] = two ? b ? out_r : tr : ar;
+        for (b = 0; b < NSLOTS; b++) {
+            ret_buf[RET_C + b][0] = b ? out_l : al;
+            ret_buf[RET_C + b][1] = b ? out_r : ar;
         }
-        buf_clear(t1, n);                             /* t1 t2 (free now): the FX stem, every return */
-        buf_clear(t2, n);
-        if (two) {
-            int there2 = plat_cpu2_run(rets_job, (n & 0xFFu) | two << 8);
-            rets_run(~two, mono, n);
-            if (!there2 || plat_cpu2_wait())          /* one core (or the second failed): here */
-                rets_run(two, mono, n);
-        }
-        for (b = 0; b < NSLOTS; b++) {                /* the returns in their order: C, D, the delay, the reverb */
-            float **s = ret_buf[RET_C + b];
-            if (fxslot_idle(&mxm->slot[b]))
-                continue;
-            if (!two) {
-                slot_ret(b, n);
-                ret_strip(RET_C + b, s[0], s[1], mono, n);
-            }
-            buf_add(dry_l, s[0], n);
-            buf_add(dry_r, s[1], n);
-            buf_add(t1, s[0], n);
-            buf_add(t2, s[1], n);
-        }
-        if (two) {
-            buf_add(al, mxm->dl, n);
-            buf_add(ar, mxm->dr, n);
-        } else {
-            room_delay(al, ar, mxm->dl, mxm->dr, n);
-        }
-        buf_add(t1, al, n);
-        buf_add(t2, ar, n);
-        for (i = 0; i < n; i++) {
-            out_l[i] = dry_l[i] + al[i];
-            out_r[i] = dry_r[i] + ar[i];
-        }
-        if (busb_on) {                                /* Bus B: its strip, its inserts, back into the mix */
+        if (busb_on) {                                /* back into the mix */
             float gl, gr;
-            mx_strip_process(&mxm->busb, mxm->bl, mxm->br, (int)n);
-            strip_inserts(NPARTS + 1, mxm->bl, mxm->br, n);
             mx_strip_fader(&mxm->busb, &gl, &gr);
             glide_set(&mxm->bg[0], gl);
             glide_set(&mxm->bg[1], gr);
-            add_glide(out_l, mxm->bl, &mxm->bg[0], n);
-            add_glide(out_r, mxm->br, &mxm->bg[1], n);
         }
-        fxbus_tail_st(&fx, out_l, out_r, (int)n);
-        stem_out(USB_CH_FX, 2, t1, t2, STEM_UNIT, STEM_UNIT, n);
+        if (!parts_late)
+            two = rets_go(n, whole == 2 && plat_cpu2_on() && fxbus_tail_ready(&fx));
+        if (two >= RETS_SLICED) {
+            slices_run(n);
+            if (two == RETS_ONE) {
+                PROF_ADD(PR_FX, pfx);
+                pf.gph = late.bar ? n - (late.bar - 1u) : pf.gph + n;
+                bass_end[0] = bass_end[1] = 0;
+                late.n = late.bar = late.v9 = late.v8 = late.vb[0] = late.vb[1] = 0;
+                return 1;
+            }
+        } else {
+            on2 = two && plat_cpu2_run(rets_job, (n & 0xFFu) | two << 8);
+            rets_run(rets_used & ~two, mono, n);
+            if (busb_on)                              /* (what feeds it has played: rets_split) */
+                ret_play(NRET, mono, 0, n, 0);
+            if (two && (!on2 || plat_cpu2_wait()))    /* one core (or the second failed): here */
+                rets_run(two, mono, n);
+        }
+        on2 = plat_cpu2_run(mix_side, 1u << 16 | n);
+        mix_side(n);
+        if (!on2 || plat_cpu2_wait())
+            mix_side(1u << 16 | n);
+        tail_fx = whole && dist_done[0] & dist_done[1];   /* (then it is the first of the mix's end: tail_run) */
+        if (!tail_fx)
+            fxbus_tail_st(&fx, out_l, out_r, (int)n, dist_done[0] & dist_done[1], 0);
         PROF_ADD(PR_FX, pfx);
     }
-    pf.gph += n;                                  /* GATE: samples into the bar */
+    pf.gph = late.bar ? n - (late.bar - 1u) : pf.gph + n;   /* GATE: samples into the bar */
+    bass_end[0] = bass_end[1] = 0;
+    late.n = late.bar = late.v9 = late.v8 = late.vb[0] = late.vb[1] = 0;
+    return 0;
+}
+static void cut_now(void)
+{
+    const uint32_t k = wait_n;
+    wait_n = 0;
+    voices_wait(tail_l + late.at, tail_r + late.at, k);
+}
+/* what waits, mixed now, up to where the voices are */
+static void late_mix(void)
+{
+    const uint32_t n = late.n;
+    tail_at = (int)late.at;
+    render_sub(late.l, late.r, n, 0);
+    late.at += n;
+    hush_at += hush_step * (float)n;
 }
 
 /* the echoes' lines emptied, so nothing comes back out of them */
@@ -2718,9 +3421,8 @@ static void echo_clear(void)
             fxslot_attach(&mxm->slot[k], (int16_t *)fxmem_ptr(&fxm, FXM_SLOT0 + k), fxm.len[FXM_SLOT0 + k]);
 }
 /* a block's end: the stop, and what ends its hold and its fade */
-static void stop_tick(uint32_t n)
+static void stop_hold(uint32_t n)
 {
-    const float was = echo_g;
     if (stop_was && !seq.playing) {
         stop_held = 1;
         stop_n = 0;
@@ -2742,6 +3444,11 @@ static void stop_tick(uint32_t n)
     }
     master_hold(&mst, stop_held);
     mx_buscomp_hold(&mxm->bus, stop_held);
+}
+static void stop_tick(uint32_t n)
+{
+    const float was = echo_g;
+    stop_hold(n);
     if (!stop_fade)
         return;
     echo_g = fm_clampf(was + (float)n * ECHO_STEP, 0.0f, 1.0f);   /* (as echo_fade went) */
@@ -2771,13 +3478,75 @@ __attribute__((noinline)) static void click_add(float *l, float *r, uint32_t n, 
     click_n = (uint16_t)c;
     quiet_n = 0;
 }
+/* The mix's end on both cores: the FX page's compressor (when the block is one stretch), the two inserts, the bus compressor
+ * and the master, one after the other, in the returns' slices: whoever has each piece, each sees every sample in order: the
+ * same sound, and no later. (RET_N is a multiple of DCK_SEG: a knob's strides fall where they fell.) */
+/* its steps, what they cost and what each waits for; first: what the first one does */
+static void tail_steps(uint16_t *w, uint16_t *nd, uint32_t first)
+{
+    const uint32_t c[5] = {tail_fx ? (fx.comp > 0.001f ? 12u : 3u) : 0u, ins_cost(NPARTS, 0) * 3u / 4u, ins_cost(NPARTS, 1) * 3u / 4u,
+                           mxm->bus.on ? 12u : 0u, 7u + (mst.comp_on ? 7u : 0u) + (mst.mode ? 5u : 0u)};
+    uint32_t i;
+    for (i = 0; i < 5u; i++) {                        /* (one that costs nothing goes with the next) */
+        w[ST_TAIL + i] = (uint16_t)(8u * c[i]);
+        nd[ST_TAIL + i] = (uint16_t)first;
+        if (c[i])
+            first = 1u << (ST_TAIL + i);
+        tail_with[i] = c[i] != 0;
+    }
+}
+NOINL static void tail_run(uint32_t n)
+{
+    uint16_t w[RET_STEPS] = {0}, nd[RET_STEPS] = {0};
+    tail_go = 1;
+    tail_steps(w, nd, 0);
+    rets_plan(w, nd, n);
+    slices_run(n);
+    tail_go = 0;
+}
+static void sound_guard(int b, uint32_t n);
+static void end_job(uint32_t arg);
+#define BAD_BITS 0x49800000                                 /* 2^20: as whole numbers, inf and the invalid ones are above */
+static int32_t *end_lr;
+/* the block's samples from..to (arg: from << 16 | to) as they go out, and the spectrum screen's history: what the USB recording gets, in mono */
+static void out_part(uint32_t arg)
+{
+    const uint32_t from = arg >> 16, to = arg & 0xFFFFu, n = to - from;
+    int32_t *const o = end_lr + 2u * from;
+    int16_t *const h = eng_hist;
+    uint32_t i, w = eng_hist_w + from;
+    pi32_out(o, tail_l + from, out_scale, out_lim, (int)n);  /* (out_scale: NORMAL 2^22, Felucca's; LOUD 2^23) */
+    pi32_out(o + 1, tail_r + from, out_scale, out_lim, (int)n);
+    for (i = 0; h && i < n; i++) {
+        int32_t s = ((o[2u * i] >> 1) + (o[2u * i + 1u] >> 1) + 128) >> 8;
+        h[w++ & (EH_N - 1u)] = (int16_t)(s > 32767 ? 32767 : s);
+    }
+}
+/* the next hits' first moments, unpacked before they are wanted: a place a block is looked at */
+static __attribute__((noinline)) void heads_go(void)
+{
+    static uint8_t k;
+    const rbd_voice_t *v;
+    int w;
+    k = (uint8_t)(k + 1u < RBD_HEADS ? k + 1u : 0u);
+    _Static_assert(D8_NUM + 1 == RBD_HEADS / 2 && DR_NUM + 1 == RBD_HEADS / 2, "a place a drum, and the noise");
+    v = k < RBD_HEADS / 2 ? d808.v : d909.v;
+    w = k < RBD_HEADS / 2 ? drum808_next(&d808, k) : drum909_next(&d909, k - RBD_HEADS / 2);
+    rbd_heads_step(rbd_heads_want(k, w) && !rbd_head_used(v, RBD_HEADS / 2, k) ? k : -1, w);
+    if (k < RBD_HEADS / 2)
+        drum808_cock(&d808, k);
+    else
+        drum909_cock(&d909, k - RBD_HEADS / 2);
+}
+
+
 void engine_render(int32_t *out_lr, uint32_t n)
 {
     static float out_l[256], out_r[256];
     uint32_t done = 0, i;
     float vol = usb_full ? 1.0f : (float)plat_master() / 4096.0f;   /* (FULL: engine_volume) */
     float pk;
-    int p;
+    int p, ended = 0;
     if (n > 256u)
         n = 256u;
     eng_prof_frames += n;
@@ -2794,10 +3563,12 @@ void engine_render(int32_t *out_lr, uint32_t n)
     hush_step = (hush_b - hush_a) / (float)n;
     {
         PROF_T(pt);
+        motion_index(&mot);
         i = eng_prof_frames >> 8 & 1u;                 /* (one 303's settings looked up a block) */
         arp_look((int)i);
         for (p = 0; p < NBASS; p++)
             arp_echo[p] -= arp_echo[p] != 0;
+        heads_go();
         drain();
         if (mot_on)
             motion_tick(&mot, n);
@@ -2812,10 +3583,27 @@ void engine_render(int32_t *out_lr, uint32_t n)
         hush_step = 0.0f;
     }
     mutes_apply();
+    tail_l = out_l;
+    tail_r = out_r;
+    tail_vol = vol;
+    tail_bus = tail_mst = tail_pk = 0.0f;
+    late.at = 0;
     while (done < n) {
-        uint32_t k = arp_until(&seq, seq_until_event(&seq, n - done));
-        render_sub(out_l + done, out_r + done, k);
-        hush_at += hush_step * (float)k;
+        /* (one sample further than the block goes: k > n, nothing happens at its end either) */
+        uint32_t k = arp_until(&seq, seq_until_event(&seq, n - done + 1u));
+        const int calm = k > n - done && (seq.playing || (!stop_was && !mot_playing && !stop_held)) && !pf.let_go && !pf.build_rel
+                         && hush_a == 1.0f && hush_b == 1.0f;
+        k = k > n - done ? n - done : k;
+        if (done + k < n)
+            wait_n += k;                                  /* (cut_here) */
+        else {
+            const uint32_t from = late.at;
+            wait_n = 0;
+            tail_at = (int)from;
+            if (calm && seq.playing)
+                stop_hold(n);                             /* (PLAY: nothing is held any more when the mix's end comes with it) */
+            ended = render_sub(out_l + from, out_r + from, n - from, from ? 0 : 1 + calm);
+        }
         {
             PROF_T(pt);
             seq_advance(&seq, k, &SINK);
@@ -2836,12 +3624,26 @@ void engine_render(int32_t *out_lr, uint32_t n)
     stop_tick(n);
     {
         PROF_T(pt);
-        pk = peak_of(out_l, out_r, n);
-        strip_inserts(NPARTS, out_l, out_r, n);           /* the mix bus: its inserts, its compressor, the master */
-        mx_buscomp_process(&mxm->bus, out_l, out_r, (int)n);
-        master_process_st(&mst, out_l, out_r, (int)n, vol);
+        if (!ended)
+            tail_run(n);
+        tail_fx = 0;
+        mx_buscomp_meter(&mxm->bus, tail_bus, (int)n);
+        master_meter(&mst, tail_mst, (int)n);
+        pk = tail_pk;
         perf_audio(out_l, out_r, n);                   /* PERFORM: TAPE STOP, REVERSE, FREEZE, SCRATCH */
-        quiet_n = pk < 1e-4f && peak_of(out_l, out_r, n) < 1e-3f ? (quiet_n < 1u << 30 ? quiet_n + n : quiet_n) : 0u;
+        PROF_ADD(PR_MST, pt);
+    }
+    {   /* out, each core half of the block, and the second one the guard's look at what is remembered: a bad block goes out anew, silent */
+        const int plain = hush_a == 1.0f && hush_b == 1.0f && !click_n;
+        const uint32_t half = n >= 64u ? n / 2u & ~7u : 0u;
+        int on2 = 0;
+        union { float f; int32_t i; } v, w;
+        v.f = pk;
+        end_lr = out_lr;
+        if (plain)
+            on2 = plat_cpu2_run(end_job, half << 16 | n);
+        w.f = peak_of(out_l, out_r, n);
+        quiet_n = pk < 1e-4f && w.f < 1e-3f ? (quiet_n < 1u << 30 ? quiet_n + n : quiet_n) : 0u;
         if (hush_a != 1.0f || hush_b != 1.0f)
             for (i = 0; i < n; i++) {
                 float g = hush_a + hush_step * (float)i;
@@ -2851,27 +3653,21 @@ void engine_render(int32_t *out_lr, uint32_t n)
         hush_n = hush_a == 0.0f && hush_b == 0.0f ? hush_n + n : 0u;
         if (click_n)
             click_add(out_l, out_r, n, 0.3f * vol);
-        PROF_ADD(PR_MST, pt);
-    }
-    for (i = 0; i < n; i++) {
-        float l = out_l[i], r = out_r[i];            /* (out_scale: NORMAL 2^22, Felucca's; LOUD 2^23) */
-        l = l > out_lim ? out_lim : l < -out_lim ? -out_lim : l;
-        r = r > out_lim ? out_lim : r < -out_lim ? -out_lim : r;
-        out_lr[2u * i] = (int32_t)(l * out_scale);
-        out_lr[2u * i + 1u] = (int32_t)(r * out_scale);
-        if (i & 1u)
-            eng_scope[eng_scope_w++ & (SCOPE_N - 1u)] = (int16_t)(fm_clampf(out_l[i] + out_r[i], -2.0f, 2.0f) * 16383.5f);
-    }
-    {   /* the spectrum screen's history: what the USB recording gets, in mono (it only reads the sound) */
-        int16_t *h = eng_hist;
-        if (h) {
-            uint32_t w = eng_hist_w;
-            for (i = 0; i < n; i++) {
-                int32_t s = ((out_lr[2u * i] >> 1) + (out_lr[2u * i + 1u] >> 1) + 128) >> 8;
-                h[w++ & (EH_N - 1u)] = (int16_t)(s > 32767 ? 32767 : s);
-            }
-            eng_hist_w = w;
+        if (!plain)
+            on2 = plat_cpu2_run(end_job, half << 16 | n);
+        if (half)
+            out_part(half);
+        for (i = 1; i < n;) {
+            const uint32_t at = eng_scope_w & (SCOPE_N - 1u), room = SCOPE_N - at, left = (n - i + 1u) / 2u, m = left < room ? left : room;
+            pi32_scope(&eng_scope[at], out_l + i, out_r + i, (int)m);
+            eng_scope_w += m;
+            i += 2u * m;
         }
+        if (!on2 || plat_cpu2_wait())
+            end_job(half << 16 | n);
+        sound_guard(v.i >= BAD_BITS || w.i >= BAD_BITS, n);
+        if (eng_hist)
+            eng_hist_w += n;
     }
     for (p = 0; p < NPARTS; p++) {                      /* meters: peak hold, ~300 ms decay at the UI */
         uint32_t q = (uint32_t)(fm_minf(part_peak[p], 1.0f) * 32767.0f);
@@ -2879,6 +3675,7 @@ void engine_render(int32_t *out_lr, uint32_t n)
             eng_peak[p] = (uint16_t)q;
         part_peak[p] = 0.0f;
     }
+    motion_index_end(&mot);
 }
 
 /* lay out the shared FX memory for the slots' models (the mixer's state first, never moving); the
@@ -2923,23 +3720,10 @@ static void slots_plan(void)
         fxbus_set_delay_mem(&fx, (int16_t *)fxmem_flex(&fxm), (int)(fxm.flex_len / 2u));
 }
 
-void engine_init(pattern_t *patterns, song_t *song, lane_t *lanes, const sound_t *base)
+/* everything that sounds, as at the start: no knob set yet, nothing remembered */
+static void sound_init(void)
 {
     int p;
-    {
-        uint8_t *z = (uint8_t *)&trg;                 /* .noinit: cleared here */
-        uint32_t i;
-        for (i = 0; i < sizeof trg; i++)
-            z[i] = 0;
-        for (p = 0; p < NPARTS; p++)
-            for (i = 0; i < NDRUM; i++)
-                trg.res[p][i] = 1;                    /* every step plays, until a condition says */
-        for (p = 0; p < NCTRK; p++)
-            trg.pre[p] = 2;
-        z = (uint8_t *)&pf;
-        for (i = 0; i < sizeof pf; i++)
-            z[i] = 0;
-    }
     drum909_init(&d909);
     drum808_init(&d808);
     bass303_init(&b303[0]);
@@ -2987,6 +3771,141 @@ void engine_init(pattern_t *patterns, song_t *song, lane_t *lanes, const sound_t
     }
     for (p = 0; p < NPARTS; p++)
         part_tail[p] = 0;
+}
+
+/* ----------------------------------------------------- the sound's guard --- */
+/* A filter, an effect or the master remembers what it played: one invalid number (or one far beyond any sound) in there
+ * and every sample after it is invalid too, for good; at the output that is silence or full level. No block that holds
+ * one goes out: it is silent, and the sound starts anew from the project's own knobs, so the next one plays. Read each
+ * block: what goes into the mix's end, what comes out, and all the bus compressor and the master remember. The rest,
+ * which may be bad without being heard (a muted channel), a quarter a block. */
+static uint8_t bad_turn, bad_wait;
+static uint16_t bad_count;                                 /* times it had to */
+uint32_t engine_sound_restarts(void) { return bad_count; }
+static int bad(const void *from, const void *to)           /* (small whole numbers among them never count as bad) */
+{
+    const float *x = from;
+    const int n = (int)((const float *)to - x), h = (n + 1) / 2;
+    union { float f; int32_t i; } v;
+    v.f = pi32_loudest(x, x + n - h, h);
+    return v.i >= BAD_BITS;
+}
+#define BAD(o, first, last) bad(&(o)->first, &(o)->last + 1)   /* the fields first..last */
+static int bad_strip(const mx_strip_t *s) { return BAD(s, hpf, dck); }
+static int bad_ins(const fxins_t *f)                       /* (not two whole numbers of the modulation effects') */
+{
+    const char *m = (const char *)&f->m;
+    return BAD(f, mix, mix) || bad(m, m + offsetof(fxi_mod_t, rnd)) || bad(m + offsetof(fxi_mod_t, cnt) + 2, f + 1);
+}
+static int bad_voices(const rbd_voice_t *v, int n)
+{
+    int b = 0;
+    for (; n > 0; n--, v++)
+        b |= BAD(v, g, cm) || BAD(v, atk, crush);
+    return b;
+}
+static int bad_rest(uint32_t turn)
+{
+    int k, b = 0;
+    switch (turn & 3u) {
+    case 0:
+        for (k = 0; k < NBASS; k++)
+            b |= BAD(&b303[k], cutoff, dcb_y1) || BAD(&rb[k], phase, env_decay) || BAD(&rb[k], acc_amount, buf);
+        return b || bad_voices(d909.v, DR_NUM + 1) || BAD(&d909, pan_l, semis) || bad(bass_last, bass_last + NBASS)
+               || bad(bass_dck, bass_dck + NBASS) || bad(bass_mg, bass_mg + NBASS);
+    case 1:
+        for (k = 0; k < NSLOTS; k++)
+            b |= BAD(&mxm->slot[k], level, dck);
+        return b || bad_voices(d808.v, D8_NUM + 1) || BAD(&d808, pan_l, semis) || BAD(&fx, rv_cur, dl_hp) || BAD(&fx, dcur, tape_hp)
+               || BAD(&fx, dl_wa, comp) || BAD(&fx, shape.k, c_rel) || BAD(&fx.room, stage, out_gain);
+    case 2:
+        for (k = 0; k < NPARTS; k++)
+            b |= bad_strip(&mxm->s[k]);
+        for (k = 0; k < NRET; k++)
+            b |= bad_strip(&mxm->ret[k]);
+        return b || bad_strip(&mxm->busb) || BAD(mxm, rg, busb_snd) || bad(mix_glide, mix_glide + NPARTS)
+               || bad(pf.crush_hold, pf.crush_hold + NPARTS) || BAD(&pf, pa_r, pa_lag);
+    default:
+        for (k = 0; k < NINS_ALL; k++)
+            b |= bad_ins(&mxm->ins[k / NINS][k % NINS]);
+        return b;
+    }
+}
+static void sound_restart(void)
+{
+    const sound_t *s = mot_base_snd;
+    int t, v, i;
+    bad_count += bad_count < 0xFFFFu;
+    bad_wait = 4;
+    pf.pa_mode = PA_OFF;                                  /* (an effect of PERFORM's still held starts anew as well) */
+    pf.pa_clear = 0;
+    pf.plan_pend = 0;
+    pf.pa_r = pf.pa_speed = pf.pa_fade = pf.pa_lag = 0.0f;
+    for (i = 0; i < NPARTS; i++) {
+        pf.crush_hold[i][0] = pf.crush_hold[i][1] = 0.0f;
+        for (t = 0; t < GL_N; t++)
+            mix_glide[i][t].cur = -1.0f;
+    }
+    sound_init();
+    for (i = 0; i < NBASS; i++)
+        bass303_set_lite(&b303[i], guard_applied);
+    if (s) {                                              /* (engine_apply_sound's order) */
+        apply_param(T_MST, 0, MST_COMP1, s->v[T_MST][0][MST_COMP1]);
+        apply_param(T_MST, 0, MST_DJF, s->v[T_MST][0][MST_DJF]);
+        for (t = 0; t < NTARGETS; t++)
+            for (v = 0; v < engine_nvoices(t) && v < NVOICES_MAX; v++)
+                for (i = 0; i < engine_nparams(t, v) && i < NPARAMS_MAX; i++)
+                    if (t != T_MST || i < MST_COMP1)
+                        apply_param(t, v, i, engine_snd(s, t, v, i));
+    }
+    mot_release_req = 1;                                  /* what the motion lanes play: from the next block on */
+}
+/* (inv_env grows without end in silence, by design: it is only read over a level that sets it first) */
+static int bad_master(void) { return BAD(&mst, thr_db, gain) || BAD(&mst, env_slow, ldck); }
+static uint8_t end_bad POOL;
+/* the second core's at the block's end: the look at the memories, and its half of the block goes out */
+static void end_job(uint32_t arg)
+{
+    end_bad = (uint8_t)(bad_master() || BAD(&mxm->bus, thr_lin, dck) || bad_rest(bad_turn));
+    out_part(arg);
+}
+/* b: the block, or what went into the mix's end, is bad */
+static void sound_guard(int b, uint32_t n)
+{
+    bad_turn++;
+    if (bad_wait)
+        bad_wait--;
+    if (!(b | end_bad))
+        return;
+    buf_clear(tail_l, n);
+    buf_clear(tail_r, n);
+    out_part(n);
+    if (!bad_wait)
+        sound_restart();
+}
+
+void engine_init(pattern_t *patterns, song_t *song, lane_t *lanes, const sound_t *base)
+{
+    int p;
+    {
+        uint8_t *z = (uint8_t *)&trg;                 /* .noinit: cleared here */
+        uint32_t i;
+        for (i = 0; i < sizeof trg; i++)
+            z[i] = 0;
+        for (p = 0; p < NPARTS; p++)
+            for (i = 0; i < NDRUM; i++)
+                trg.res[p][i] = 1;                    /* every step plays, until a condition says */
+        for (p = 0; p < NCTRK; p++)
+            trg.pre[p] = 2;
+        for (p = 0; p < 3; p++)
+            ret_tt[p].n = 0;
+        z = (uint8_t *)&pf;
+        for (i = 0; i < sizeof pf; i++)
+            z[i] = 0;
+        for (i = 0; i < 256u; i++)
+            t1[i] = t2[i] = 0.0f;
+    }
+    sound_init();
     seq_init(&seq, patterns);
     seq.song = song;
     scale_bind(patterns);

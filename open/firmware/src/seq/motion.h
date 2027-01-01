@@ -50,6 +50,9 @@ typedef struct {
 typedef struct {
     lane_t *lane;                     /* NLANE, the project's */
     lane_rt_t rt[NLANE];
+    uint8_t next[NLANE], head[MOT_PARTS + 1];   /* each part's lanes in use, in order (motion_index); the last list: none */
+    uint8_t indexed;                  /* the lists hold until the main loop runs again */
+    uint32_t held[(NLANE + 31) / 32]; /* lanes whose knob playback has moved: motion_tick's */
     uint32_t age[MOT_PARTS];          /* samples since the part's last step */
     uint32_t len[MOT_PARTS][2];       /* the length of its last even / odd step (swing) */
     uint8_t last[MOT_PARTS];          /* its last step */
@@ -66,6 +69,13 @@ typedef struct {
 } motion_t;
 
 void motion_init(motion_t *m, lane_t *lanes);
+/* ISR, at the start of a block: which lanes are each part's. Only the main loop takes and clears lanes, and it doesn't run
+ * within a block, so every look through a part's lanes until motion_index_end is a walk along its list: they were what a
+ * step cost most, eight passes and more over all 160. In a list the lanes are in order, so the first match is the same. */
+void motion_index(motion_t *m);
+void motion_index_end(motion_t *m);
+#define MOT_END 0xFFu                                 /* a list's end (NLANE is less) */
+int motion_find_in(const motion_t *m, int pat, int part, int t, int v, int i);   /* ISR: motion_find, by the list */
 void motion_step(motion_t *m, int part, int pat, int step, int next, int pass);   /* ISR */
 void motion_tick(motion_t *m, uint32_t n);                                       /* ISR */
 void motion_early(motion_t *m, int k, int step);         /* ISR: lane k's value of a step whose hit plays before it */

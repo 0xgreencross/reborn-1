@@ -3,6 +3,7 @@
 #include "drum808.h"
 #include "x0x_rb_steps.h"
 X0X_RAM_CALL(rbd_render);
+X0X_RAM_CALL(rbd_fire);
 
 static const char *const DIST[7] = {"DIODE", "CLIP", "SAT", "BFZ", "PDIST", "FOLD", "CRUSH"};
 static const char *const TOM_N[2] = {"TOM", "CONGA"};
@@ -62,6 +63,8 @@ void drum808_set(drum808_t *d, int track, int i, int value)
     if (value < 0) value = 0;
     if (value > p->max) value = p->max;
     d->pots[bank(d, track, i)][track][i] = (uint8_t)value;
+    if (track < D8_NUM)
+        rbd_cock_ok[track] = 0;
     if (SPEC[track].sw && i == SPEC[track].sw)
         d->sw[track] = (uint8_t)value;
     if (SPEC[track].pan && i == SPEC[track].pan)
@@ -96,16 +99,94 @@ static const float DECAY[16] = {0.999f, 0.9993f, 0.9995f, 0.99955f, 0.9996089f, 
 /* the machine's level into our mixer at the kit's Level 100 */
 #define OUT8 (1.4f / 100.0f)
 
+static const uint8_t SMP[D8_NUM][2] = {
+    {RB8_BD, RB8_BD}, {RB8_SD1, RB8_SD1}, {RB8_LT, RB8_LC}, {RB8_MT, RB8_MC}, {RB8_HT, RB8_HC}, {RB8_RS, RB8_CL},
+    {RB8_CP, RB8_MA}, {RB8_CB, RB8_CB},   {RB8_CY, RB8_CY}, {RB8_OH, RB8_OH}, {RB8_CH, RB8_CH}};
+
+/* the sample the next hit of track k plays (D8_NUM: the snare's noise), as drum808_trigger picks it */
+int drum808_next(const drum808_t *d, int k)
+{
+    return k == D8_NUM ? RB8_N1 + SD_NOISE_SEQ[(d->noise + 1u) & 31u] : SMP[k][d->sw[k]] + (k == D8_SD ? (d->pots[0][D8_SD][1] * 5) >> 7 : 0);
+}
+
+/* what a hit of `track` is, but for its level (rbd_cock_t) */
+static __attribute__((noinline)) void cock(const drum808_t *d, int track, rbd_cock_t *c, float semis)
+{
+    const uint8_t *const p = d->pots[SPEC[track].sw ? d->sw[track] : 0][track], *const fx = p + SPEC[track].fx;
+    const int s = SMP[track][d->sw[track]];
+    rbd_voice_t *const v = &c->v;
+    float l = (float)p[0];
+    if (track == D8_OH)                           /* ReBirth's own trims, in its integers */
+        l = (float)(p[0] >> 1);
+    if (track == D8_CH)
+        l = (float)(2 * p[0] / 3);
+    c->f[0] = KK * l * l;
+    c->f[1] = LEVEL_SCALE;
+    c->f[2] = 1.0f;
+    switch (track) {
+    case D8_BD: case D8_CY: {
+        const int tone = track == D8_BD ? p[1] : p[8], dec = track == D8_BD ? p[2] : p[1];
+        const float a = TONE[tone >> 4];
+        if (track == D8_BD)
+            c->f[2] = 1.0f - a;
+        rbd_start(v, s, 1.0f, DECAY[dec >> 3], 0);
+        v->inv *= 1.0f - a;                       /* (the filter's gain at DC is 1 / (1 - c)) */
+        v->filter = 1;
+        v->c = a;
+        if (track == D8_BD) {
+            rbd_pitch(v, 256, p[3], semis);
+            rbd_attack(v, p[4]);
+        } else
+            rbd_pitch(v, 256, p[2], semis);
+        rbd_short(v, dec, 64, track == D8_BD ? 700.0f : 750.0f, track == D8_BD ? 25.0f : 10.0f);
+        break;
+    }
+    case D8_SD:
+        c->f[1] = 0.025f;
+        rbd_start(v, s + ((p[1] * 5) >> 7), 1.0f, 1.0f, 0);
+        rbd_noise(v, drum808_next(d, D8_NUM), (float)p[2] * KK * ((float)p[2] * KK));
+        rbd_pitch(v, 256, p[3], semis);
+        rbd_decay(v, p[4], 8.0f);                       /* the drum and its noise together */
+        break;
+    case D8_LT: case D8_MT: case D8_HT:
+        c->f[1] = KK;
+        rbd_start(v, s, 1.0f, 1.0f, 0);
+        v->ends = 1;
+        rbd_pitch(v, x0x_rb_tom8[p[1]], 64, semis);
+        rbd_decay(v, p[2], 15.0f);
+        break;
+    case D8_OH:
+        rbd_start(v, s, 1.0f, 0.998f, 4 * p[1]);
+        rbd_pitch(v, 256, p[2], semis);
+        rbd_short(v, p[1], 32, 250.0f, 3.0f);
+        break;
+    default:                                      /* RS CP CB CH: the sample alone */
+        rbd_start(v, s, 1.0f, 1.0f, 0);
+        rbd_pitch(v, 256, p[1], semis);
+        rbd_decay(v, p[2], track == D8_CH || track == D8_RS ? 1.0f : 8.0f);
+        if (track == D8_CP)
+            rbd_attack(v, p[3]);
+        break;
+    }
+    rbd_drive(v, fx[0], fx[1]);
+}
+#define NOISE_AT (D8_NUM)
+void drum808_cock(const drum808_t *d, int k)
+{
+    rbd_cock_t t;
+    if (k < D8_NUM && rbd_cock_go(k, k == D8_SD ? NOISE_AT : -1)) {
+        cock(d, k, &t, 0.0f);
+        rbd_cock_put(k, NOISE_AT, &t);
+    }
+}
+
 void drum808_trigger(drum808_t *d, int track, float vel)
 {
-    static const uint8_t SMP[D8_NUM][2] = {
-        {RB8_BD, RB8_BD}, {RB8_SD1, RB8_SD1}, {RB8_LT, RB8_LC}, {RB8_MT, RB8_MC}, {RB8_HT, RB8_HC}, {RB8_RS, RB8_CL},
-        {RB8_CP, RB8_MA}, {RB8_CB, RB8_CB},   {RB8_CY, RB8_CY}, {RB8_OH, RB8_OH}, {RB8_CH, RB8_CH}};
-    const uint8_t *p, *fx;
+    rbd_cock_t t;
+    const rbd_cock_t *c = 0;
     rbd_voice_t *v;
-    float g, l;
-    int s;
-    if (track < 0 || track >= D8_NUM || !(vel > 0.0f))
+    float g;
+    if ((unsigned)track >= D8_NUM || !(vel > 0.0f))
         return;                                   /* drums are one-shots: no note-off */
     /* the accent is ReBirth's (its knob adds 1/32 a step); softer hits than a plain one are ours */
     vel = vel > 1.0f ? 1.0f : vel;
@@ -113,72 +194,27 @@ void drum808_trigger(drum808_t *d, int track, float vel)
         g = 1.0f + (float)d->pots[0][D8_KIT][1] * 0.03125f * ((vel - D8_VEL_NORMAL) * (1.0f / (1.0f - D8_VEL_NORMAL)));
     else
         g = vel * (1.0f / D8_VEL_NORMAL);
-    p = d->pots[SPEC[track].sw ? d->sw[track] : 0][track];
-    fx = p + SPEC[track].fx;
-    s = SMP[track][d->sw[track]];
+    if (!rbd_cock_ok[track] || d->semis != 0.0f) {
+        cock(d, track, &t, d->semis);
+        c = &t;
+    }
     v = &d->v[track];
-    l = (float)p[0];
-    if (track == D8_OH)                           /* ReBirth's own trims, in its integers */
-        l = (float)(p[0] >> 1);
-    if (track == D8_CH)
-        l = (float)(2 * p[0] / 3);
-    g *= KK * l * l;
-    switch (track) {
-    case D8_BD: case D8_CY: {
-        const int tone = track == D8_BD ? p[1] : p[8], dec = track == D8_BD ? p[2] : p[1];
-        const float c = TONE[tone >> 4];
-        g *= LEVEL_SCALE;
-        if (track == D8_BD) {                     /* two voices take turns, the other fades out */
-            rbd_voice_t *o = &d->v[D8_NUM];
-            if (d->bd_b) {
-                v = o;
-                o = &d->v[D8_BD];
-            }
-            d->bd_b ^= 1u;
-            o->m = 0.99f;
-            g *= 1.0f - c;
+    if (track == D8_BD) {                         /* two voices take turns, the other fades out */
+        rbd_voice_t *o = &d->v[D8_NUM];
+        if (d->bd_b) {
+            v = o;
+            o = &d->v[D8_BD];
         }
-        rbd_start(v, s, g, DECAY[dec >> 3], 0);
-        v->inv *= 1.0f - c;                       /* (the filter's gain at DC is 1 / (1 - c)) */
-        v->filter = 1;
-        v->c = c;
-        if (track == D8_BD) {
-            rbd_pitch(v, 256, p[3], d->semis);
-            rbd_attack(v, p[4]);
-        } else
-            rbd_pitch(v, 256, p[2], d->semis);
-        rbd_short(v, dec, 64, track == D8_BD ? 700.0f : 750.0f, track == D8_BD ? 25.0f : 10.0f);
-        break;
+        d->bd_b ^= 1u;
+        o->m = 0.99f;
     }
-    case D8_SD:
-        rbd_start(v, s + ((p[1] * 5) >> 7), g * 0.025f, 1.0f, 0);
+    if (track == D8_SD) {
         d->noise = (uint8_t)((d->noise + 1u) & 31u);
-        rbd_noise(v, RB8_N1 + SD_NOISE_SEQ[d->noise], (float)p[2] * KK * ((float)p[2] * KK));
-        rbd_pitch(v, 256, p[3], d->semis);
-        rbd_decay(v, p[4], 8.0f);                       /* the drum and its noise together */
-        break;
-    case D8_LT: case D8_MT: case D8_HT:
-        rbd_start(v, s, g * KK, 1.0f, 0);
-        v->ends = 1;
-        rbd_pitch(v, x0x_rb_tom8[p[1]], 64, d->semis);
-        rbd_decay(v, p[2], 15.0f);
-        break;
-    case D8_OH:
-        rbd_start(v, s, g * LEVEL_SCALE, 0.998f, 4 * p[1]);
-        rbd_pitch(v, 256, p[2], d->semis);
-        rbd_short(v, p[1], 32, 250.0f, 3.0f);
-        break;
-    default:                                      /* RS CP CB CH: the sample alone */
-        rbd_start(v, s, g * LEVEL_SCALE, 1.0f, 0);
-        rbd_pitch(v, 256, p[1], d->semis);
-        rbd_decay(v, p[2], track == D8_CH || track == D8_RS ? 1.0f : 8.0f);
-        if (track == D8_CP)
-            rbd_attack(v, p[3]);
-        if (track == D8_CH)
-            d->v[D8_OH].hold = 0;                 /* the closed hat lets the open one fall */
-        break;
+        rbd_cock_ok[D8_SD] = 0;
     }
-    rbd_drive(v, fx[0], fx[1]);
+    if (track == D8_CH)
+        d->v[D8_OH].hold = 0;                     /* the closed hat lets the open one fall */
+    rbd_fire_ram(v, c, track, NOISE_AT, g);
 }
 
 static void render(drum808_t *d, float *l, float *r, float *rev, float *dly, int n)
@@ -227,6 +263,13 @@ int drum808_active(const drum808_t *d)
     int i, n = 0;
     for (i = 0; i <= D8_NUM; i++)
         n += d->v[i].active != 0;
+    return n;
+}
+int drum808_cost(const drum808_t *d)
+{
+    int i, n = 0;
+    for (i = 0; i <= D8_NUM; i++)
+        n += rbd_cost(&d->v[i]);
     return n;
 }
 

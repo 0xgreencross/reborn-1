@@ -73,6 +73,9 @@ void master_process(master_t *m, float *x, int n, float volume);
 /* X0X stereo: the compressor reads both sides' power, the limiter the louder side, and each moves
  * both together; the filter runs on each. With l == r it is master_process exactly. */
 void master_process_st(master_t *m, float *l, float *r, int n, float volume);
+/* the same in pieces: master_run for each, then master_meter once with the largest it returned and the whole length */
+float master_run(master_t *m, float *l, float *r, int n, float volume);
+void master_meter(master_t *m, float grmax, int n);
 void master_hold(master_t *m, int on);   /* 1: no letting go (master_process_st), as after a stop */
 /* the value of a pot in its unit, for the screen ("-12 dB", "4:1", "30 ms") */
 void master_format(const master_t *m, int i, char *buf);

@@ -1,0 +1,13 @@
+# Two pages' knobs in the same place, at nearly the same angle (the arpeggiator's 9 of 19, then CUTOFF's 60 of 127):
+# the second page's is drawn, not left as the first page's. (Stress seed 19592.)
+wait 300
+part 303A
+param 2 0 0 60
+tap ARP
+wait 200
+tap OCT+
+wait 1500
+whole
+page STEPS
+wait 300
+whole

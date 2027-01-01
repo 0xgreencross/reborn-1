@@ -17,6 +17,9 @@ typedef struct {               /* proportional, see tools/gen_font.py */
 #define CV_MAX (240u * 144u)      /* X0X: the main area, both bands, is 240 x 144 */
 /* its last 16 KB can be lent to the spectrum's history (app/spectrum.c) while the blocks drawn stay smaller */
 #define CV_LENT 8192u
+/* before them the first moments of the drums (dsp/rbdrum.c rbd_heads), once the splash is over: no block drawn is larger than CV_DRAW */
+#define CV_DRAW 16384u           /* 240 x 68; and the spectrum's FFT */
+#define CV_HEADS (CV_MAX - CV_LENT - CV_DRAW)
 extern int16_t *volatile eng_hist;   /* (app/engine.c) */
 static uint16_t cv_px[CV_MAX] __attribute__((section(".pool"), aligned(4)));
 static uint32_t cv_gen;          /* counts the blocks begun: is what was left in the canvas still there? */

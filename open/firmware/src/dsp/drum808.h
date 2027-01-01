@@ -35,6 +35,8 @@ struct drum808 {
 typedef struct drum808 drum808_t;
 
 void drum808_init(drum808_t *d);
+int drum808_next(const drum808_t *d, int k);
+void drum808_cock(const drum808_t *d, int k);      /* before a block: have k's next hit worked out (rbd_cock_t) */
 void drum808_trigger(drum808_t *d, int track, float vel); /* vel 0..1, 1.0 = accent */
 void drum808_pitch(drum808_t *d, float semis);   /* the hits from here on, off their Tune by this much */
 /* ADDS this block (mono, n <= 256) into the dry bus and the reverb / delay send buses */
@@ -52,3 +54,4 @@ int drum808_get(const drum808_t *d, int track, int i);
 
 /* true while any voice is still sounding */
 int drum808_active(const drum808_t *d);
+int drum808_cost(const drum808_t *d);     /* what all that sound cost (rbd_cost) */

@@ -12,6 +12,7 @@
 #include <time.h>
 #include <stdlib.h>
 #include "../../firmware/src/dsp/fxins.h"
+#include "../../firmware/src/dsp/curve.h"
 
 static int fails;
 static const char *const TRASH_NAMES[4] = {"FUZZ", "TUBE", "RECT", "FOLD"};
@@ -115,6 +116,43 @@ static void harm(fxins_t *s, int m, const int *p, float amp, float f0, float *h2
     *h3 = tone_db(L, 3 * f0) - f;
 }
 
+/* FATTEN, TAPE, DEVIL and DECAP run in loops of their own (fxins.c): what they play and keep, over random blocks,
+ * settings, knob turns, stops and mono strips, is to the bit what the shared loops played (the sum below is theirs) */
+static uint32_t rnd_s = 7;
+static int rnd(int m) { rnd_s = rnd_s * 1664525u + 1013904223u; return (int)((rnd_s >> 8) % (uint32_t)m); }
+static uint32_t fnv(uint32_t h, const float *x, int n)
+{
+    for (int i = 0; i < n; i++) { union { float f; uint32_t u; } v = {x[i]}; h = (h ^ v.u) * 16777619u; }
+    return h;
+}
+static uint32_t own_loops(int model)
+{
+    static fxins_t s;
+    static float a[2][256];
+    uint32_t h = 2166136261u;
+    for (int t = 0; t < 200; t++) {
+        const int mono = t & 1;
+        const float lv = (float)rnd(300) / 100.0f;
+        int ph = 0;
+        memset(&s, 0, sizeof s);
+        fxins_init(&s);
+        fxins_set(&s, FXI_MODEL, model);
+        for (int k = 0; k < 40; k++) {
+            const int n = 1 + rnd(256), quiet = rnd(6) == 0;
+            for (int i = FXI_MODEL + 1; i < FXI_NPOTS; i++)
+                if (!k || rnd(40) == 0)
+                    fxins_set(&s, i, rnd(fxins_param(model, i)->max + 1));
+            if (rnd(60) == 0) fxins_set(&s, FXI_MODEL, FXI_OFF);
+            else if (rnd(30) == 0) fxins_set(&s, FXI_MODEL, model);
+            for (int i = 0; i < n; i++, ph++)
+                for (int c = 0; c < 2; c++)
+                    a[c][i] = quiet ? 0.0f : lv * ((ph * (c + 1) / 100 & 1 ? 0.7f : -0.7f) + (float)(rnd(2001) - 1000) / 3000.0f);
+            fxins_process(&s, a[0], mono ? 0 : a[1], n);
+            h = fnv(fnv(h, a[0], n), a[1], n);
+        }
+    }
+    return h;
+}
 int main(void)
 {
     fxins_t s;
@@ -269,9 +307,10 @@ int main(void)
     }
     {
         int trick[4] = {127, 127, 0, 0}, hi[4] = {0, 0, 127, 0}, cut[4] = {0, 0, 0, 127};
-        float b = eq_gain(&s, FXI_TUBEEQ, trick, 50), d = eq_gain(&s, FXI_TUBEEQ, trick, 150);
+        float b = eq_gain(&s, FXI_TUBEEQ, trick, 50), d = eq_gain(&s, FXI_TUBEEQ, trick, 150), e = eq_gain(&s, FXI_TUBEEQ, trick, 300);
         float h = eq_gain(&s, FXI_TUBEEQ, hi, 10000), c = eq_gain(&s, FXI_TUBEEQ, cut, 16000);
-        CHECK(b > 5 && d < -1, "TUBE EQ: boost + atten together: %+.1f dB at 50 Hz, %+.1f dB at 150 Hz (the trick)", b, d);
+        /* (the circuit itself, worked out from its parts: +12.7, +5.8, -1.2) */
+        CHECK(fabsf(b - 12.7f) < 0.7f && fabsf(d - 5.8f) < 0.7f && fabsf(e + 1.2f) < 0.7f, "TUBE EQ: boost + atten together: %+.1f dB at 50 Hz, %+.1f at 150, %+.1f at 300 (the trick)", b, d, e);
         CHECK(h > 12 && c < -8, "TUBE EQ: HI BOOST %+.1f dB at 10 kHz, HI ATTEN %+.1f dB at 16 kHz", h, c);
     }
     {
@@ -320,16 +359,46 @@ int main(void)
         gl = tone_gain(&s, FXI_CRUSH, 0.5f, FXI_P3, 127); gq = tone_gain(&s, FXI_CRUSH, 0.003f, FXI_P3, 127);
         CHECK(gq > gl + 3, "CRUSH: COMP compresses (%+.1f vs %+.1f dB)", gq, gl);
     }
+    for (int m = 1; m < FXI_NMODELS; m++)               /* a stretch in pieces of 64 (the mix's end on both cores): */
+        for (int v = 0; v < 6; v++) {                   /* what it plays whole, to the bit, every kind and switch */
+            static float A[N], B[N];
+            int bad = 0;
+            for (int pass = 0; pass < 2; pass++) {
+                setup(&s, m);
+                for (int k = FXI_P1; k < FXI_NPOTS; k++)
+                    if (v)
+                        fxins_set(&s, k, fxins_param(m, k)->max < 16 ? v % (fxins_param(m, k)->max + 1) : (v * 29 + k * 41) % 128);
+                loop(L, 0.3f); loop(R, 0.2f);
+                for (i = 0; i + 256 <= N; i += 256) {
+                    fxins_clock(22050.0f, (float)i / 22050.0f);
+                    if (i == 5120)
+                        fxins_set(&s, FXI_P1, 30 + v * 7);          /* (a knob moves) */
+                    if (!pass)
+                        fxins_process(&s, L + i, R + i, 256);
+                    else {
+                        const int first = i / 256 % 3 * 64;         /* the clock's place: the block's last stretch */
+                        fxins_clock(22050.0f, (float)(i + first) / 22050.0f);
+                        for (int o = 0; o < 256; o += 64)
+                            fxins_process_at(&s, L + i + o, R + i + o, 64, o - first, o < 192);
+                    }
+                }
+                memcpy(pass ? B : A, L, sizeof A);
+            }
+            for (i = 0; i < N; i++)
+                if (fabsf(A[i] - B[i]) > (m == FXI_PUMP || m == FXI_ONEKNOB || m == FXI_TREMOLO ? 1e-3f : m == FXI_OTT ? 3e-4f : 0.0f))
+                    bad++;
+            CHECK(!bad, "kind %d, setting %d: in pieces as whole (%d samples differ)", m, v, bad);
+        }
     {
         float mn = 1e9f, mx = 0;
         fxins_clock(22050.0f, 0.0f);                    /* 120 BPM */
         for (i = 0; i < N; i++) L[i] = 0.5f;
         setup(&s, FXI_PUMP);
-        for (i = 0; i < N; i += 128) {
+        for (i = 0; i + 128 <= N; i += 128) {
             fxins_clock(22050.0f, (float)i / 22050.0f);
             fxins_process(&s, L + i, 0, 128);
         }
-        for (i = 0; i < N; i++) { mn = fminf(mn, L[i]); mx = fmaxf(mx, L[i]); }
+        for (i = 0; i < N / 128 * 128; i++) { mn = fminf(mn, L[i]); mx = fmaxf(mx, L[i]); }
         CHECK(mx > 0.45f && mn < 0.15f, "PUMP: ducks to the beat (%.2f .. %.2f)", mn, mx);
     }
     {
@@ -438,6 +507,27 @@ int main(void)
             for (int k = 0; k < 10; k++) run(&s, 1);
             printf("  info: %s %.1f ns/stereo sample on this host\n", fxins_param(m, FXI_MODEL)->names[m],
                    (double)(clock() - c0) / CLOCKS_PER_SEC * 1e9 / (10.0 * N));
+        }
+    }
+    {
+        /* curve.h against the exact functions: the effects' sound was allowed to differ from the exact one by what these errors
+         * make of it (heard and allowed: OTT and PHASER -77 dB, the others -91; TAPE SAT and FLANGER not at all) */
+        float et = 0, el = 0, ee = 0;
+        for (int k = 0; k < 400000; k++) {
+            const float x = (float)(k - 200000) * 5e-5f, y = powf(2.0f, x * 2.0f);
+            et = fmaxf(et, fabsf(ce_tanh(x) - tanhf(x)));
+            el = fmaxf(el, fabsf(ce_log2(y) - log2f(y)));
+            ee = fmaxf(ee, fabsf(ce_exp2(x) / powf(2.0f, x) - 1.0f));
+        }
+        CHECK(et < 4e-7f && el < 4e-6f && ee < 4e-7f, "the curves from tables: tanh, log2, 2^x within %.1e, %.1e, %.1e", et, el, ee);
+    }
+    {
+        static const struct { int model; uint32_t was; const char *name; } O[6] = {
+            {FXI_FATTEN, 0x5086ffc6u, "FATTEN"}, {FXI_TAPESAT, 0xa2c57259u, "TAPE"}, {FXI_DEVIL, 0x820f5692u, "DEVIL"}, {FXI_DECAP, 0xe42e2fc1u, "DECAP"},
+            {FXI_FET, 0xa06a8628u, "FET"}, {FXI_OTT, 0x926ce8a8u, "OTT"}};
+        for (int i = 0; i < 6; i++) {
+            uint32_t h = own_loops(O[i].model);
+            CHECK(h == O[i].was, "%s: sounds as when it was last compared (%08x)", O[i].name, (unsigned)h);
         }
     }
     printf(fails ? "fxins: %d FAILED\n" : "fxins: all ok\n", fails);

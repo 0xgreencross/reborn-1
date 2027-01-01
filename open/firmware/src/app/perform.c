@@ -84,6 +84,12 @@ static void live_init(void)
         for (i = 0; i < 2; i++)
             if (live_sc.ok[i])
                 engine_sound_reverb_cut(&live_scene[i]);
+        live_sc.rev = 13;
+    }
+    if (n == 0 && live_sc.rev == 13) {             /* from before the drums' ATTACK was turned round: the same */
+        for (i = 0; i < 2; i++)
+            if (live_sc.ok[i])
+                engine_sound_attack(&live_scene[i]);
         live_sc.rev = PROJ_SND_REV;
     }
     if (n != 0 || live_sc.rev != PROJ_SND_REV) {   /* none, or an older sound layout */
@@ -601,7 +607,7 @@ static void live_scene_apply(void)
     for (t = 0; t < NTARGETS; t++)
         for (v = 0; v < NVOICES_MAX; v++)
             for (i = 0; i < NPARAMS_MAX; i++) {
-                if (live_scene[0].v[t][v][i] != live_scene[1].v[t][v][i])
+                if (t != T_FINE && live_scene[0].v[t][v][i] != live_scene[1].v[t][v][i])
                     live_pot(t, v, i);
             }
 }

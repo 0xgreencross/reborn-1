@@ -22,6 +22,15 @@ static void gr_skin(int x, int y, int w, int h)                       /* skin: h
     if (!psee(x, y, w, h, pp[G_SK]))
         return;
     pr(x, y, w, h, pp[G_SK]);
+    if (!p_own) {                                                     /* the pores of the piece being painted */
+        const int a = wx0 / 2 - p_ox, b = (wx1 + 1) / 2 - p_ox, c = wy0 / 2 - p_oy, d = (wy1 + 1) / 2 - p_oy;
+        w = x + w < b ? x + w : b;
+        h = y + h < d ? y + h : d;
+        x = x > a ? x : a;
+        y = y > c ? y : c;
+        w -= x;
+        h -= y;
+    }
     for (j = y; j < y + h; j++)
         for (i = x; i < x + w; i++) {
             const uint32_t q = w_noise(i, j);
@@ -321,9 +330,9 @@ static void gr_top(void)
     for (i = 11; i < 32; i += 20)
         gr_eye((float)i, 10.0f, 8.0f, at * 0.95f, seq.playing ? 0.35f : 0.0f, lid, low, pp[ui.rec ? G_RED : G_ACID]);
     if (eng_fill)
-        pt(65, 2, "FILL", GR_DIG, pp[G_RED], PT(44, AC, 16));
+        pt(65, 3, "FILL", GR_DIG, pp[G_RED], PT(44, AC, 16));
     else
-        pnum(65, 1, (int)(seq.bpm + 0.5f), GR_DIG, pp[seq.playing ? G_DARK : G_SD], PT(44, AC, 17));
+        pnum(65, 3, (int)(seq.bpm + 0.5f), GR_DIG, pp[seq.playing ? G_DARK : G_SD], PT(44, AC, 17));
     {
         char t[8];
         put_i(t, nextpat(ui.part) + 1);
@@ -419,12 +428,35 @@ static float gr_ghost(int i, int j)                                   /* the gri
     return d > 0.884f ? 0.8f : 0.22f;
 }
 static float gr_sp(float q) { return specq((int)(q * 119.0f), 120, 0); }
+/* the curve and MAX by themselves, rows 65 to 105: a page's second layer (walnut_px.c) */
+static void gr_curve(void)
+{
+    uint32_t key = 0;
+    int i, p = 0;
+    wb[0] = 8;
+    wb[1] = 130;
+    wb[2] = 232;
+    wb[3] = 212;
+    if (w_paint)
+        r_rect(8, 130, 224, 82, pp[G_DARK]);
+    for (i = 0; i < SPG_W; i++)
+        key = wh(key, spx_c[i]);
+    pcurve(65, 40, gr_sp, key, pp[G_RED], 1);
+    for (i = 0; i < 112; i++) {
+        int y;
+        if (pmiss(4 + i, 2))
+            continue;
+        y = ri(104.0f - specq(i, 112, 1) * 38.0f);
+        p = i ? p : y;
+        pr(4 + i, y < p ? y : p, 1, (y < p ? p - y : y - p) + 1, pp[G_ACID]);
+        p = y;
+    }
+}
 static void gr_spec(void)
 {
     const int pos = (int)(p_cnt * 3.5f);
     const float see = clamp1((p_cnt - 6.0f) / 40.0f);
-    uint32_t key = 0;
-    int i, j, k, p = 0;
+    int i, j, k;
     gr_top();
     pr(0, 20, 120, 100, pp[G_DARK]);
     if (!w_paint && seq.playing) {
@@ -440,27 +472,26 @@ static void gr_spec(void)
     }
     for (i = 0; i < 112; i += 8) {
         uint32_t h = 0;
+        if (pmiss(4 + i, 8))
+            continue;
         for (k = i; k < i + 8; k++)
             for (j = 0; j < 21; j++)
                 h = wh(h, gr_sg[k][j]);
         if (!psee(4 + i, 21, 8, 42, h))
             continue;
-        for (k = i; k < i + 8; k++)
-            for (j = 0; j < 42; j++)
-                pr(4 + k, 21 + j, 1, 1, GR_SPEC[gr_sg[k][j >> 1] >> (j & 1) * 4 & 7]);
+        for (j = 0; j < 42; j++) {
+            prun_t r = {0, -1};
+            for (k = i; k < i + 8; k++)
+                prun(&r, 4 + k, 21 + j, GR_SPEC[gr_sg[k][j >> 1] >> (j & 1) * 4 & 7]);
+            prun(&r, 4 + k, 21 + j, -1);
+        }
         pdone();
     }
     if (seq.playing)
         pr(4 + pos % 112, 21, 1, 42, pp[G_ACID]);
-    for (i = 0; i < SPG_W; i++)
-        key = wh(key, spx_c[i]);
-    pcurve(65, 40, gr_sp, key, pp[G_RED], 1);
-    for (i = 0; i < 112; i++) {
-        const int y = ri(104.0f - specq(i, 112, 1) * 38.0f);
-        p = i ? p : y;
-        pr(4 + i, y < p ? y : p, 1, (y < p ? p - y : y - p) + 1, pp[G_ACID]);
-        p = y;
-    }
+    w_layer = (uint8_t)w_inner(0);
+    gr_curve();
+    w_layer = 0;
     for (i = 0; i < NPARTS; i++)
         gr_cap(4 + i * 28, 106, 28, 14, pname(ORDER[i]), vis(ORDER[i]) ? 0 : CAP_OFF);
 }

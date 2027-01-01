@@ -376,24 +376,62 @@ static void lv_live(void)
     for (i = 0; i < NPARTS; i++)
         lv_lane(ORDER[i], 20 + i * 25);
 }
+static int lv_in(int y0, int y1) { return !w_paint || (wy0 < 2 * y1 && wy1 > 2 * y0); }   /* these rows are in the piece being painted (or looked at) */
+/* the city by itself, columns 4 to 115 between the heading and the ground: a page's second layer (walnut_px.c) */
+static void lv_city(void)
+{
+    static uint8_t lv_h[28][2] X0X_POOL;                              /* how high a column is, and its star; of picture lv_n */
+    static uint32_t lv_n;
+    const int y0 = w_paint && wy0 > 60 ? wy0 / WT_H * (WT_H / 2) : 30, y1 = w_paint && wy1 < 200 ? (wy1 + 1) / 2 : 100;
+    int i, y, k;
+    if (lv_n != spx_n + 1u) {
+        lv_n = spx_n + 1u;
+        for (i = 0; i < 28; i++)
+            for (k = 0; k < 2; k++)
+                lv_h[i][k] = (uint8_t)ri(specq(i, 28, k) * 70.0f);
+    }
+    wb[0] = 8;
+    wb[1] = 40;
+    wb[2] = 232;
+    wb[3] = 200;
+    if (w_paint)
+        r_rect(8, 40, 224, 160, pp[0]);
+    for (i = 0; i < 28; i++) {
+        const int x = 4 + i * 4, far = i % 3 == 1;
+        const int h = lv_h[i][0];
+        if (pmiss(x, 4))
+            continue;
+        for (y = y0; y < y1; y += WT_H / 2) {                        /* storey by storey, a tile's height: one that lies whole under the roof stays as it was sent */
+            const int in = h < 104 - y ? h : 104 - y;                 /* what of the height shows here (a window reaches 4 over it) */
+            if (in <= 90 - y || !psee(x, y, 4, WT_H / 2, WH4(i, in, pp[3], 60000)))
+                continue;
+            pclip(x, y, 4, WT_H / 2);
+            pr(x, 100 - h, 4, h, pp[far ? 1 : 2]);
+            pr(x, 100 - h, 4, 1, pp[3]);
+            for (k = 3; k < h - 2; k += 4)
+                if (k > 90 - y && k < 102 - y && phash(i, k) > 0.45f)
+                    pr(x + 1, 100 - k, 2, 2, pp[far ? 2 : 3]);
+            pnoclip();
+            pdone();
+        }
+        pr(x + 1, 97 - lv_h[i][1], 2, 1, pp[3]);
+    }
+}
 static void lv_spec(void)                                             /* the sound is a city at night, its loudest moments the stars above it */
 {
-    int i, y;
-    lv_top();
+    int i;
+    if (lv_in(0, 20))
+        lv_top();
     pr(0, 20, 120, 100, pp[0]);
-    for (i = 0; i < 28; i++) {
-        const int h = ri(specq(i, 28, 0) * 70.0f), x = 4 + i * 4, far = i % 3 == 1;
-        pr(x, 100 - h, 4, h, pp[far ? 1 : 2]);
-        pr(x, 100 - h, 4, 1, pp[3]);
-        for (y = 3; y < h - 2; y += 4)
-            if (phash(i, y) > 0.45f)
-                pr(x + 1, 100 - y, 2, 2, pp[far ? 2 : 3]);
-        pr(x + 1, 97 - ri(specq(i, 28, 1) * 70.0f), 2, 1, pp[3]);
+    if (lv_in(20, 100)) {
+        w_layer = (uint8_t)w_inner(0);
+        lv_city();
+        w_layer = 0;
     }
     pr(0, 100, 120, 1, pp[3]);
     for (i = 0; i < 3; i++)
         pr(4 + (int)((float)spx_x(i == 0 ? 100 : i == 1 ? 1000 : 10000) * (112.0f / 214.0f)), 101, 1, 3, pp[3]);
-    for (i = 0; i < NPARTS; i++) {
+    for (i = 0; i < NPARTS && lv_in(107, 120); i++) {
         lv_run(ORDER[i], 4 + i * 28, 108);
         pt(15 + i * 28, 108, pname(ORDER[i]), FL_NAR, pp[vis(ORDER[i]) ? 3 : 2], PT(17, AL, 10));
     }

@@ -813,10 +813,18 @@ int ui_splash_frame(uint32_t ms)
     return 1;
 }
 
+/* from here on that part of the canvas is the sound's (no splash: the simulator calls it) */
+void ui_heads_in(void)
+{
+    _Static_assert(CV_HEADS * 2u >= RBD_HEADS * (sizeof(rbd_head_t) + RBD_COCK), "the drums' first moments, and the cocked drums");
+    rbd_heads_in(cv_px + CV_DRAW, (uint8_t *)(cv_px + CV_DRAW) + RBD_HEADS * sizeof(rbd_head_t));
+}
+
 /* after the last frame: the UI sends its whole screen on its next frame */
 void ui_splash_end(void)
 {
     spl_on = 0;
     lcd_sync();
+    ui_heads_in();
     w_reset();
 }

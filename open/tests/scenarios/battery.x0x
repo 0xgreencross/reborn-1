@@ -1,0 +1,198 @@
+# The battery's strip at the top edge: every skin, every level, under a page, a readout, a message, a card and a question;
+# nothing of the level before stays on the screen
+wait 300
+skin 0
+page LIVE
+battery 3
+wait 100
+whole
+shot b0-3.png
+battery 2
+wait 100
+whole
+shot b0-2.png
+battery 1
+wait 100
+whole
+shot b0-1.png
+battery 0
+wait 400
+whole
+battery 4
+wait 100
+whole
+shot b0-usb.png
+battery 2
+page SOUND
+turn K1 3
+wait 50
+whole
+shot b0-readout.png
+wait 1500
+whole
+press LFO
+wait 900
+whole
+shot b0-card.png
+battery 3
+wait 100
+whole
+release LFO
+page PUNCH
+key b0 down
+wait 100
+whole
+shot b0-punch.png
+key b0 up
+wait 100
+whole
+battery -1
+wait 100
+whole
+skin 1
+wait 2500
+page LIVE
+battery 3
+wait 100
+whole
+shot b1-3.png
+battery 2
+wait 100
+whole
+shot b1-2.png
+battery 1
+wait 100
+whole
+shot b1-1.png
+battery 0
+wait 400
+whole
+battery 4
+wait 100
+whole
+shot b1-usb.png
+battery 2
+page SOUND
+turn K1 3
+wait 50
+whole
+shot b1-readout.png
+wait 1500
+whole
+press LFO
+wait 900
+whole
+shot b1-card.png
+battery 3
+wait 100
+whole
+release LFO
+page PUNCH
+key b0 down
+wait 100
+whole
+shot b1-punch.png
+key b0 up
+wait 100
+whole
+battery -1
+wait 100
+whole
+skin 2
+wait 2500
+page LIVE
+battery 3
+wait 100
+whole
+shot b2-3.png
+battery 2
+wait 100
+whole
+shot b2-2.png
+battery 1
+wait 100
+whole
+shot b2-1.png
+battery 0
+wait 400
+whole
+battery 4
+wait 100
+whole
+shot b2-usb.png
+battery 2
+page SOUND
+turn K1 3
+wait 50
+whole
+shot b2-readout.png
+wait 1500
+whole
+press LFO
+wait 900
+whole
+shot b2-card.png
+battery 3
+wait 100
+whole
+release LFO
+page PUNCH
+key b0 down
+wait 100
+whole
+shot b2-punch.png
+key b0 up
+wait 100
+whole
+battery -1
+wait 100
+whole
+skin 3
+wait 2500
+page LIVE
+battery 3
+wait 100
+whole
+shot b3-3.png
+battery 2
+wait 100
+whole
+shot b3-2.png
+battery 1
+wait 100
+whole
+shot b3-1.png
+battery 0
+wait 400
+whole
+battery 4
+wait 100
+whole
+shot b3-usb.png
+battery 2
+page SOUND
+turn K1 3
+wait 50
+whole
+shot b3-readout.png
+wait 1500
+whole
+press LFO
+wait 900
+whole
+shot b3-card.png
+battery 3
+wait 100
+whole
+release LFO
+page PUNCH
+key b0 down
+wait 100
+whole
+shot b3-punch.png
+key b0 up
+wait 100
+whole
+battery -1
+wait 100
+whole

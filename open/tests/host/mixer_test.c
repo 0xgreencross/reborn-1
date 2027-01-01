@@ -69,6 +69,44 @@ static float band_gain(int pot_i, int pot, int bell_i, int bell, float hz)
     return rms_db(L, N / 2, N) - (-20.0f - 3.0103f);
 }
 
+/* DRIVE's shorter way (hal/pi32_curve.h) against the tanh itself, from nothing to 40 dB too loud, each length and place */
+static void test_drive(void)
+{
+    const int pot[5] = { 1, 30, 64, 100, 127 };
+    float worst = 0.0f, l[67], r[67], tiny = 0.0f;
+    int p, i, n;
+    for (p = 0; p < 5; p++) {
+        mx_strip_t s;
+        float d, in, out;
+        mx_strip_init(&s, 0);
+        mx_strip_set(&s, MXS_DRIVE, pot[p]);
+        for (i = 0; i < 400; i++) {
+            memset(l, 0, sizeof l);
+            memset(r, 0, sizeof r);
+            mx_strip_process(&s, l, r, 64);
+        }
+        d = s.drive; in = s.drv_in; out = s.drv_out;
+        for (i = 0; i < 64; i++)
+            tiny = fmaxf(tiny, fabsf(l[i]) + fabsf(r[i]));
+        for (i = 0; i < 20000; i++) {
+            int k;
+            n = 1 + i % 66;
+            for (k = 0; k < 67; k++) {
+                const float e = (float)((i * 67 + k) * 0.0000745);     /* 0 .. 100 */
+                l[k] = (k & 1 ? -1.0f : 1.0f) * (i & 1 ? e : e * 0.02f);
+                r[k] = l[k];
+            }
+            mx_strip_drive(&s, l, r, n);
+            for (k = 0; k < 67; k++) {
+                const double x = r[k];
+                double y = k < n ? x + d * (tanh(x * in) * out - x) : x;
+                worst = fmaxf(worst, (float)(fabs(l[k] - y) - 1e-6 * fabs(x)));
+            }
+        }
+    }
+    CHECK(worst < 5e-5f, "DRIVE is the tanh: %.1f dB away at worst", 20.0f * log10f(worst + 1e-20f));
+    CHECK(tiny == 0.0f, "DRIVE leaves silence alone");
+}
 static void test_strip(void)
 {
     mx_strip_t s;
@@ -188,13 +226,13 @@ static void test_strip(void)
             for (i = 0; i < N; i++)
                 L[i] = 0.9f;
             mx_strip_process(&s, L, 0, N);
-            final_gr = s.gr_db;
+            final_gr = s.gr_w;
             mx_strip_init(&s, 0);
             mx_strip_set(&s, MXS_COMP, k ? 127 : 20);
             for (i = 0; i < FS && t < 0; i++) {
                 float x = 0.9f;
                 mx_strip_process(&s, &x, 0, 1);
-                if (s.gr_db >= 0.632f * final_gr)
+                if (s.gr_w >= 0.632f * final_gr)
                     t = (float)i / FS * 1000.0f;
             }
             if (k)
@@ -344,6 +382,7 @@ static void timing(void)
 int main(void)
 {
     test_strip();
+    test_drive();
     test_bus();
     timing();
     printf(fails ? "mixer: %d FAILED\n" : "mixer: all ok\n", fails);

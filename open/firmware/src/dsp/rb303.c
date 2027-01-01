@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* ReBorn-1 "RB" bass voice: a C port of openrb-338's TB-303 2.0 engine (rb303.h says what differs). */
+#include "poll.h"
 #include "rb303.h"
 #include "rb303_pitch.h"
 #include "rb303_note.h"
@@ -293,6 +294,8 @@ static void interpolate(float c, ctl rf, float *out)
     real lo[4], hi[4];
     if (idx > 1023)
         idx = 1023;
+    if (idx < 0)                                  /* (never: but not outside the table either) */
+        idx = 0;
     l = (int)r7;
     frac = r7 - (ctl)l;
     filt_entry(l, idx, lo);
@@ -481,6 +484,7 @@ void rb303_render(rb303_t *v, float *out, int n)
     while (n > 0) {
         int k;
         if (v->pos >= RB303_BLOCK) {
+            DSP_POLL();
             block(v, v->buf);
             v->pos = 0;
         }
@@ -496,4 +500,15 @@ void rb303_render(rb303_t *v, float *out, int n)
         out += k;
         n -= k;
     }
+}
+
+static float in01(float x) { return x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; }
+void rb303_filter(const rb303_t *v, float *env, float *now, float *top)
+{
+    const float em = 0.0029921260f * (float)v->knob[RB303_ENVMOD] + 0.08f;      /* EM_SCALE, EM_BASE, as in block() */
+    const float ka = 0.1016666667f - (float)v->knob[RB303_RESO] * (1.0f / (127.0f * 15.0f));
+    const float rest = v->cs1 - 0.4f * em;                                       /* ENV_BIAS: ENV MOD takes the rest down */
+    *env = v->env;
+    *now = in01(rest + v->env * em + ka * v->acc_env) * 10.645658f - 2.8610f;
+    *top = in01(rest + em) * 10.645658f - 2.8610f;              /* log2(44100 * 0.4 / 1602 / 80) */
 }

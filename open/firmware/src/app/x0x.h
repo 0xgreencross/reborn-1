@@ -12,12 +12,12 @@
 #include "../dsp/fxbus.h"            /* FX_* param indices (the send pages) */
 
 #ifndef X0X_VERSION                     /* a release build passes its own (tools/build.py --release) */
-#define X0X_VERSION "BETA 16"
+#define X0X_VERSION "BETA 17"
 #endif
 #define PROJ_MAGIC 0x50305830u           /* "0X0P" */
 #define PROJ_FORMAT 1u
 #define PROJ_STEREO 2u
-#define PROJ_SND_REV 13u                 /* 1: the 909 SD has a DECAY pot (index 3; LEVEL.. moved up one);
+#define PROJ_SND_REV 14u                 /* 1: the 909 SD has a DECAY pot (index 3; LEVEL.. moved up one);
                                           * 2: the master's one-knob COMP and FILTER, the delay's TAPE;
                                           * 3: the 909 BD has sends (REV, DLY at 8, 9; PAN moved to 10);
                                           * 4: the 808 BD too (REV, DLY at 7, 8; PAN moved to 9);
@@ -33,7 +33,8 @@
                                           *     its inserts MIX voice 11, the parts' sends MIX 15);
                                           * 12: ReBirth's 808 and 909: their knobs' new meanings; no PAN on
                                           *     the kicks and the toms;
-                                          * 13: the reverb's low cut is steeper and starts at 120 Hz (was 150) */
+                                          * 13: the reverb's low cut is steeper and starts at 120 Hz (was 150);
+                                          * 14: the drums' ATTACK turned round: 0 at once, 127 the slowest */
 
 typedef struct {
     uint32_t magic, format;
@@ -86,6 +87,7 @@ int project_save(int (*give_way)(void));
 int project_save_settings(void);         /* the settings alone (proj.set as it is): 0 = saved */
 /* the skin (ui.c skin_word), kept at once beside the saved settings; -1: nothing saved yet to keep it by, or no room */
 int project_skin_keep(uint32_t w);
+int project_skin_renew(uint32_t w);                  /* room for the next ones: the settings as saved, written again */
 uint32_t project_skin(void);             /* as loaded or last kept; 0: none */
 int project_skin_apart(void);            /* 1: the settings proper do not say so yet */
 void project_apply_io(void);             /* the settings into the sequencer and the engine: MIDI, the output */
@@ -96,6 +98,7 @@ void project_flash_changed(void);        /* a restore wrote the flash: the next 
 void ui_init(void);
 int ui_splash_frame(uint32_t ms);              /* boot splash (app/splash.c): 0 once it is over */
 void ui_splash_end(void);
+void ui_heads_in(void);
 void ui_frame(void);
 void ui_input_only(void);
 int ui_dirty(void);

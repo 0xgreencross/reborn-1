@@ -3,14 +3,47 @@
  * domain formulas); the strip follows the published spec of SSL's compact desktop mixer; the bus
  * compressor follows the published description of the SSL G-series topology (VCA, feedback
  * detector, peak sensing, two-stage AUTO release). Tuning against measurements comes later. */
+#define PI32_OWNER                  /* (hal/pi32_mix.h) */
 #include "mixer.h"
 #include "db10.h"
 #include "fastmath.h"
+#include "../../hal/pi32_dsp.h"
+#include "../../hal/pi32_mix.h"
 
 #define FS 44100.0f
 #define DB_PER_LOG2 6.0205999f          /* 20 log10(2) */
+#define GR_UNIT 0.0575646273f           /* the strip compressor counts its gain reduction in units of 40 / ln(10) dB */
 #define DB_FLOOR (-120.0f)
 
+
+#include "curve.h"
+#include "../../hal/pi32_curve.h"
+
+/* curve.h's tables */
+#include "curve_q.h"
+#include "curve_th.h"
+float ce_lg[16][4] __attribute__((aligned(256))), ce_ex[16][4] __attribute__((aligned(256)));
+
+/* the cubic with these values and slopes (over the cell) at its ends */
+static void cell(float *c, float y0, float y1, float d0, float d1, float inv)
+{
+    c[0] = y0;
+    c[1] = d0 * inv;
+    c[2] = (3.0f * (y1 - y0) - 2.0f * d0 - d1) * inv * inv;
+    c[3] = (2.0f * (y0 - y1) + d0 + d1) * inv * inv * inv;
+}
+void ce_init(void)
+{
+    int i;
+    if (ce_ex[0][0] != 0.0f)                         /* (there already) */
+        return;
+    for (i = 0; i < 16; i++) {
+        const float a = 1.0f + (float)i * 0.0625f, b = a + 0.0625f, h = 0.0625f;
+        const float ea = fm_exp2f(a - 1.0f), eb = fm_exp2f(b - 1.0f);
+        cell(ce_lg[i], fm_log2f(a), fm_log2f(b), h * FM_LOG2E / a, h * FM_LOG2E / b, 16.0f);
+        cell(ce_ex[i], ea, eb, h * FM_LN2 * ea, h * FM_LN2 * eb, 1.0f);
+    }
+}
 static inline float lin2db(float x)
 {
     return x > 1e-6f ? fm_log2f(x) * DB_PER_LOG2 : DB_FLOOR;
@@ -129,19 +162,60 @@ void mx_bq_highshelf_m(mx_bq_t *q, float hz, float qf, float db)
     bq_matched(q, hz, n, d);
 }
 
-void mx_bq_run(const mx_bq_t *q, mx_bqs_t *s, float *x, int n)
+/* a filter over n samples, its state in z[0..1]. It runs for most samples of a strip and of the EQs: the chip's float unit
+ * kept busy (hal/pi32_dsp.h), elsewhere the same in C */
+__attribute__((noinline)) void mx_bq_pass(const mx_bq_t *q, float *z, float *p, int n)
 {
-    float z1 = s->z1, z2 = s->z2;
+    float z1 = z[0], z2 = z[1], x, y;
     const float b0 = q->b0, b1 = q->b1, b2 = q->b2, a1 = q->a1, a2 = q->a2;
-    int i;
-    for (i = 0; i < n; i++) {
-        float in = x[i], y = b0 * in + z1;
-        z1 = b1 * in - a1 * y + z2;
-        z2 = b2 * in - a2 * y;
-        x[i] = y;
+#ifdef __PI32V2__
+    int k = n >> 3;                                       /* (a turn's jump costs as much as three of its sums) */
+    if (k) {
+        float t;
+        x = *p;
+        do
+            PI32_BQ8(p, x, y, t, z1, z2, b0, b1, b2, a1, a2);
+        while (--k);
+        n &= 7;
     }
-    s->z1 = fm_flush(z1);
-    s->z2 = fm_flush(z2);
+#endif
+    for (; n > 0; n--) {
+        x = *p;
+        y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        *p++ = y;
+    }
+    z[0] = z1;
+    z[1] = z2;
+}
+/* x[] += (y[] - x[]) * w */
+__attribute__((noinline)) void mx_blend(float *x, const float *y, float w, int n)
+{
+#ifdef __PI32V2__
+    float *s = x, a = *x++, b = *y++, d = (b - a) * w + a, t;
+    b = *y++;
+    a = *x++;
+    while (--n > 0) {
+        int m = n > 30 ? 30 : n;
+        n -= m - 1;
+        PI32_BLEND(m, x, y, s, a, b, d, t, w);
+    }
+    *s = d;
+#else
+    int i;
+    for (i = 0; i < n; i++)
+        x[i] += (y[i] - x[i]) * w;
+#endif
+}
+void mx_bq_run(const mx_bq_t *q, mx_bqs_t *s, float *x, int n) { mx_bq_run_on(q, s, x, n, 0); }
+void mx_bq_run_on(const mx_bq_t *q, mx_bqs_t *s, float *x, int n, int more)
+{
+    mx_bq_pass(q, &s->z1, x, n);
+    if (!more) {
+        s->z1 = fm_flush(s->z1);
+        s->z2 = fm_flush(s->z2);
+    }
 }
 
 static inline float bq_tick(const mx_bq_t *q, mx_bqs_t *s, float in)
@@ -246,7 +320,7 @@ static void strip_comp(mx_strip_t *s)
     s->thr_db = -30.0f * (float)p / 127.0f;
     s->makeup_db = -s->thr_db * 0.25f;    /* auto make-up: half of what 2:1 takes off a 0 dBFS signal */
     if (!s->comp_on)
-        s->gr_db = 0.0f;
+        s->gr_w = 0.0f;
 }
 
 #define DRV_REF 0.5f
@@ -326,6 +400,7 @@ void mx_strip_init(mx_strip_t *s, int stereo)
 {
     int i;
     char *c = (char *)s;
+    ce_init();
     for (i = 0; i < (int)sizeof *s; i++)
         c[i] = 0;
     s->stereo = (uint8_t)(stereo != 0);
@@ -356,20 +431,69 @@ void mx_strip_fader(const mx_strip_t *s, float *gl, float *gr)
     *gr = g * pr;
 }
 
-static void strip_run(mx_strip_t *s, float *l, float *r, int n)
+/* what comes after the filters: the bands that have gone flat, the compressor */
+__attribute__((noinline)) static void strip_after(mx_strip_t *s, float *l, float *r, int n, int was, int more)
+{
+    int sides = s->stereo ? 2 : 1, b, i;
+    s->part_n = (uint16_t)(s->part_n + n);
+    if (!more) {                                              /* (at a stretch's end) */
+        for (b = 0; b < MX_NBANDS; b++)
+            if (s->band_rest[b]) {
+                s->band_rest[b] = (uint16_t)(s->band_rest[b] > s->part_n ? s->band_rest[b] - s->part_n : 0);
+                if (!s->band_rest[b])
+                    s->band_on[b] = 0;
+            }
+        s->part_n = 0;
+    }
+    if (s->comp_on) {
+        /* small passes, each with all it needs in registers: the louder side, its logarithm, the ballistics, the gain. 2:1;
+         * the attack depends on the programme: 30 ms for a small overshoot, 8 ms for 12 dB or more. Everything in GR_UNIT,
+         * where a step of the gain needs no factor */
+        const float k[6] = {0.5f * DB_PER_LOG2 * GR_UNIT, s->thr_db * (0.5f * GR_UNIT), s->a_rel, 30.0f * 0.001f * FS,
+                            22.0f * 0.001f * FS / (12.0f * GR_UNIT), 12.0f * GR_UNIT};
+        const float mk = s->makeup_db * GR_UNIT;
+        float gr = s->gr_w, t[66];                            /* (two more: pi32_mul2 reads ahead) */
+        fm_bits_t rest;                                       /* under this no logarithm is needed to know it is under */
+        float *a = l, *b = r;
+        int left = was ? s->left : 0;
+        rest.f = 0.999f * fm_db2lin(s->thr_db);
+        while (n > 0) {
+            float g = left ? s->part_g : ce_exp2((mk - gr) * (0.166096405f / GR_UNIT));   /* put right every 64 samples */
+            const int most = left ? left : 64, m = n < most ? n : most;
+            if (pi32_peak2(t, a, sides == 2 ? b : a, m) >= rest.i)
+                pi32_log2(t, t, m, ce_lq[0]);
+            else
+                for (i = 0; i < m; i++)
+                    t[i] = -1000.0f;
+            s->part_g = pi32_comp21(t, m, k, &gr, g);
+            if (sides == 2) {
+                pi32_mul2(a, b, t, m);
+                b += m;
+            } else
+                pi32_mul1(a, t, m);
+            a += m;
+            n -= m;
+            left = most - m;
+        }
+        s->left = (uint8_t)left;
+        s->gr_w = more ? gr : fm_flush(gr);
+    }
+}
+
+static void strip_run(mx_strip_t *s, float *l, float *r, int n, int more)
 {
     int sides = s->stereo ? 2 : 1, k, b, i;
     float w = s->hpf_on ? 1.0f : 0.0f;
+    const int was = s->part, hp = was ? s->hpf_run : s->hpf_on && s->hpf_w == 1.0f ? 1 : s->hpf_on || s->hpf_w > 0.0f ? 2 : 0;
+    s->part = (uint8_t)more;
+    s->hpf_run = (uint8_t)hp;
     for (k = 0; k < sides; k++) {
         float *x = k ? r : l;
-        if (s->drive > 0.0f) {
-            const float d = s->drive, in = s->drv_in, out = s->drv_out;
-            for (i = 0; i < n; i++)
-                x[i] += d * (fm_tanhf(x[i] * in) * out - x[i]);
-        }
-        if (s->hpf_on && s->hpf_w == 1.0f)
-            mx_bq_run(&s->hpf, &s->hs[k], x, n);
-        else if (s->hpf_on || s->hpf_w > 0.0f) {              /* being switched: it fades in or out, ~6 ms */
+        if (s->drive > 0.0f)
+            pi32_shape(x, n, s->drive, 16.0f * s->drv_in, s->drv_out, ce_tq[0]);     /* x += drive (tanh(x in) out - x) */
+        if (hp == 1)
+            mx_bq_run_on(&s->hpf, &s->hs[k], x, n, more);
+        else if (hp) {                                        /* being switched: it fades in or out, ~6 ms */
             const float step = s->hpf_on ? 1.0f / 256.0f : -1.0f / 256.0f;
             w = s->hpf_w;
             for (i = 0; i < n; i++) {
@@ -380,81 +504,129 @@ static void strip_run(mx_strip_t *s, float *l, float *r, int n)
         }
         for (b = 0; b < MX_NBANDS; b++)
             if (s->band_on[b])
-                mx_bq_run(&s->band[b], &s->bs[b][k], x, n);
+                mx_bq_run_on(&s->band[b], &s->bs[b][k], x, n, more);
     }
     s->hpf_w = w;
-    for (b = 0; b < MX_NBANDS; b++)
-        if (s->band_rest[b]) {
-            s->band_rest[b] = (uint16_t)(s->band_rest[b] > n ? s->band_rest[b] - n : 0);
-            if (!s->band_rest[b])
-                s->band_on[b] = 0;
-        }
-    if (s->comp_on) {
-        float gr = s->gr_db, thr = s->thr_db, mk = s->makeup_db, peak = 0.0f;
-        for (i = 0; i < n; i++) {
-            float a = fm_fabsf(l[i]), lvl, tgt, g;
-            if (sides == 2)
-                a = fm_maxf(a, fm_fabsf(r[i]));
-            lvl = lin2db(a);
-            tgt = lvl > thr ? (lvl - thr) * 0.5f : 0.0f;          /* 2:1 */
-            if (tgt > gr) {
-                /* program-dependent attack: 30 ms for a small overshoot, 8 ms for 12 dB or more */
-                float over = fm_minf((tgt - gr) * (1.0f / 12.0f), 1.0f);
-                gr += (tgt - gr) / ((30.0f - 22.0f * over) * (0.001f * FS));
-            } else
-                gr += (tgt - gr) * s->a_rel;
-            g = fm_db2lin(mk - gr);
-            l[i] *= g;
-            if (sides == 2)
-                r[i] *= g;
-            if (gr > peak)
-                peak = gr;
-        }
-        s->gr_db = fm_flush(gr);
-        s->gr_view = peak;
-    } else
-        s->gr_view = 0.0f;
+    strip_after(s, l, r, n, was, more);
 }
 
-void mx_strip_process(mx_strip_t *s, float *l, float *r, int n)
+void mx_strip_process(mx_strip_t *s, float *l, float *r, int n) { mx_strip_process_on(s, l, r, n, 0); }
+void mx_strip_process_on(mx_strip_t *s, float *l, float *r, int n, int more)
 {
     if (!s->stereo)
         r = 0;
-    if (n > 0 && mx_strip_flat(s)) {
+    if (n > 0 && !s->part && mx_strip_flat(s)) {
         s->seen = 1;
-        s->gr_view = 0.0f;
         return;
     }
     while (n > 0) {
-        int k = n;
+        int k = n, on = more;
         if (s->dirty) {
             mx_strip_t old = *s;
             float a = l[0], b = r ? r[0] : 0.0f, a0 = a, b0 = b;
             k = n < DCK_SEG ? n : DCK_SEG;
-            strip_run(&old, &a, &b, 1);       /* what the old setting would have played (declick.h) */
+            strip_run(&old, &a, &b, 1, 0);       /* what the old setting would have played (declick.h) */
             strip_take_over(s, a0, b0);
-            strip_run(s, l, r, k);
+            on = 0;                           /* (a stretch of its own) */
+            strip_run(s, l, r, k, 0);
             dck_hit(&s->dck[0], a, l[0]);
             if (r)
                 dck_hit(&s->dck[1], b, r[0]);
         } else
-            strip_run(s, l, r, k);
+            strip_run(s, l, r, k, more);
         s->seen = 1;
-        dck_run(&s->dck[0], l, k);
+        dck_run_on(&s->dck[0], l, k, on);
         l += k;
         if (r) {
-            dck_run(&s->dck[1], r, k);
+            dck_run_on(&s->dck[1], r, k, on);
             r += k;
         }
         n -= k;
     }
 }
 
+int mx_strip_neq(const mx_strip_t *s)
+{
+    const int nq = s->hpf_on + s->band_on[0] + s->band_on[1] + s->band_on[2];
+    if (s->dirty || s->hpf_w != (s->hpf_on ? 1.0f : 0.0f))   /* (a knob moves: all in one go, as it always was) */
+        return 0;
+    return s->stereo ? 2 * nq : nq;
+}
+int mx_strip_begin(mx_strip_t *s, float *l, float *r, int n)
+{
+    if (n <= 0 || !mx_strip_neq(s)) {
+        mx_strip_process(s, l, r, n);
+        return 0;
+    }
+    mx_strip_drive(s, l, r, n);
+    return 1;
+}
+void mx_strip_drive(mx_strip_t *s, float *l, float *r, int n)
+{
+    if (s->drive > 0.0f) {
+        pi32_shape(l, n, s->drive, 16.0f * s->drv_in, s->drv_out, ce_tq[0]);
+        if (s->stereo)
+            pi32_shape(r, n, s->drive, 16.0f * s->drv_in, s->drv_out, ce_tq[0]);
+    }
+}
+void mx_strip_eq(mx_strip_t *s, float *l, float *r, int n, mx_eqjob_t *j)
+{
+    int b, q = 0;
+    j->x[0] = l;
+    j->x[1] = r;
+    j->n = (uint16_t)n;
+    j->say = 0;
+    j->sides = s->stereo ? 2 : 1;
+    if (s->hpf_on) {
+        j->q[0] = &s->hpf;
+        j->z[0][0] = &s->hs[0];
+        j->z[1][0] = &s->hs[1];
+        q = 1;
+    }
+    for (b = 0; b < MX_NBANDS; b++)
+        if (s->band_on[b]) {
+            j->q[q] = &s->band[b];
+            j->z[0][q] = &s->bs[b][0];
+            j->z[1][q++] = &s->bs[b][1];
+        }
+    j->nq = (uint8_t)q;
+}
+/* A hiss 300 dB under full level (2^-50) for what goes to the filter unit: where a sound dies away to nothing its 8-bit exponents run over, and what
+ * it remembers is enormous all at once (measured on an FM-1: measure-85e236a). With the hiss nothing gets that small */
+void mx_eq_hiss(const mx_eqjob_t *j)
+{
+    int k;
+    for (k = 0; k < j->sides; k++)
+        pi32_hiss(j->x[k], 8.8817842e-16f, j->n);
+}
+void mx_eq_side(const mx_eqjob_t *j, int side)
+{
+    int k;
+    for (k = 0; k < j->nq; k++)
+        mx_bq_run(j->q[k], j->z[side][k], j->x[side], j->n);
+}
+void mx_strip_end(mx_strip_t *s, float *l, float *r, int n) { mx_strip_end_on(s, l, r, n, 0, 0); }
+void mx_strip_end_on(mx_strip_t *s, float *l, float *r, int n, int was, int more)
+{
+    int k, b;
+    for (k = 0; !more && k < (s->stereo ? 2 : 1); k++)     /* (the unit's own come back as they are) */
+        for (b = -1; b < MX_NBANDS; b++) {
+            mx_bqs_t *z = b < 0 ? &s->hs[k] : &s->bs[b][k];
+            z->z1 = fm_flush(z->z1);
+            z->z2 = fm_flush(z->z2);
+        }
+    strip_after(s, l, r, n, was, more);
+    s->seen = 1;
+    dck_run_on(&s->dck[0], l, n, more);
+    if (s->stereo)
+        dck_run_on(&s->dck[1], r, n, more);
+}
+
 void mx_strip_rest(mx_strip_t *s)
 {
     int k, b;
     s->seen = 0;
-    s->gr_db = 0.0f;
+    s->gr_w = 0.0f;
     for (b = 0; b < MX_NBANDS; b++) {
         if (s->band_rest[b])
             s->band_on[b] = 0;
@@ -473,6 +645,14 @@ int mx_strip_flat(const mx_strip_t *s)
 {
     return !s->dirty && s->drive <= 0.0f && !s->hpf_on && s->hpf_w == 0.0f && !s->comp_on && !s->band_on[0] && !s->band_on[1]
         && !s->band_on[2] && s->dck[0].o == 0.0f && s->dck[1].o == 0.0f && s->dck[0].e == 0.0f && s->dck[1].e == 0.0f;
+}
+int mx_strip_cost(const mx_strip_t *s)
+{
+    const int st = s->stereo;
+    if (mx_strip_flat(s))
+        return 0;
+    return (s->hpf_on ? st ? 3 : 1 : 0) + (s->band_on[0] || s->band_on[1] || s->band_on[2] ? st ? 5 : 2 : 0)
+         + (s->drive > 0.0f ? st ? 5 : 4 : 0) + (s->comp_on ? st ? 5 : 4 : 0);
 }
 
 /* ---------------------------------------------------------------- bus compressor */
@@ -607,77 +787,117 @@ void mx_buscomp_init(mx_buscomp_t *c)
     bus_update(c);
 }
 
-static void bus_run(mx_buscomp_t *c, float *l, float *r, int n)
+/* what the compressor seldom needs, out of bus_run's fast memory: a side chain of the second order, and a hold that glides */
+static __attribute__((noinline)) void bus_side2(mx_buscomp_t *c, float *e, const float *l, const float *r, int m)
 {
-    float v1 = c->v1, v2 = c->v2, peak = 0.0f;
-    const float tl = c->thr_lin, rho = c->rho, bias = c->bias, mk = c->makeup, wet = c->mix, dry = 1.0f - c->mix,
-                ka = c->k_att, kr = c->k_rel, kk = c->k_leak, ka2 = c->k_a2, kl1 = c->k_l1, kl2 = c->k_l2;
-    const int autorel = c->autorel;
-    const float hold = c->hold_on ? c->gr_pk : 0.0f, hk = c->hold_on ? 0.002f : 0.0002f;
-    float hv = c->hold_v;
     int i;
-    if (!c->on) {
-        c->v1 = c->v2 = c->gr_pk = c->hold_v = 0.0f;
-        c->gr_view = 0.0f;
-        return;
-    }
-    for (i = 0; i < n; i++) {
-        float dl = l[i], dr = r[i], v = v1 + v2, sc, drive, cur, g;
-        if (c->schpf_on) {
-            dl = bq_tick(&c->sc, &c->scs[0], dl);
-            dr = bq_tick(&c->sc, &c->scs[1], dr);
-        }
-        /* the side-chain VCA (the louder side, rectified) and the rectifier's charging voltage */
-        sc = fm_maxf(fm_fabsf(dl), fm_fabsf(dr)) * tl * fm_db2lin(-rho * v);
-        drive = BUS_GC * sc - bias;
-        cur = drive > v ? (drive - v) * ka : 0.0f;          /* through the diode and ATTACK */
-        if (autorel) {
-            v1 += cur - v1 * kl1 - v * kk;
-            v2 += (cur - v * kk) * ka2 - v2 * kl2;
-        } else
-            v1 += cur - v1 * (kr + kk);
-        v1 = fm_maxf(v1, 0.0f);
-        v2 = fm_maxf(v2, 0.0f);
-        v = v1 + v2;
-        if (hv != hold) {                                    /* (mx_buscomp_hold: as the master's) */
+    for (i = 0; i < m; i++)
+        e[i] = fm_maxf(fm_fabsf(bq_tick(&c->sc, &c->scs[0], l[i])), fm_fabsf(bq_tick(&c->sc, &c->scs[1], r[i])));
+}
+static __attribute__((noinline)) void bus_held(float *e, int m, const float *k, float *w, float hold, int on)
+{
+    const float hk = on ? 0.002f : 0.0002f;
+    float hv = w[2];
+    int i;
+    for (i = 0; i < m; i++) {
+        if (hv != hold) {
             hv += (hold - hv) * hk;
             if (fm_fabsf(hold - hv) < 1e-3f)
                 hv = hold;
         }
-        v = fm_maxf(v, hv);
-        g = fm_db2lin(-v);
-        l[i] = l[i] * (g * mk * wet + dry);
-        r[i] = r[i] * (g * mk * wet + dry);
-        if (v > peak)
-            peak = v;
+        e[PI32_BUSG + i] = hv;
     }
-    c->v1 = fm_flush(v1);
-    c->v2 = fm_flush(v2);
-    c->scs[0].z1 = fm_flush(c->scs[0].z1);
-    c->scs[0].z2 = fm_flush(c->scs[0].z2);
-    c->scs[1].z1 = fm_flush(c->scs[1].z1);
-    c->scs[1].z2 = fm_flush(c->scs[1].z2);
-    c->gr_view = peak;
-    c->hold_v = hv;
-    if (!c->hold_on)
-        c->gr_pk = fm_maxf(peak, fm_flush(c->gr_pk * (1.0f - (float)n * (1.0f / 44100.0f))));
+    w[2] = hv;
+    pi32_busg(e, m, k, w);
 }
-void mx_buscomp_process(mx_buscomp_t *c, float *l, float *r, int n)
+X0X_RAM_CALL(bus_side2);
+X0X_RAM_CALL(bus_held);
+static float bus_run(mx_buscomp_t *c, float *l, float *r, int n)
 {
+    if (!c->on) {
+        c->v1 = c->v2 = c->gr_pk = c->hold_v = 0.0f;
+        c->gr_view = 0.0f;
+        return 0.0f;
+    }
+    {
+        const int au = c->autorel;
+        /* (without AUTO one charge: the second stays where it is) */
+        const float k[22] = {-c->rho, 0.166096405f, 0.5f, 1.534580891e-04f, 1.339993158e-03f, 9.618488972e-03f, 5.550328776e-02f, 2.402264689e-01f,
+                             6.931472057e-01f, 1.0f, c->thr_lin, BUS_GC, c->bias, c->k_att, au ? c->k_leak : 0.0f, au ? c->k_l1 : c->k_rel + c->k_leak,
+                             au ? c->k_a2 : 0.0f, au ? c->k_l2 : 0.0f, -0.166096405f, c->makeup, c->mix, 1.0f - c->mix};
+        float w[4] = {c->v1, c->v2, c->hold_v, 0.0f}, e[2 * PI32_BUSG];       /* (pi32_mul2 reads two ahead) */
+        const float hold = c->hold_on ? c->gr_pk : 0.0f;       /* (mx_buscomp_hold) */
+        const int two = c->sc.b2 != 0.0f || c->sc.a2 != 0.0f || c->scs[0].z2 != 0.0f || c->scs[1].z2 != 0.0f;
+        const float b0 = c->sc.b0, b1 = c->sc.b1, a1 = c->sc.a1;
+        float za = c->scs[0].z1, zb = c->scs[1].z1;
+        while (n > 0) {
+            const int m = n < PI32_BUSG ? n : PI32_BUSG;
+            if (c->schpf_on && two)                  /* of the second order */
+                bus_side2_ram(c, e, l, r, m);
+            else if (c->schpf_on) {                  /* the desk's own, of the first order; the louder side, rectified */
+                int i;
+                for (i = 0; i < m; i++) {
+                    const float ya = b0 * l[i] + za, yb = b0 * r[i] + zb;
+                    za = b1 * l[i] - a1 * ya;
+                    zb = b1 * r[i] - a1 * yb;
+                    e[i] = fm_maxf(fm_fabsf(ya), fm_fabsf(yb));
+                }
+            } else
+                pi32_peak2(e, l, r, m);
+            if (w[2] != hold)                        /* what it is held at glides there */
+                bus_held_ram(e, m, k, w, hold, c->hold_on);
+            else
+                pi32_bus(e, m, k, w);
+            pi32_mul2(l, r, e, m);
+            l += m;
+            r += m;
+            n -= m;
+        }
+        c->v1 = fm_flush(w[0]);
+        c->v2 = fm_flush(w[1]);
+        c->hold_v = w[2];
+        if (two) {
+            za = c->scs[0].z1;
+            zb = c->scs[1].z1;
+            c->scs[0].z2 = fm_flush(c->scs[0].z2);
+            c->scs[1].z2 = fm_flush(c->scs[1].z2);
+        }
+        c->scs[0].z1 = fm_flush(za);
+        c->scs[1].z1 = fm_flush(zb);
+        return w[3];
+    }
+}
+float mx_buscomp_run(mx_buscomp_t *c, float *l, float *r, int n)
+{
+    float peak;
     if (n <= 0)
-        return;
+        return 0.0f;
     if (c->dirty) {
         mx_buscomp_t old = *c;
         float a = l[0], b = r[0];
         bus_run(&old, &a, &b, 1);                            /* (declick.h) */
         bus_take_over(c);
-        bus_run(c, l, r, n);
+        peak = bus_run(c, l, r, n);
         dck_hit(&c->dck[0], a, l[0]);
         dck_hit(&c->dck[1], b, r[0]);
     } else
-        bus_run(c, l, r, n);
+        peak = bus_run(c, l, r, n);
     c->seen = 1;
     dck_run(&c->dck[0], l, n);
     dck_run(&c->dck[1], r, n);
+    return peak;
+}
+void mx_buscomp_meter(mx_buscomp_t *c, float peak, int n)
+{
+    if (!c->on)
+        return;
+    c->gr_view = peak;
+    if (!c->hold_on)
+        c->gr_pk = fm_maxf(peak, fm_flush(c->gr_pk * (1.0f - (float)n * (1.0f / 44100.0f))));
+}
+void mx_buscomp_process(mx_buscomp_t *c, float *l, float *r, int n)
+{
+    if (n > 0)
+        mx_buscomp_meter(c, mx_buscomp_run(c, l, r, n), n);
 }
 void mx_buscomp_hold(mx_buscomp_t *c, int on) { c->hold_on = (uint8_t)(on != 0); }

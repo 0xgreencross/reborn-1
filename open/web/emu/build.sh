@@ -13,7 +13,7 @@ python3 tools/walnut_font.py build/gen/walnut_font.h >/dev/null
 python3 tools/gen_words.py firmware/words.tsv web/words build/gen/ann_words.h >/dev/null
 U="firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c firmware/src/dsp/bass303.c firmware/src/dsp/rb303.c
    firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/dsp/fxmem.c firmware/src/dsp/mixer.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c firmware/src/seq/arp.c
-   firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c"
+   firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c firmware/src/app/specfft.c"
 # shellcheck disable=SC2086
 emcc -O2 -ffp-contract=off -std=gnu99 -Wall -Wno-unused-function -Wno-unused-parameter -Wno-unused-variable \
     -DX0X_HOST -DX0X_WEB "-DX0X_VERSION=\"$(printf %s "${X0X_VERSION:-DEV}" | tr a-z A-Z)\"" -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen \

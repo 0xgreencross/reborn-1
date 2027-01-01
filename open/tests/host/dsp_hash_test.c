@@ -19,6 +19,13 @@
 #include "bass303.h"
 #include "drum909.h"
 #include "drum808.h"
+/* ATTACK was turned round after the golden renders were made: a pot of theirs is given as its turned one, as a saved project's is */
+static int turned(int kit808, int voice, int i, int val)
+{
+    const int att = kit808 ? (voice == D8_BD && i == 4) || (voice == D8_CP && i == 3)
+                           : (voice == DR_BD && i == 1) || (voice >= DR_LT && voice <= DR_HT && i == 3);
+    return att ? rbd_attack_turn(val) : val;
+}
 
 #define NB 256
 static uint32_t rng = 0x12345678u;
@@ -170,9 +177,9 @@ static void rand_pots(int is909, int voice)
         if ((rnd() % 3) == 0)
             val = p->def;
         if (is909)
-            drum909_set(&d9, voice, i, val);
+            drum909_set(&d9, voice, i, turned(0, voice, i, val));
         else
-            drum808_set(&d8, voice, i, val);
+            drum808_set(&d8, voice, i, turned(1, voice, i, val));
     }
 }
 

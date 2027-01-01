@@ -174,6 +174,20 @@ int project_skin_keep(uint32_t w)
     stored_known[OBJ_SET] = 0;                       /* (the settings proper say something else until they are saved) */
     return 0;
 }
+/* The marks' place runs out (256 choices without a save: AUTOSAVE off, or it never stopped): the settings are written
+ * again as they were saved, but for the skin, into the other copy, whose place for marks is empty. Nothing else of the
+ * project is saved. Stopped and silent only: it erases a sector. */
+int project_skin_renew(uint32_t w)
+{
+    int n = plat_store_load(OBJ_SET, io_buf, sizeof io_buf);
+    if (n < 4 + (int)sizeof(settings_t) || io_buf[0] != (uint8_t)PROJ_FORMAT)
+        return -1;                                   /* (none, or an older firmware's: the project's own save) */
+    ((settings_t *)(void *)(io_buf + 4))->iface = (uint8_t)w;
+    ((settings_t *)(void *)(io_buf + 4))->palette = (uint8_t)(w >> 8 & 15u);
+    if (plat_store_save(OBJ_SET, io_buf, (uint32_t)n))
+        return -1;
+    return project_skin_keep(w);
+}
 static void load_skin(void)
 {
     uint32_t w;
@@ -680,6 +694,18 @@ int project_load(void)
         sound_rev12();
     if (sound_ok && proj.set.snd_rev < 13)
         engine_sound_reverb_cut(&proj.sound);
+    if (sound_ok && proj.set.snd_rev < 14) {          /* before ATTACK was turned round: the knobs, and what was locked
+                                                       * and recorded of them */
+        engine_sound_attack(&proj.sound);
+        for (i = 0; i < NLANE; i++) {
+            lane_t *l = &proj.arr.lane[i];
+            int k;
+            if (l->used && engine_is_attack(l->t, l->v, l->i))
+                for (k = 0; k < NSTEPS; k++)
+                    if (l->val[k] != MOT_NONE)
+                        l->val[k] = (uint8_t)rbd_attack_turn(l->val[k]);
+        }
+    }
     proj.set.snd_rev = PROJ_SND_REV;
     return bad ? -1 : 0;
 }

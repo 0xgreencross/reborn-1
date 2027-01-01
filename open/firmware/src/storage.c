@@ -138,6 +138,11 @@ static int st_marks(uint32_t obj, uint32_t *v, uint32_t *next)   /* the last mar
     }
     return (int)got;
 }
+static int st_marks_left(uint32_t obj)                /* how many more fit, < 0: no copy to put one by */
+{
+    uint32_t v, next;
+    return st_marks(obj, &v, &next) < 0 ? -1 : next ? (int)((ST_SECTOR - next % ST_SECTOR) / 8u) : 0;
+}
 static int st_marked(uint32_t obj, uint32_t *v)       /* 0: *v is it */
 {
     uint32_t next;

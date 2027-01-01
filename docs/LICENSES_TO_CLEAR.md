@@ -195,3 +195,18 @@ Publishing it is distribution to everyone: the page runs the firmware itself, co
 |---|---|---|
 | SECOND SUMMER's smiley | our own drawing; smiley marks are registered in many countries (The Smiley Company and others) | **OPEN: check before publishing** |
 | SIXTEEN TEETH, a homage to Aphex Twin's artwork | our own drawing; no logo, photo, likeness or name on the screen | Do not market it with the artist's name |
+
+## The system clock after V16's boot loader (open/firmware/hal/fm1_clock.h, 2026-12-29)
+
+| Item | Terms | Status |
+|---|---|---|
+| felucca-bsp's `chip/fm1_clock.h` (Charles Vestal) | MPL-2.0 | Notice kept in the file |
+| m-bootloader's order of steps and register values (jvitkauskas) | MIT | Credited in the file |
+
+
+## What others measured of the chip's instructions (open/firmware/hal/pi32_dsp.h, 2026-12-30)
+
+| Item | Terms | Status |
+|---|---|---|
+| pi32v2-isa (jvitkauskas): the instructions' forms and their times, measured on an FM-1; facts only, no code copied | MIT-0 and CC0-1.0 | None known |
+| fm1-emu (Joakim Eriksson), fm1-dock: read only, nothing copied | MIT; GPL-3.0 | None: not in the firmware |

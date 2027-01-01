@@ -16,12 +16,18 @@ static void (*const volatile input_frame_far)(void) = fm1__frame;   /* (the time
 #include "fm1_audio.h"
 #include "fm1_adc.h"
 #include "fm1_lcd_hw.h"
+#include "fm1_eq.h"
+#define FM1_C1_IDLE() fm1_eq_poll()
 #include "fm1_cpu1.h"
 static inline __attribute__((always_inline)) void flash_erase_hook(void);   /* below, after usb.c */
 #define FL_ERASE_HOOK() flash_erase_hook()
 #include "fm1_flash.h"
+#include "fm1_clock.h"      /* 360 MHz, whichever boot loader started us */
 #include "fm1_flash_ok.h"   /* the flash parts the storage may use (FM1B_FLASH_JEDEC_OK) */
 #include "fm1_xip.h"
+#include "fm1_cacheram.h"
+#include "fm1_icways.h"
+static uint8_t cacheram_ok;     /* the USB ring's room is there (fm1_cstart); without it no USB audio */
 #include "fm1_perf.h"
 
 #include "libc.c"
@@ -44,8 +50,8 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #endif
 #define FELUCCA_UAC X0X_UAC
 /* ReBorn-1: the USB audio input carries 10 channels, main L R and every machine's own outputs
- * (usb.c channel map, plat.h USB_CH_*). The ring (1216 frames x 20 B) lives in the RAM after the
- * RAM code (app.ld .uac_ram): .bss and the pool are full. */
+ * (usb.c channel map, plat.h USB_CH_*). The ring (1216 frames x 20 B) lives in six of the flash
+ * data cache's eight ways (app.ld .uac_ram, hal/fm1_cacheram.h): main RAM is full, and only the cores touch it. */
 #ifndef UAC_CH
 #define UAC_CH 10u                 /* (a test build may set fewer: tools/build.py X0X_EXTRA_CFLAGS) */
 #endif
@@ -53,7 +59,14 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #define UA_PRIME 540u
 #define UA_MID 320
 #define UA_RING_ATTR __attribute__((section(".uac_ram")))
+#define UA_RING_OK cacheram_ok
 #define UA_TAB_ATTR __attribute__((section(".pool")))
+int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg);   /* app/plat.h */
+int plat_cpu2_wait(void);
+#define UA_SHARE(fn, arg) plat_cpu2_run(fn, arg)
+int plat_cpu2_ahead(void (*fn)(uint32_t));
+#define UA_AHEAD(fn) plat_cpu2_ahead(fn)
+#define UA_SHARE_WAIT() plat_cpu2_wait()
 #ifndef FELUCCA_ID
 #define FELUCCA_ID "FM-1_900"     /* package identity (tools/build.py) */
 #endif
@@ -95,17 +108,20 @@ static inline __attribute__((always_inline)) void uac_mark(uint32_t k, uint32_t 
  * for it: ui.c save_clear), so the USB stream carries on with silence and the host sees no break; the audio
  * ISR reads flash_gap to pick up again (main_fm1.c): 1 = the flash was just busy, 2 = one half later. */
 static volatile uint8_t flash_gap;
-static volatile uint8_t flash_short;     /* a few bytes are programmed while it plays (storage.c st_mark): no silence for it */
+static volatile uint8_t flash_short;     /* a few bytes are programmed while it plays (storage.c st_mark): no silence for it, USB sends on */
 static inline __attribute__((always_inline)) void flash_erase_hook(void)   /* runs from RAM: no calls, no constants in flash */
 {
-    if (flash_short)
-        return;
-    flash_gap = 1;
+    const uint32_t live = flash_short;
+    if (!live)
+        flash_gap = 1;
 #if FELUCCA_UAC
-    bbox.flash = 2;
-    bbox.polls++;
-    uac_erase_poll();
-    bbox.flash = 1;
+    if (!live) {
+        bbox.flash = 2;
+        bbox.polls++;
+    }
+    uac_erase_poll(live);                               /* (without it the host found a 1 ms frame empty: a tick in the recording) */
+    if (!live)
+        bbox.flash = 1;
 #endif
 }
 
@@ -141,13 +157,32 @@ static int st_erase(uint32_t off)
         return rc;
     }
 }
+static void st_live(void);           /* below, after storage.c */
 static int st_prog(uint32_t off, const void *src, uint32_t n)
 {
     if (!FL_STORE_OK(off, n))
         return -8;
+#if FELUCCA_UAC
+    if (flash_short) {                                  /* a mark: one page, while it plays; USB's next packets put by first */
+        uint32_t took, f = irq_save();
+        int rc;
+        st_live();
+        rc = FL_FAR(fl_change_ram)(off, src, n, &took);
+        irq_restore(f);
+        return rc;
+    }
+#endif
     return fl_write(off, src, n);
 }
 #include "storage.c"
+/* USB's next packets, put by in st_buf: it is free while a mark is written (st_mark's reads fill it afresh, before and after) */
+static void st_live(void)
+{
+#if FELUCCA_UAC
+    _Static_assert(sizeof st_buf >= 3u * UA_MAXF * UAC_FB, "over 3 ms, the most a page takes");
+    uac_live_take((int16_t *)(void *)st_buf, sizeof st_buf / UAC_FB);
+#endif
+}
 
 struct bootguard_s { uint32_t magic, failed, pending; };
 extern struct bootguard_s bootguard;
@@ -194,7 +229,7 @@ static void ota_commit(const uint8_t *parm)
 }
 
 #include "app/x0x.h"
-#define ANN_NAME "X0X " X0X_VERSION
+#define ANN_NAME "ReBorn-1 " X0X_VERSION
 #include "ann_words.h"            /* the link to X0X's words file (tools/gen_words.py, from firmware/words.tsv) */
 #include "announce.c"             /* the screen as text for a screen reader (web/reader) */
 static int ann_wire_send(const uint8_t *p, uint32_t n)   /* never waits: no room (nobody reading), not sent */
@@ -205,6 +240,7 @@ static int ann_wire_send(const uint8_t *p, uint32_t n)   /* never waits: no room
 }
 #include "ble_fm1.c"              /* Bluetooth MIDI */
 #include "app/panel.c"
+#include "app/batt.h"
 #include "app/plat_fm1.c"
 #include "app/project.c"
 #include "app/ui.c"

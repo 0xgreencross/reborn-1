@@ -44,6 +44,7 @@ static uint8_t p_was;                                                 /* proj.se
 static float p_t = -1.0f;                                             /* the splash: seconds since power-on; under 0: none */
 static uint8_t p_ease;                                                /* a new moment: what moves softly may move on */
 static uint32_t p_ms;                                                /* the moment this frame shows */
+static uint32_t w_looks = 1u;                                              /* the looks so far */
 static float p_cnt;                                                   /* steps since PLAY */
 
 /* ------------------------------------------------------------------ the 120 x 120 canvas */
@@ -78,9 +79,13 @@ static void pr(int x, int y, int w, int h, uint16_t c)
             for (i = w - x; i > 0; i--)
                 *p++ = c;
         }
-    } else
+    } else if (w_quiet && w_paint)                                    /* (psee asked already) */
+        r_rect(2 * x, 2 * y, 2 * (w - x), 2 * (h - y), c);
+    else
         g_rect(2 * x, 2 * y, 2 * (w - x), 2 * (h - y), c);
 }
+/* painting, and the columns x .. x + w - 1 are not in the piece: what is there need not be worked out */
+static int pmiss(int x, int w) { return w_paint && (2 * (x + w) <= wx0 || 2 * x >= wx1); }
 /* pixel after pixel along row y, the same ones in one go: colour c (-1 none) at x; at the end of the row once more with -1 */
 typedef struct { int x; int32_t c; } prun_t;
 static inline void prun(prun_t *r, int x, int y, int32_t c)
@@ -439,11 +444,18 @@ static int line_span(const bpart_t *bp, int *lo, int floor, int least)
 /* what a drum machine's step holds: 1 a kick, 2 a low tom.., 4 a clap or a snare, 8 a hat; 16 it is accented */
 static int drum_mix(int p, int s)
 {
+    static uint8_t len[NKIT][NDRUM] X0X_POOL;         /* the drums' lengths, found once a look (they lie among the motion lanes) */
+    static uint32_t at[NKIT];
     const dpart_t *d = &pat_of(p)->drum[p];
     int v, m = 0;
+    if (at[p] != w_looks) {
+        at[p] = w_looks;
+        for (v = 0; v < NDRUM; v++)
+            len[p][v] = (uint8_t)drum_len(p, v);
+    }
     for (v = 0; v < NDRUM; v++) {
         const char *n = engine_voice_name(p ? T_808 : T_909, v);
-        if (!sm_get(d->hit[v], s % drum_len(p, v)) || (!ws.hit[p][v] && vis(p)))
+        if (!sm_get(d->hit[v], s % len[p][v]) || (!ws.hit[p][v] && vis(p)))
             continue;
         m |= !v ? 1 : n[1] == 'T' ? 2 : v == 1 || n[1] == 'S' || n[1] == 'P' || n[1] == 'B' ? 4 : 8;
     }
@@ -531,7 +543,10 @@ static void pcurve(int y, int h, curve_t f, uint32_t key, uint16_t c, int fill)
     if (!psee(4, y, 112, h + 1, WH3(key, c, fill)))
         return;
     for (i = 0; i < 112; i++) {
-        const int v = ri((float)(y + h - 1) - clamp1(f((float)i / 111.0f)) * (float)(h - 2));
+        int v;
+        if (pmiss(4 + i, 2))                                          /* (2: the next one is joined to it) */
+            continue;
+        v = ri((float)(y + h - 1) - clamp1(f((float)i / 111.0f)) * (float)(h - 2));
         if (fill)
             pr(4 + i, v, 1, y + h - v, pc[PC_PLOTLO]);
         p = i ? p : v;
@@ -676,7 +691,7 @@ static void pwave(void)                                               /* a drum'
     uint32_t key = (uint32_t)(v << 1 | hit);
     int i;
     for (i = 0; i < 7; i++) {
-        e[i] = epot(t, v, find_i(t, v, N[i]));
+        e[i] = i == 4 && find_i(t, v, N[i]) < 0 ? 0.5f : epot(t, v, find_i(t, v, N[i]));
         key = wh(key, w_f(e[i] * 32.0f));
     }
     if (!psee(4, 62, 112, 42, key))
@@ -685,7 +700,7 @@ static void pwave(void)                                               /* a drum'
     f = (bd ? 8.0f : 16.0f) * (0.5f + e[1]);
     d = 1.0f / (0.04f + e[0] * e[0] * 0.55f);
     for (i = 0; i < 56; i++) {
-        const float q = (float)i / 56.0f, en = fm_expf(-q * d) * (0.35f + 0.65f * e[2]) + e[4] * 0.4f * fm_expf(-q * 60.0f);
+        const float q = (float)i / 56.0f, en = fm_expf(-q * d) * (0.35f + 0.65f * e[2]) * drum_hit(e[4], q);
         const float s = fm_sinf(6.28318f * (f * q + (bd ? 1.0f + 2.0f * e[6] : 0.4f) * (1.0f - fm_expf(-q * 18.0f))));
         const int h = ri(fm_clampf((s * (1.0f - nz) + (phash(i, 7) * 2.0f - 1.0f) * nz * 1.3f) * en * (1.0f + e[3] * 6.0f), -1.0f, 1.0f) * 19.0f);
         pr(4 + i * 2, h > 0 ? 83 - h : 83, 2, (h > 0 ? h : -h) + 1, pc[hit ? PC_HOT : (i & 1) && noise ? PC_PLOTLO : PC_PLOTINK]);
@@ -705,13 +720,11 @@ static void pp_sound(void)
         return;
     }
     {
-        const float en = lev(p) * epot(T_303, b, BASS303_ENVMOD);
         const int sq = proj.sound.v[T_303][b][BASS303_WAVE];
+        const uint32_t k = acid_at(filter_x(ws.cut[b]), epot(T_303, b, BASS303_RESO) * 0.7f);
         int i;
-        cu_r = epot(T_303, b, BASS303_RESO) * 0.7f;
-        cu_c = fm_minf(0.97f, 0.12f + epot(T_303, b, BASS303_CUTOFF) * 0.75f + en * 0.3f);
         pplot(62, 56);
-        pcurve(62, 56, acid, WH2(w_f(cu_c * 64.0f), w_f(cu_r * 64.0f)), pc[PC_PLOTINK], 1);
+        pcurve(62, 56, acid, k, pc[PC_PLOTINK], 1);
         for (i = 0; i < 24; i++) {
             const int u = i % 12;
             pr(88 + i, 66 + (sq ? u < 6 ? 0 : 9 : 9 - (u * 9 + 5) / 11), 1, 2, pc[PC_HOT]);
@@ -1305,10 +1318,13 @@ static void p_clock(void)
     p_ease = now != p_ms;
     p_ms = now;
 }
+static void battery(void);
 static void p_page(void)
 {
     if (p_t >= 0.0f) {
         K->splash(p_t);
+        if (p_t > 2.86f)                                              /* it ends on the first screen */
+            battery();
         return;
     }
     if (ui.overlay == O_ASK) {
@@ -1359,11 +1375,53 @@ static void p_page(void)
 }
 static void w_now(void)                                               /* what the next pictures show */
 {
+    w_looks++;
     w_snap();
     p_clock();
     if (p_was != proj.set.iface)
         p_pick(proj.set.iface);
     px_on = K != 0;
+}
+/* the spectrum's curve is the only thing that moves in its box: nothing lies over it, and no other page is on */
+static int w_inner(int paint)
+{
+    void (*const f)(void) = !K ? spx_glass : K == &SKIN_LV ? lv_city : K == &SKIN_GR ? gr_curve : 0;
+    if (!f || p_t >= 0.0f || ui.view != V_SPEC || ui.overlay || ui.skins || ui.over || ui.help || ws.held >= 0 || ws.msg || ws.show)
+        return 0;
+    if (paint) {
+        w_layer = 1;
+        f();
+        w_layer = 0;
+    }
+    return 1;
+}
+static void batt_box(int x, int w, int h, uint16_t c)                 /* (pr: the splash's canvas too) */
+{
+    if (K)
+        pr(x, 0, w, h, c);
+    else
+        g_rect(2 * x, 0, 2 * w, c == K_INK ? 4 : h + 1, c);
+}
+/* the battery, on every screen of every skin: a flat strip at the top edge, over a stretch that every heading leaves free. Three
+ * cells, the last one blinking when empty; one strip without gaps while a computer powers it */
+static void battery(void)
+{
+    const int b = ws.batt, over = ui.overlay != O_ASK && (ui.help || (!ui.skins && (ws.msg || ws.show)));
+    uint16_t bg = K_INK, ink = b == 1 || !b ? K_RED : K_GREEN, off;
+    int i;
+    if (K) {                                                          /* in the colours of what lies there */
+        int up;
+        const int hot = over || (!ui.skins && !ui.over && ui.overlay != O_ASK && ws.held < 0 && ui.view == V_PUNCH && punch_act(&up) >= 0);
+        bg = pc[over && ui.help ? PC_PAN : hot ? PC_HOT : PC_HDR];
+        ink = pc[over && ui.help ? PC_INK : hot ? PC_HOTINK : PC_HDRINK];
+    }
+    off = wmix(bg, ink, 9);
+    batt_box(43, 17, 2, bg);
+    if (b > 3)
+        batt_box(44, 14, 2, ink);
+    for (i = 0; i < 3 && b < 4; i++)
+        batt_box(44 + i * 5, 4, 2, i < b || (!b && !i && ws.blink) ? ink : off);
+    batt_box(58, 1, 1, b > 2 ? ink : off);                            /* its cap */
 }
 static void w_page(void)
 {
@@ -1373,4 +1431,5 @@ static void w_page(void)
         p_page();
     else
         ww_page();
+    battery();
 }

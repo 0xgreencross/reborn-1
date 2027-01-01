@@ -68,6 +68,7 @@ int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok */
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max);   /* the copy before the current one, < 0 = none */
 int plat_store_mark(uint32_t obj, uint32_t v);        /* a word kept beside the object at once, playing or not, until its next save: 0 = done */
 int plat_store_marked(uint32_t obj, uint32_t *v);     /* 0 = *v is the last one since the object was saved */
+int plat_store_marks_left(uint32_t obj);              /* how many more fit until then, < 0: there is no copy to put one by */
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
 enum { OBJ_SET, OBJ_SOUND, OBJ_PAT0, OBJ_PAT1, OBJ_PANEL, OBJ_SONG, OBJ_MOTION, OBJ_SCENES, OBJ_NOBJ,
        OBJ_BLE = OBJ_NOBJ };           /* Bluetooth's address and pairing: the FM-1's, not the project's (no backup) */
@@ -84,9 +85,22 @@ int plat_cpu2_on(void);
 uint32_t plat_bbox(uint32_t *w, uint32_t max);   /* words that tell why it last restarted (x0x.c bbox_t) */
 int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg);   /* ISR: 1 = the second core has it */
 int plat_cpu2_wait(void);              /* ISR: 0 = done; -1 = it failed (and is off): do the job here */
+void plat_cpu2_mark(void);             /* in a job, on the second core: its first part is done */
+int plat_cpu2_wait_mark(void);         /* ISR: as plat_cpu2_wait, for that part only */
+/* ISR, or in a job: this core has got so far; 1 = either core has got to v (waits for it, up to 2 ms; 0 = it never came) */
+void plat_cpu2_say(volatile uint32_t *at, uint32_t v);
+int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v);
+/* pieces of work (bits) for whichever core has time. A core's own line: what it has put there, what it takes, what it has done. take: 1 if the piece is
+ * there and now this core's (c) alone. Both at the same moment may both get 0: whoever waits for the other looks for what nobody has done */
+typedef struct { volatile uint32_t ready, mine, done; } cpu2_line_t;
+int plat_cpu2_take(cpu2_line_t w[2], uint32_t c, uint32_t bit);
 int plat_cpu2_gave_up(void);           /* why it is off: 0 no, 1 it read a wrong job (fm1-x0x#10), 2 one did not finish */
 uint32_t plat_cpu2_bad(void);          /* wrong jobs it saw (0 on a unit that runs both cores) */
 int plat_cpu2_barred(void);            /* 1: since power-on it was given up, or core 0 crashed beside it */
+/* the chip's filter unit (hal/fm1_eq.h): plays the filters of a mx_eqjob_t (mixer.h) while the core that asks does something else, one job a
+ * core. plat_eq_start: 0 = there is no unit, the caller's to do. plat_eq_wait: until this core's job is done */
+int plat_eq_start(const void *job);
+void plat_eq_wait(void);
 int plat_vdc14_mv(void);               /* VDC14 as set at start, mV (PERF) */
 int plat_sysvdd_mv(void);              /* SYSVDD (the core) as set at start, mV (PERF) */
 int plat_last_crash(uint32_t v[5]);    /* 1: a crash since power-on (vec, pc, emu, dbg, rets as its red screen) */

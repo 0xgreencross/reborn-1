@@ -55,7 +55,7 @@ typedef struct {
 } smp_t;
 
 static smp_t S[NSMP];
-static int16_t pred[NP][ORD], steps[RBS_NST], taps[8][RBS_NT];
+static int16_t pred[NP][ORD], steps[RBS_NST], taps[9][RBS_NT] __attribute__((aligned(4)));   /* (the ninth: read ahead, never used) */
 static double predf[NP][ORD];
 
 static double sinc(double x) { return fabs(x) < 1e-9 ? 1.0 : sin(M_PI * x) / (M_PI * x); }
@@ -507,7 +507,7 @@ int main(int argc, char **argv)
     fwrite(&n, 4, 1, f);
     fwrite(pred, sizeof pred, 1, f);
     fwrite(steps, sizeof steps, 1, f);
-    fwrite(taps, sizeof taps, 1, f);
+    fwrite(taps, 8 * sizeof taps[0], 1, f);
     for (i = 0; i < NSMP; i++) {
         char name[16] = {0};
         uint32_t v[2] = {(uint32_t)S[i].n, (uint32_t)S[i].nout};

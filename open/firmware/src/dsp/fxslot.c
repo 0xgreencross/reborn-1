@@ -2,6 +2,12 @@
 /* ReBorn-1 send-effect slots: see fxslot.h. No libc: byte loops, fastmath. */
 #include "fxslot.h"
 #include "fastmath.h"
+#include "mixer.h"
+#include "curve.h"
+#include "../../hal/pi32_clear.h"
+#include "../../hal/pi32_dsp.h"
+#include "../../hal/pi32_room.h"
+#include "../../hal/pi32_slot.h"
 
 #define FS 44100.0f
 #define Q16 8192.0f                 /* 16-bit lines hold +-4.0 */
@@ -15,6 +21,8 @@ static inline int16_t to16(float x)
     x = x > 32767.0f ? 32767.0f : x < -32768.0f ? -32768.0f : x;
     return (int16_t)x;
 }
+
+static inline float flush_st(float x) { return fm_fabsf(x) < 1e-20f * Q16 ? 0.0f : x; }   /* fm_flush for a value in the lines' steps */
 
 static inline float bq_tick(const fxs_bq_t *q, fxs_bqs_t *s, float x)
 {
@@ -40,25 +48,12 @@ static const fxs_bq_t LOWCUT[2] = {
     {0.969098574f, -1.938197147f, 0.969098574f, -1.937630480f, 0.938763814f},
     {0.986797441f, -1.973594882f, 0.986797441f, -1.973017866f, 0.974171898f}
 };
-static inline float lowcut(fxslot_t *s, float x)
-{
-    int k;
-    for (k = 0; k < 2; k++) {
-        const fxs_bq_t *q = &LOWCUT[k];
-        fxs_bqs_t *z = &s->lcs[k];
-        const float y = q->b0 * x + z->z1;
-        z->z1 = q->b1 * x - q->a1 * y + z->z2;
-        z->z2 = q->b2 * x - q->a2 * y;
-        x = y;
-    }
-    return x;
-}
 static void lowcut_flush(fxslot_t *s)
 {
     int k;
     for (k = 0; k < 2; k++) {
-        s->lcs[k].z1 = fm_flush(s->lcs[k].z1);
-        s->lcs[k].z2 = fm_flush(s->lcs[k].z2);
+        s->lcs[k].z1 = flush_st(s->lcs[k].z1);
+        s->lcs[k].z2 = flush_st(s->lcs[k].z2);
     }
 }
 
@@ -70,6 +65,221 @@ static void bq_lowpass(fxs_bq_t *q, float hz, float fs, float qv)
     q->b1 = (1.0f - cs) / a0;
     q->a1 = -2.0f * cs / a0;
     q->a2 = (1.0f - al) / a0;
+}
+
+/* The reverbs run at half the rate. They get their input and give their output in stretches of HALF_T ticks, so that each of
+ * their lines is one loop. h: half_in, out_l0, out_r0, out_l1, out_r1. gf: GATED's gate */
+#define HALF_T 16
+#define NOINL __attribute__((noinline))
+static inline int16_t st16(float x)                    /* to16 for a value in the line's steps */
+{
+    int32_t v = (int32_t)x, o;
+    PI32_SAT(o, v);
+    return (int16_t)o;
+}
+NOINL static void gate_run(fxs_fdn_t *f, const float *in, float *g, int n)
+{
+    float env = f->env, hold = f->hold_c, gate = f->gate;
+    int i;
+    for (i = 0; i < n; i++) {                          /* the gate, keyed by the send itself, lows and all */
+        const float ax = fm_fabsf(in[i]);
+        env = ax > env ? ax : env * 0.9995f;
+        if (env > 0.05f)
+            hold = f->hold_n;                          /* a hit (re)opens it and starts the hold */
+        if (hold > 0.0f) {
+            hold -= 1.0f;
+            gate += (1.0f - gate) * 0.05f;             /* opens in ~0.5 ms */
+        } else {
+            gate -= gate * f->rel_k;                   /* then shuts */
+        }
+        g[i] *= gate;
+    }
+    f->env = env;
+    f->hold_c = hold;
+    f->gate = gate;
+}
+/* A tick's row: eight values an effect works in, then its two outputs */
+#define ROW 10
+/* the outputs from their ticks: each one's value a sample late, between two the mean. g: the gains, the means' halved. a: the
+ * two last ticks */
+NOINL static void half_out(float *l, float *r, const float (*y)[ROW], const float *g, float *a, int ph, int n)
+{
+    float z[2 * HALF_T + 3];
+    const int t = (n + ph) >> 1;
+    int c;
+    for (c = 0; c < 2; c++, a++) {
+        float p = a[0], q = a[2], *o = c ? r : l;
+        z[0] = p + q;                                  /* (played if no tick comes first) */
+#ifdef __PI32V2__
+        if (t) {
+            float *Z = z + 1, u;
+            const float *Y = &y[0][8 + c];
+            float b = *Y;
+            int k = t;
+            a[0] = t > 1 ? y[t - 2][8 + c] : q;
+            a[2] = y[t - 1][8 + c];
+            Y += ROW;
+            PI32_PAIRS(k, Y, Z, q, b, u);
+        }
+        {
+            const float *Z = z + ph, *G = g;
+            float y0 = *Z++, k = *G++, e, d;
+            int m = n & 31;
+            if (m)
+                PI32_MULADD(m, o, Z, G, y0, k, e, d);
+            if (n & 32) {
+                m = 16;
+                PI32_MULADD(m, o, Z, G, y0, k, e, d);
+                m = 16;
+                PI32_MULADD(m, o, Z, G, y0, k, e, d);
+            }
+        }
+#else
+        int i;
+        for (i = 0; i < t; i++) {
+            p = q;
+            q = y[i][8 + c];
+            z[2 * i + 1] = p;
+            z[2 * i + 2] = p + q;
+        }
+        a[0] = p;
+        a[2] = q;
+        for (i = 0; i < n; i++)
+            o[i] += z[ph + i] * g[i];
+#endif
+    }
+}
+/* h: half_in, out_l0, out_r0, out_l1, out_r1. The input goes in, and the output comes out, in the lines' steps (8192 to 1.0;
+ * exact, and so is halving: nothing is scaled on its way through) */
+NOINL static void half_run(fxslot_t *s, float *h, uint8_t *phase, void (*ticks)(fxslot_t *, float *, float (*)[ROW], int),
+                           fxs_fdn_t *gf, const float *in, float *out_l, float *out_r, int n)
+{
+    float g = s->lcur;                                 /* LEVEL, gliding over the stretch */
+    const float dg = (s->level - g) / (float)n;
+    while (n > 0) {
+        DSP_POLL();
+        float xx[HALF_T + 2], *const x = xx + 1, yy[HALF_T + 2][ROW], (*const y)[ROW] = yy + 1, gg[2 * HALF_T + 2];
+        const int ph = *phase, k = n < 2 * HALF_T - ph ? n : 2 * HALF_T - ph;   /* (whole ticks) */
+        const float hq = 0.5f * Q16, hi = 0.5f * IQ16, iq = IQ16;
+        int i = 0, t = 0, m;
+        if (ph) {
+            gg[i++] = (g += dg) * iq;
+            x[t++] = (in[0] + h[0]) * hq;
+        }
+        m = (k - i) >> 1;
+#ifdef __PI32V2__
+        if (m) {
+            const float *I = in + i;
+            float *X = x + t - 1, *G = gg + i, a = *I++, b, c = *X, p, q;
+            int c1 = m;
+            PI32_HALVE(c1, I, X, a, b, c, hq);
+            *X = c;
+            c1 = m;
+            t += m;
+            i += 2 * m;
+            p = *--G;
+            PI32_GAINS(c1, G, g, p, q, dg, hi, iq);
+            *G = p;
+        }
+#else
+        for (; m > 0; m--, i += 2) {
+            gg[i] = (g += dg) * hi;
+            gg[i + 1] = (g += dg) * iq;
+            x[t++] = (in[i + 1] + in[i]) * hq;
+        }
+#endif
+        if (i < k)
+            gg[i] = (g += dg) * hi;
+        if (gf)
+            gate_run(gf, in, gg, k);
+        *phase = (uint8_t)((ph + k) & 1);
+        if (*phase)                                    /* half a tick is left over */
+            h[0] = in[k - 1];
+        else if (k > 1)
+            h[0] = in[k - 2];
+        if (t) {
+            mx_bq_pass((const mx_bq_t *)&LOWCUT[0], &s->lcs[0].z1, x, t);
+            mx_bq_pass((const mx_bq_t *)&LOWCUT[1], &s->lcs[1].z1, x, t);
+            ticks(s, x, y, t);
+        }
+        half_out(out_l, out_r, (const float (*)[ROW])y, gg, &h[1], ph, k);
+        in += k;
+        out_l += k;
+        out_r += k;
+        n -= k;
+    }
+}
+
+#ifdef __PI32V2__
+NOINL static void slot_ap2(int16_t *a, int16_t *b, float *x, float g, int n)   /* two all-passes: v = x + g z, x = z - g v */
+{
+    const int32_t lo = -32768, hi = 32767;
+    float *X = x - 1, o = 0.0f, in = x[0], c, d, t, v;
+    int16_t *p1 = b - 1;
+    int32_t h = *a, q = *p1;
+    if (n & 1)
+        PI32_AP2(X, in, o, a, p1, h, q, c, d, t, v, g, lo, hi);
+    for (n >>= 1; n > 0; n--) {
+        PI32_AP2(X, in, o, a, p1, h, q, c, d, t, v, g, lo, hi);
+        PI32_AP2(X, in, o, a, p1, h, q, c, d, t, v, g, lo, hi);
+    }
+    *p1 = (int16_t)q;
+    *X = o;
+}
+#else
+NOINL static void slot_ap2(int16_t *a, int16_t *b, float *x, float g, int n)
+{
+    for (; n > 0; n--) {
+        float d = (float)*a, v = *x + g * d;
+        *a++ = st16(v);
+        v = d - g * v;
+        d = (float)*b;
+        v += g * d;
+        *b++ = st16(v);
+        *x++ = d - g * v;
+    }
+}
+#endif
+static void line_run(int16_t *w, const int16_t *q, float *x, int n)   /* x into a line, what q reads out of it */
+{
+#ifdef __PI32V2__
+    float a = *x, f;
+    int32_t v;
+    PI32_LINE(n, w, q, x, a, v, f);
+#else
+    for (; n > 0; n--) {
+        *w++ = st16(*x);
+        *x++ = (float)*q++;
+    }
+#endif
+}
+static void line_swap(int16_t *w, float *x, int n)     /* x into a line, what was there out of it */
+{
+#ifdef __PI32V2__
+    float a = *x, f;
+    int32_t v, h;
+    PI32_SWAP(n, w, x, a, v, h, f);
+#else
+    for (; n > 0; n--) {
+        const float o = (float)*w;
+        *w++ = st16(*x);
+        *x++ = o;
+    }
+#endif
+}
+static float line_pole(float *x, float z, float c, float g, int n)   /* a one-pole low-pass, and a gain after it */
+{
+#ifdef __PI32V2__
+    float a = *x, y = x[-1], t;
+    PI32_POLE(n, x, a, t, z, y, c, g);
+    x[-1] = y;
+#else
+    for (; n > 0; n--) {
+        z += (*x - z) * c;
+        *x++ = z * g;
+    }
+#endif
+    return z;
 }
 
 /* ------------------------------------------------------------- params --- */
@@ -142,77 +352,130 @@ static uint32_t plate_layout(fxs_plate_t *p)
     return o;
 }
 
-/* a line: base offset, length; read d samples behind the write head w (w counts up) */
-static inline float rd(const int16_t *m, uint32_t base, uint32_t len, uint32_t w, uint32_t d)
-{
-    uint32_t i = w % len;                              /* (w is kept below len * 2^k: see plate_tick) */
-    i = i >= d ? i - d : i + len - d;
-    return (float)m[base + i] * IQ16;
-}
-static inline void wr(int16_t *m, uint32_t base, uint32_t len, uint32_t w, float x) { m[base + w % len] = to16(x); }
-
-static inline float rdf(const int16_t *m, uint32_t base, uint32_t len, uint32_t w, float d)
-{
-    uint32_t di = (uint32_t)d;
-    float fr = d - (float)di, a = rd(m, base, len, w, di), b = rd(m, base, len, w, di + 1u);
-    return a + (b - a) * fr;
-}
-
-static void plate_tick(fxslot_t *s, float x, float *ol, float *orr)
+/* where the output's taps are: the line (dl1, ap2, dl2 of each half) and how far back; left, then right */
+static const struct { uint8_t line; uint16_t d; } PL_TAP[14] = {
+    {1, 266}, {1, 2974}, {5, 1996}, {3, 1913}, {0, 1990}, {2, 187}, {4, 1066},   /* + + + - - - - */
+    {0, 353}, {0, 3627}, {4, 2673}, {2, 1228}, {1, 2111}, {3, 335}, {5, 121}};
+/* The tank's lines are read at their far ends, in place: a ring of one cell less than the line's length is just as late. */
+NOINL static int plate_some(fxslot_t *s, float *x, float (*y)[ROW], int n)
 {
     fxs_plate_t *p = &s->m.plate;
-    int16_t *m = s->mem;
+    int16_t *const m = s->mem;
     const uint32_t w = p->w;
-    float t, y, l, r, mod;
-    int k;
-    /* predelay, bandwidth */
-    wr(m, p->pre, p->len_pre, w, x);
-    x = rd(m, p->pre, p->len_pre, w, (uint32_t)p->pre_d);
-    p->bwz += p->bw * (x - p->bwz);
-    x = p->bwz;
-    /* input diffusion */
+    const float dec = p->decay;
+    float aa[HALF_T + 2], *const A = aa + 1, F[2 * (HALF_T + 2)], D[HALF_T];
+    uint32_t at[6], ln[6], ia[4], ip, ip2;
+    const int16_t *tp[14];
+    int k, t, c;
+#define UPTO(i, l) (c = (int)((l) - (i)), n = c < n ? c : n)
+    ip = w % p->len_pre;
+    k = p->pre_d >= 0.0f && p->pre_d <= (float)PL_PRE_MAX ? (int)(uint32_t)p->pre_d : 0;
+    ip2 = ip >= (uint32_t)k ? ip - (uint32_t)k : ip + p->len_pre - (uint32_t)k;
+    UPTO(ip, p->len_pre);
+    UPTO(ip2, p->len_pre);
     for (k = 0; k < 4; k++) {
-        float z = rd(m, p->ap_in[k], p->len_in[k], w, p->len_in[k] - 1u), g = PL_GIN[k];
-        float v = x - g * z;
-        wr(m, p->ap_in[k], p->len_in[k], w, v);
-        x = z + g * v;
+        ia[k] = w % (p->len_in[k] - 1u);
+        UPTO(ia[k], p->len_in[k] - 1u);
     }
-    /* the tank: two halves, each feeding the other */
-    p->lfo += p->lfo_inc;
-    if (p->lfo > 1.0f)
-        p->lfo -= 2.0f;
-    mod = fm_sin_pi(p->lfo * FM_PI) * p->mod_d;
+    for (k = 0; k < 6; k++) {
+        ln[k] = (k < 2 ? p->len_dl1[k] : k < 4 ? p->len_ap2[k - 2] : p->len_dl2[k - 4]) - 1u;
+        at[k] = w % ln[k];
+        UPTO(at[k], ln[k]);
+    }
+    for (k = 0; k < 14; k++) {
+        const uint32_t l = PL_TAP[k].line, d = sc(PL_TAP[k].d), i = at[l] >= d ? at[l] - d : at[l] + ln[l] - d;
+        UPTO(i, ln[l]);
+        tp[k] = m + (l < 2 ? p->dl1[l] : l < 4 ? p->ap2[l - 2] : p->dl2[l - 4]) + i;
+    }
+#undef UPTO
+    /* predelay, bandwidth, input diffusion */
+    line_run(m + p->pre + ip, m + p->pre + ip2, x, n);
+    p->bwz = line_pole(x, p->bwz, p->bw, 1.0f, n);
+    slot_ap2(m + p->ap_in[0] + ia[0], m + p->ap_in[1] + ia[1], x, -PL_GIN[0], n);
+    slot_ap2(m + p->ap_in[2] + ia[2], m + p->ap_in[3] + ia[3], x, -PL_GIN[2], n);
+    /* the tank: two halves, each feeding the other: the second gets this tick's, the first the last one's */
     for (k = 0; k < 2; k++) {
-        float in = x + p->fb[k ^ 1], d = (float)sc(PL_AP1[k]) + (k ? -mod : mod) + (float)PL_EXC * 0.5f;
-        float z = rdf(m, p->ap1[k], p->len_ap1[k], w, d), v = in + 0.7f * z;   /* decay diffusion 1: -0.7 */
-        wr(m, p->ap1[k], p->len_ap1[k], w, v);
-        t = z - 0.7f * v;
-        wr(m, p->dl1[k], p->len_dl1[k], w, t);
-        t = rd(m, p->dl1[k], p->len_dl1[k], w, p->len_dl1[k] - 1u);
-        p->lp[k] += (1.0f - p->damp) * (t - p->lp[k]);
-        t = p->lp[k] * p->decay;
-        z = rd(m, p->ap2[k], p->len_ap2[k], w, p->len_ap2[k] - 1u);
-        v = t - 0.5f * z;                                  /* decay diffusion 2: 0.5 */
-        wr(m, p->ap2[k], p->len_ap2[k], w, v);
-        t = z + 0.5f * v;
-        wr(m, p->dl2[k], p->len_dl2[k], w, t);
-        p->fb[k] = rd(m, p->dl2[k], p->len_dl2[k], w, p->len_dl2[k] - 1u) * p->decay;
+        const int16_t *q = m + p->dl2[k] + at[4 + k];
+        float *f = F + (k ? 0 : HALF_T + 2), *g = f + 1;
+        f[0] = p->fb[k];
+#ifdef __PI32V2__
+        {
+            int32_t h = *q++;
+            float a, b = f[0];
+            c = n;
+            g = f;
+            PI32_READ(c, q, g, h, a, b, dec);
+            *g = b;
+        }
+#else
+        for (t = 0; t < n; t++)
+            *g++ = (float)*q++ * dec;
+#endif
+        p->fb[k] = f[n];
     }
-    /* Dattorro's output taps (left from both halves, right likewise) */
-#define T(n) sc(n)
-    l = rd(m, p->dl1[1], p->len_dl1[1], w, T(266)) + rd(m, p->dl1[1], p->len_dl1[1], w, T(2974)) -
-        rd(m, p->ap2[1], p->len_ap2[1], w, T(1913)) + rd(m, p->dl2[1], p->len_dl2[1], w, T(1996)) -
-        rd(m, p->dl1[0], p->len_dl1[0], w, T(1990)) - rd(m, p->ap2[0], p->len_ap2[0], w, T(187)) -
-        rd(m, p->dl2[0], p->len_dl2[0], w, T(1066));
-    r = rd(m, p->dl1[0], p->len_dl1[0], w, T(353)) + rd(m, p->dl1[0], p->len_dl1[0], w, T(3627)) -
-        rd(m, p->ap2[0], p->len_ap2[0], w, T(1228)) + rd(m, p->dl2[0], p->len_dl2[0], w, T(2673)) -
-        rd(m, p->dl1[1], p->len_dl1[1], w, T(2111)) - rd(m, p->ap2[1], p->len_ap2[1], w, T(335)) -
-        rd(m, p->dl2[1], p->len_dl2[1], w, T(121));
-#undef T
-    y = 0.6f;
-    *ol = l * y;
-    *orr = r * y;
-    p->w = w + 1u >= 0x40000000u ? 0u : w + 1u;        /* (wraps every 13.5 hours: one jump in the lines) */
+    for (t = 0; t < n; t++) {
+        p->lfo += p->lfo_inc;
+        if (p->lfo > 1.0f)
+            p->lfo -= 2.0f;
+        D[t] = fm_sin_pi(p->lfo * FM_PI) * p->mod_d;
+    }
+    if (!(fm_fabsf(p->lfo) <= 2.0f && fm_fabsf(p->mod_d) <= (float)PL_EXC))
+        for (t = 0; t < n; t++)                        /* (places outside the line: engine.c's guard starts it anew) */
+            D[t] = 0.0f;
+    for (k = 0; k < 2; k++) {
+        const float *f = F + (k ? HALF_T + 3 : 0);
+        const float d0 = (float)sc(PL_AP1[k]);
+        const int32_t len = (int32_t)p->len_ap1[k];
+        const int16_t *const b = m + p->ap1[k];
+        int32_t i = (int32_t)(w % (uint32_t)len);
+        float *a = A;
+        for (t = 0; t < n; t++) {                      /* decay diffusion 1: -0.7 */
+            const float d = d0 + (k ? -D[t] : D[t]) + (float)PL_EXC * 0.5f;
+            const int32_t di = (int32_t)d;
+            const float fr = d - (float)di;
+            int32_t r = i - di;
+            float z, u, v;
+            r += r < 0 ? len : 0;
+            z = (float)b[r];
+            r = r ? r - 1 : len - 1;
+            u = (float)b[r];
+            z += (u - z) * fr;
+            v = x[t] + *f++ + 0.7f * z;
+            m[p->ap1[k] + (uint32_t)i] = st16(v);
+            *a++ = z - 0.7f * v;
+            i = i + 1 == len ? 0 : i + 1;
+        }
+        line_swap(m + p->dl1[k] + at[k], A, n);
+        p->lp[k] = line_pole(A, p->lp[k], 1.0f - p->damp, dec, n);
+        {
+            int16_t *q = m + p->ap2[k] + at[2 + k], *o = m + p->dl2[k] + at[4 + k];
+            a = A;
+            for (t = 0; t < n; t++) {                  /* decay diffusion 2: 0.5 */
+                const float z = (float)*q, v = *a++ - 0.5f * z;
+                *q++ = st16(v);
+                *o++ = st16(z + 0.5f * v);
+            }
+        }
+    }
+    /* Dattorro's output taps (left from both halves, right likewise): sums of whole steps */
+    for (k = 0; k < 2; k++) {
+        const int16_t *const *q = tp + 7 * k, *a = q[0], *b = q[1], *d = q[2], *e = q[3], *f = q[4], *g = q[5], *h = q[6];
+        float *o = &y[0][8 + k];
+        for (t = 0; t < n; t++, o += ROW)
+            *o = (float)(*a++ + *b++ + *d++ - *e++ - *f++ - *g++ - *h++) * 0.6f;
+    }
+    p->w = w + (uint32_t)n >= 0x40000000u ? 0u : w + (uint32_t)n;   /* (wraps every 13.5 hours: one jump in the lines) */
+    return n;
+}
+NOINL static void plate_ticks(fxslot_t *s, float *x, float (*y)[ROW], int n)
+{
+    while (n > 0) {
+        DSP_POLL();
+        const int k = plate_some(s, x, y, n);
+        x += k;
+        y += k;
+        n -= k;
+    }
 }
 
 static void plate_update(fxslot_t *s)
@@ -229,28 +492,9 @@ static void plate_update(fxslot_t *s)
 
 static void plate_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
 {
-    fxs_plate_t *p = &s->m.plate;
-    float g = s->lcur;                                 /* LEVEL, gliding over the stretch */
-    const float dg = (s->level - g) / (float)n;
-    int i;
-    for (i = 0; i < n; i++) {
-        float x = in[i];
-        g += dg;
-        if (p->phase) {                                /* every other sample: the half-rate tick */
-            float l, r;
-            plate_tick(s, lowcut(s, 0.5f * (x + p->half_in)), &l, &r);
-            p->out_l0 = p->out_l1; p->out_r0 = p->out_r1;
-            p->out_l1 = l; p->out_r1 = r;
-            out_l[i] += p->out_l0 * g;
-            out_r[i] += p->out_r0 * g;
-        } else {
-            p->half_in = x;
-            out_l[i] += 0.5f * (p->out_l0 + p->out_l1) * g;   /* linear interpolation between ticks */
-            out_r[i] += 0.5f * (p->out_r0 + p->out_r1) * g;
-        }
-        p->phase ^= 1u;
-    }
-    lowcut_flush(s);
+    half_run(s, &s->m.plate.half_in, &s->m.plate.phase, plate_ticks, 0, in, out_l, out_r, n);
+    if (!s->more)
+        lowcut_flush(s);
 }
 
 /* ----------------------------------------------------------------- BBD --- */
@@ -287,17 +531,26 @@ static void bbd_process(fxslot_t *s, const float *in, float *out_l, float *out_r
     const uint32_t len = b->len;
     float g = s->lcur;
     const float dg = (s->level - g) / (float)n, fb = b->fb, w = b->width;
-    int i, k;
+    int i, k, left = 0; float M = 0.0f, dM = 0.0f, ddM = 0.0f;
     if (b->inc == 0.0f)
         b->inc = b->inc_tgt;
     for (i = 0; i < n; i++) {
         float lfo, inc, x[2];
         g += dg;
         b->inc += (b->inc_tgt - b->inc) * 0.0005f;     /* the TIME knob glides: pitch bends, as on the DMM */
+        if (!left) {
+            const float h = 32.0f, p0 = b->lfo, A = fm_sin_pi(p0 * FM_PI);
+            float p1 = p0 + 0.5f * h * b->lfo_inc, p2 = p0 + h * b->lfo_inc, B, C, w0, w1;
+            p1 -= p1 > 1.0f ? 2.0f : 0.0f; p2 -= p2 > 1.0f ? 2.0f : 0.0f;
+            B = fm_sin_pi(p1 * FM_PI); C = fm_sin_pi(p2 * FM_PI);
+            w0 = (4.0f * B - 3.0f * A - C) / h; w1 = 2.0f * (A + C - 2.0f * B) / (h * h);
+            M = A; dM = w0 + w1; ddM = 2.0f * w1; left = i ? 32 : 32 - s->at;
+        }
+        left--;
         b->lfo += b->lfo_inc;
         if (b->lfo > 1.0f)
             b->lfo -= 2.0f;
-        lfo = fm_sin_pi(b->lfo * FM_PI);
+        M += dM; dM += ddM; lfo = M;
         inc = b->inc * (1.0f + b->mod * lfo);
         /* into the chip: the send plus each side's feedback (crossed by WIDTH: ping-pong at 127) */
         x[0] = in[i] + fb * ((1.0f - w) * b->fbk[0] + w * b->fbk[1]);
@@ -308,18 +561,17 @@ static void bbd_process(fxslot_t *s, const float *in, float *out_l, float *out_r
                 b->aas[k].x = x[k];
                 b->aas[k].y = v;
             }
-            v = fm_clampf(v, -1.5f, 1.5f);             /* (past this the cubic would fold over) */
-            b->hold[k] = v - v * v * v * (1.0f / 6.75f);   /* compander + chip: soft limit, 1.0 at +-1.5 */
+            b->hold[k] = v;
         }
         b->ph += inc;
         while (b->ph >= 1.0f) {                        /* a bucket clocks: in at the front, out at the back */
             uint32_t p = b->pos;
-            b->ph -= 1.0f;
+            b->ph = b->ph > 64.0f ? 0.0f : b->ph - 1.0f;   /* (never so far: but this ends whatever it is) */
             for (k = 0; k < 2; k++) {
                 int16_t *line = m + (uint32_t)k * len;
                 b->prev[k] = b->last[k];
                 b->last[k] = (float)line[p] * IQ16;
-                line[p] = to16(b->hold[k]);
+                { float v = fm_clampf(b->hold[k], -1.5f, 1.5f); line[p] = to16(v - v * v * v * (1.0f / 6.75f)); }
             }
             b->pos = p + 1u >= len ? 0u : p + 1u;
         }
@@ -336,6 +588,8 @@ static void bbd_process(fxslot_t *s, const float *in, float *out_l, float *out_r
             (k ? out_r : out_l)[i] += y * g;
         }
     }
+    if (s->more)
+        return;
     for (k = 0; k < 2; k++) {
         b->aas[k].z1 = fm_flush(b->aas[k].z1); b->aas[k].z2 = fm_flush(b->aas[k].z2);
         b->dc[k] = fm_flush(b->dc[k]);
@@ -407,7 +661,13 @@ static void echo_update(fxslot_t *s)
     }
 }
 
-static void echo_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
+static void echo_flush(fxs_echo_t *e)
+{
+    e->gaps[0].z1 = fm_flush(e->gaps[0].z1); e->gaps[0].z2 = fm_flush(e->gaps[0].z2);
+    e->hp_z = fm_flush(e->hp_z);
+    e->tz[0] = fm_flush(e->tz[0]); e->tz[1] = fm_flush(e->tz[1]);
+}
+static __attribute__((noinline)) void echo_slow(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
 {
     fxs_echo_t *e = &s->m.echo;
     int16_t *m = s->mem;
@@ -459,7 +719,7 @@ static void echo_process(fxslot_t *s, const float *in, float *out_l, float *out_
         e->ph += e->inc * (1.0f + e->wow * fm_sin_pi(e->lfo * FM_PI) + e->flut * fm_sin_pi(e->fph * FM_PI));
         while (e->ph >= 1.0f) {                        /* the drum moves a cell */
             uint32_t p = e->pos;
-            e->ph -= 1.0f;
+            e->ph = e->ph > 64.0f ? 0.0f : e->ph - 1.0f;
             for (k = 0; k < 4; k++) {
                 uint32_t off = e->off[k];
                 uint32_t q = p >= off ? p - off : p + ECHO_CELLS - off;
@@ -478,11 +738,82 @@ static void echo_process(fxslot_t *s, const float *in, float *out_l, float *out_
         out_l[i] += e->tz[0] * g;
         out_r[i] += e->tz[1] * g;
     }
-    e->gaps[0].z1 = fm_flush(e->gaps[0].z1); e->gaps[0].z2 = fm_flush(e->gaps[0].z2);
-    e->hp_z = fm_flush(e->hp_z);
-    e->tz[0] = fm_flush(e->tz[0]); e->tz[1] = fm_flush(e->tz[1]);
+    if (!s->more)
+        echo_flush(e);
 }
 
+
+/* 1 + the wobble at both its phases, which then go on by half of h samples */
+static __attribute__((noinline)) float echo_wob(fxs_echo_t *e, float h)
+{
+    const float a = 1.0f + e->wow * fm_sin_pi(e->lfo * FM_PI) + e->flut * fm_sin_pi(e->fph * FM_PI);
+    e->lfo += e->lfo_inc * h * 0.5f;
+    e->lfo -= e->lfo > 1.0f ? 2.0f : 0.0f;
+    e->fph += e->finc * h * 0.5f;
+    e->fph -= e->fph > 1.0f ? 2.0f : 0.0f;
+    return a;
+}
+static __attribute__((noinline)) void echo_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
+{
+    fxs_echo_t *e = &s->m.echo;
+    int16_t *m = s->mem;
+    int at = s->at;
+    for (; n > 0 && (e->moving || e->inc == 0.0f); at = 0) {     /* (up to the next 32: the same whole and in pieces) */
+        const int c = n < 32 - at ? n : 32 - at;
+        echo_slow(s, in, out_l, out_r, c);
+        in += c;
+        out_l += c;
+        out_r += c;
+        n -= c;
+    }
+    if (n <= 0)
+        return;
+    float g = s->lcur, S[3], P[3], G[3][4];
+    const float dg = (s->level - g) / (float)n;
+    int i, k, j;
+    for (k = 0; k < 4; k++) { G[0][k] = e->fbg[k]; G[1][k] = e->gl[k]; G[2][k] = e->gr[k]; }
+    for (j = 0; j < 3; j++) { S[j] = P[j] = 0.0f; for (k = 0; k < 4; k++) { S[j] += e->last[k] * G[j][k]; P[j] += e->prev[k] * G[j][k]; } }
+    float ph = e->ph, inc = e->inc, hz = e->hp_z, t0 = e->tz[0], t1 = e->tz[1], z1 = e->gaps[0].z1, z2 = e->gaps[0].z2, x = 0, xi = 0, D0 = S[0]-P[0], D1 = S[1]-P[1], D2 = S[2]-P[2];
+    const fxs_bq_t q = e->gap; const float dr = 16.0f * e->drive, idr = 1.0f / e->drive; uint32_t p = e->pos;
+    const int nh = (e->to[2][3] != 0.0f) ? 4 : (e->to[2][2] != 0.0f) ? 3 : (e->to[2][1] != 0.0f) ? 2 : 1;
+    for (i = 0; i < n;) {
+        const int to = i ? 32 : 32 - at; int c = n - i < to ? n - i : to; float h = (float)c, a, b, d, w0, w1, dw, ddw;
+        /* the wobble: a parabola over up to 32 samples */
+        a = echo_wob(e, h);
+        b = echo_wob(e, h);
+        d = echo_wob(e, 0.0f);
+        w0 = 4.0f * b - 3.0f * a - d; w1 = 2.0f * (a + d - 2.0f * b); w0 /= h; w1 /= h * h;
+        dw = w0 + w1; ddw = 2.0f * w1; a += dw; dw += ddw;    /* value at 1, step from 1 to 2 */
+        for (; c > 0; c--, i++) {
+            float fb, l, r, y;
+            g += dg; inc += (e->inc_tgt - inc) * 0.0003f;
+            fb = P[0] + D0 * ph; l = P[1] + D1 * ph; r = P[2] + D2 * ph;
+            hz += (fb - hz) * e->hp_k; fb -= hz;
+            xi = in[i] + e->swell * fb;
+            y = q.b0 * xi + z1; z1 = q.b1 * xi - q.a1 * y + z2; z2 = q.b2 * xi - q.a2 * y; x = y;
+            ph += inc * a; a += dw; dw += ddw;
+            if (ph >= 1.0f) {
+                const float hold = ce_qtanh(y * dr) * idr;
+                do {
+                    ph = ph > 64.0f ? 0.0f : ph - 1.0f;    /* (a spoilt number: it must end by itself) */
+                    P[0] = S[0]; P[1] = S[1]; P[2] = S[2]; S[0] = S[1] = S[2] = 0.0f;
+                    for (k = 0; k < nh; k++) { const uint32_t o = e->off[k], z = p >= o ? p - o : p + ECHO_CELLS - o; const float v = (float)m[z];
+                        S[0] += v * G[0][k]; S[1] += v * G[1][k]; S[2] += v * G[2][k]; }
+                    S[0] *= IQ16; S[1] *= IQ16; S[2] *= IQ16;
+                    m[p] = to16(hold); p = p + 1u >= ECHO_CELLS ? 0u : p + 1u;
+                } while (ph >= 1.0f);
+                D0 = S[0]-P[0]; D1 = S[1]-P[1]; D2 = S[2]-P[2];
+            }
+            t0 += (l - t0) * e->tone; t1 += (r - t1) * e->tone;
+            out_l[i] += t0 * g; out_r[i] += t1 * g;
+        }
+    }
+    for (k = 0; k < 4; k++) { const uint32_t o = e->off[k] + 1u, o2 = o + 1u; e->last[k] = (float)m[p >= o ? p - o : p + ECHO_CELLS - o] * IQ16; e->prev[k] = (float)m[p >= o2 ? p - o2 : p + ECHO_CELLS - o2] * IQ16; }
+    e->pos = p; e->ph = ph; e->inc = inc; e->hp_z = hz; e->tz[0] = t0; e->tz[1] = t1;
+    e->gaps[0].z1 = z1; e->gaps[0].z2 = z2; e->gaps[0].x = xi; e->gaps[0].y = x;
+    if (!s->more)
+        echo_flush(e);
+}
 /* -------------------------------------------------------------- SPRING --- */
 /* Two springs of about 33 and 41 ms round trip at LENGTH 127 (a long Accutronics 4-type tank),
  * down to 55 % at LENGTH 0. */
@@ -509,67 +840,85 @@ static void spring_update(fxslot_t *s)
     p->a = -(0.5f + 0.35f * (float)s->now[FXS_P3] / 127.0f);   /* pole at +0.5 .. +0.85: lows lag */
 }
 
-static void spring_tick(fxslot_t *s, float x, float *ol, float *orr)
+static float spring_line(float *p, float a, float v)   /* dispersion: the lows come back later */
+{
+    int j = SPR_AP;
+#ifdef __PI32V2__
+    float *P = p + 1, q = p[0], u = p[-1], t;          /* (p[-1]: written back as it is) */
+    PI32_SPRING(j, P, q, u, t, v, a);
+    P[-2] = u;
+#else
+    for (; j > 0; j--) {
+        float u = v - a * *p;
+        v = a * u + *p;
+        *p++ = u;
+    }
+#endif
+    return v;
+}
+/* n ticks, one spring after the other, in the lines' steps; where a line wraps or LENGTH moves, they end early. No line is
+ * shorter than HALF_T. */
+static int spring_some(fxslot_t *s, const float *x, float (*y)[ROW], int n)
 {
     fxs_spring_t *p = &s->m.spring;
-    int16_t *m = s->mem;
-    const float a = p->a;
-    float y[2];
-    int k, j;
-    if ((++p->tick & 3u) == 0)                         /* the spring stretches a sample at a time */
+    int k, t;
+    for (k = 0; k < 2; k++) {
+        const uint32_t i = p->w[k], len = p->len[k];
+        int e = (int)(i >= len ? SPR_MAX[k] - i : len - i);   /* its write's or its read's end */
+        n = e < n ? e : n;
+        e = (int)(SPR_MAX[k] - i);
+        n = e < n ? e : n;
+        if (len != p->to[k])
+            n = 1;
+    }
+    p->tick += (uint8_t)n;
+    if ((p->tick & 3u) == 0)                           /* the spring stretches a sample at a time */
         for (k = 0; k < 2; k++)
             p->len[k] += p->len[k] < p->to[k] ? 1u : p->len[k] > p->to[k] ? ~0u : 0u;
     for (k = 0; k < 2; k++) {
-        uint32_t base = (uint32_t)k * SPR_MAX[1], len = p->len[k];
-        uint32_t i = p->w[k];
-        float v = (float)m[base + (i >= len ? i - len : i + SPR_MAX[k] - len)] * IQ16;   /* the far end, len samples ago */
-        for (j = 0; j < SPR_AP; j++) {                 /* dispersion: the lows come back later */
-            float u = v - a * p->ap[k][j];
-            v = a * u + p->ap[k][j];
-            p->ap[k][j] = u;
+        const uint32_t i = p->w[k], len = p->len[k];
+        int16_t *m = s->mem + (uint32_t)k * SPR_MAX[1], *w = m + i;
+        const int16_t *q = m + (i >= len ? i - len : i + SPR_MAX[k] - len);   /* the far end, len samples ago */
+        float ld = p->ld[k], dc = p->dc[k], lp = p->lp[k], hp = p->hp[k], *o = &y[0][8 + k];
+        const float fb = p->fb, lk = p->lp_k, a = p->a;
+        for (t = 0; t < n; t++, o += ROW) {
+            float v = spring_line(p->ap[k], a, (float)*q++);
+            ld += (v - ld) * 0.86f;                    /* the spring's own damping of the top (~7 kHz) */
+            dc += (ld - dc) * 0.0057f;                 /* and no DC round the loop (~20 Hz) */
+            v = ld - dc;
+            *w++ = st16(fm_tanhf((x[t] + fb * v) * IQ16) * Q16);   /* back in at the near end (the drive coil) */
+            lp += (v - lp) * lk;                       /* the pickup's top end (TONE) */
+            hp += (lp - hp) * 0.025f;                  /* and its missing bass (~90 Hz) */
+            *o = lp - hp;
         }
-        p->ld[k] += (v - p->ld[k]) * 0.86f;            /* the spring's own damping of the top (~7 kHz) */
-        p->dc[k] += (p->ld[k] - p->dc[k]) * 0.0057f;   /* and no DC round the loop (~20 Hz) */
-        v = p->ld[k] - p->dc[k];
-        m[base + i] = to16(fm_tanhf(x + p->fb * v));   /* back in at the near end (the drive coil) */
-        p->lp[k] += (v - p->lp[k]) * p->lp_k;          /* the pickup's top end (TONE) */
-        p->hp[k] += (p->lp[k] - p->hp[k]) * 0.025f;    /* and its missing bass (~90 Hz) */
-        y[k] = p->lp[k] - p->hp[k];
-        p->w[k] = i + 1u >= SPR_MAX[k] ? 0u : i + 1u;
+        p->ld[k] = ld; p->dc[k] = dc; p->lp[k] = lp; p->hp[k] = hp;
+        p->w[k] = i + (uint32_t)n >= SPR_MAX[k] ? 0u : i + (uint32_t)n;
     }
-    *ol = y[0];
-    *orr = y[1];
+    return n;
+}
+NOINL static void spring_ticks(fxslot_t *s, float *x, float (*y)[ROW], int n)
+{
+    while (n > 0) {
+        DSP_POLL();
+        const int k = spring_some(s, x, y, n);
+        x += k;
+        y += k;
+        n -= k;
+    }
 }
 
 static void spring_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
 {
     fxs_spring_t *p = &s->m.spring;
-    float g = s->lcur;                                 /* LEVEL, gliding over the stretch */
-    const float dg = (s->level - g) / (float)n;
-    int i, k;
-    for (i = 0; i < n; i++) {
-        float x = in[i];
-        g += dg;
-        if (p->phase) {
-            float l, r;
-            spring_tick(s, lowcut(s, 0.5f * (x + p->half_in)), &l, &r);
-            p->out_l0 = p->out_l1; p->out_r0 = p->out_r1;
-            p->out_l1 = l; p->out_r1 = r;
-            out_l[i] += p->out_l0 * g;
-            out_r[i] += p->out_r0 * g;
-        } else {
-            p->half_in = x;
-            out_l[i] += 0.5f * (p->out_l0 + p->out_l1) * g;
-            out_r[i] += 0.5f * (p->out_r0 + p->out_r1) * g;
-        }
-        p->phase ^= 1u;
-    }
+    int k, j;
+    half_run(s, &p->half_in, &p->phase, spring_ticks, 0, in, out_l, out_r, n);
+    if (s->more)
+        return;
     for (k = 0; k < 2; k++) {
-        int j;
-        p->lp[k] = fm_flush(p->lp[k]); p->hp[k] = fm_flush(p->hp[k]);
-        p->ld[k] = fm_flush(p->ld[k]); p->dc[k] = fm_flush(p->dc[k]);
+        p->lp[k] = flush_st(p->lp[k]); p->hp[k] = flush_st(p->hp[k]);
+        p->ld[k] = flush_st(p->ld[k]); p->dc[k] = flush_st(p->dc[k]);
         for (j = 0; j < SPR_AP; j++)
-            p->ap[k][j] = fm_flush(p->ap[k][j]);
+            p->ap[k][j] = flush_st(p->ap[k][j]);
     }
     lowcut_flush(s);
 }
@@ -602,8 +951,9 @@ static void fdn_update(fxslot_t *s)
     float size = 0.4f + 0.6f * (float)s->now[FXS_P3] / 127.0f;
     float rt = gated ? 2.5f : 0.8f * fm_powf(10.0f, (float)s->now[FXS_P1] / 127.0f);   /* hall: 0.8 .. 8 s */
     int k;
+    f->room = 0;                                       /* (looked at again: fdn_half) */
     for (k = 0; k < FDN_N; k++) {
-        f->to[k] = (uint16_t)((float)f->max[k] * size);    /* (SIZE glides there: fdn_tick) */
+        f->to[k] = (uint16_t)((float)f->max[k] * size);    /* (SIZE glides there: fdn_bend) */
         if (!s->seen)
             f->len[k] = f->to[k];
         f->g[k] = fm_db2lin(-60.0f * (float)f->to[k] / FDN_FS / rt);   /* Jot: same RT in every line */
@@ -618,111 +968,207 @@ static void fdn_update(fxslot_t *s)
     }
 }
 
-/* a line: a ring of its longest length, read len behind the write (at len == max, where it is about to write) */
-static inline float fdn_read(const int16_t *m, const fxs_fdn_t *f, int k)
+/* n ticks of line k while SIZE moves its end, a sample every fourth tick towards f->to (a bend): what comes out, damped, into o. A line is a ring of
+ * its longest length, read len behind the write (at len == max, where it is about to write) */
+static void fdn_bend(fxs_fdn_t *f, const int16_t *m, int k, float *o, int n)
 {
+    const float g = f->g[k], c = f->damp;
+    float z = f->lp[k];
     uint32_t i = f->w[k], len = f->len[k];
-    return (float)m[f->base[k] + (i >= len ? i - len : i + f->max[k] - len)] * IQ16;
+    int left = (int)(((uint32_t)k - f->tick - 1u) & 3u);     /* ticks until it moves */
+    m += f->base[k];
+    for (; n; n--, i++, o += ROW) {
+        if (!left--) {
+            len += len < f->to[k] ? 1u : len > f->to[k] ? ~0u : 0u;
+            left = 3;
+        }
+        z += ((float)m[i >= len ? i - len : i + f->max[k] - len] * g - z) * c;
+        *o = z;
+    }
+    f->len[k] = (uint16_t)len;
+    f->lp[k] = z;
 }
-static inline void fdn_write(int16_t *m, fxs_fdn_t *f, int k, float in)
+/* the predelay while PREDLY glides, a quarter of a sample at a time: a ring read pre_c behind the write */
+static void fdn_slide(fxs_fdn_t *f, int16_t *m, float *x, int n)
 {
-    uint32_t i = f->w[k];
-    m[f->base[k] + i] = to16(in);
-    f->w[k] = i + 1u >= f->max[k] ? 0u : i + 1u;
+    const uint32_t len = f->len[FDN_PRE];
+    uint32_t i = f->w[FDN_PRE];
+    m += f->base[FDN_PRE];
+    for (; n; n--, i++, x++) {
+        const float dd = f->pre_n - f->pre_c;
+        uint32_t d, q;
+        float fr, v;
+        f->pre_c = fm_fabsf(dd) <= 0.25f ? f->pre_n : f->pre_c + (dd > 0.0f ? 0.25f : -0.25f);
+        d = (uint32_t)f->pre_c;
+        fr = f->pre_c - (float)d;
+        q = i >= d ? i - d : i + len - d;
+        m[i] = st16(*x);
+        v = (float)m[q];
+        *x = v + ((float)m[q ? q - 1u : len - 1u] - v) * fr;
+    }
 }
-
-static void fdn_tick(fxslot_t *s, float x, float *ol, float *orr, int sizing)
+static void fdn_mix(float (*y)[ROW], int n)            /* the output, and the Hadamard */
+{
+#ifdef __PI32V2__
+    float *Y = y[0], *const E = y[n], a = Y[0], b = Y[2], c, d, e, f, g, p, q, s, t;
+    const float half = 0.5f;
+    PI32_HADAMARD(Y, E, a, b, c, d, e, f, g, p, q, s, t, half);
+#else
+    for (; n > 0; n--, y++) {
+        float *Y = *y, a0 = Y[0], a1 = Y[1], a2 = Y[2], a3 = Y[3], a4 = Y[4], a5 = Y[5], a6 = Y[6], a7 = Y[7], b;
+        Y[8] = a0 - a2 + a4 - a6 + 0.5f * (a1 - a5);
+        Y[9] = a1 - a3 + a5 - a7 + 0.5f * (a2 - a6);
+#define BF(p, q) (b = p - q, p = p + q, q = b)
+        BF(a0, a1); BF(a2, a3); BF(a4, a5); BF(a6, a7);
+        BF(a0, a2); BF(a1, a3); BF(a4, a6); BF(a5, a7);
+        BF(a0, a4); BF(a1, a5); BF(a2, a6); BF(a3, a7);
+#undef BF
+        Y[0] = a0; Y[1] = a1; Y[2] = a2; Y[3] = a3; Y[4] = a4; Y[5] = a5; Y[6] = a6; Y[7] = a7;
+    }
+#endif
+}
+/* n ticks whose lines don't wrap (n: at most f->room): line after line, not tick after tick. No line
+ * is shorter than HALF_T, so what a stretch reads is never what it writes. x: the input, in the lines' steps, as all of it
+ * is; x[-1] and x[n] are there too, free. */
+NOINL static void fdn_ticks(fxslot_t *s, float *x, float (*y)[ROW], int n)   /* (y[-1] and y[n] are free too) */
 {
     fxs_fdn_t *f = &s->m.fdn;
     int16_t *m = s->mem;
-    float y[FDN_N], a, b;
-    int k, h;
-    f->tick++;
-    if (sizing)                                        /* SIZE moves the lines' ends a sample at a time, two lines a tick: */
-        for (k = (int)(f->tick & 3u); k < FDN_N; k += 4)   /* a bend */
-            f->len[k] += f->len[k] < f->to[k] ? 1u : f->len[k] > f->to[k] ? ~0u : 0u;
-    /* predelay: a ring read pre_n behind the write (PREDLY glides, a quarter of a sample at a time) */
-    {
-        uint32_t i = f->w[FDN_PRE], len = f->len[FDN_PRE], d, r;
-        float fr;
-        if (f->pre_c != f->pre_n) {
-            float dd = f->pre_n - f->pre_c;
-            f->pre_c = fm_fabsf(dd) <= 0.25f ? f->pre_n : f->pre_c + (dd > 0.0f ? 0.25f : -0.25f);
+    int k, t;
+    if (f->pre_c != f->pre_n) {
+        fdn_slide(f, m, x, n);
+    } else {
+        const uint32_t i = f->w[FDN_PRE], d = (uint32_t)f->pre_c;
+        int16_t *w = m + f->base[FDN_PRE] + i;
+        line_run(w, i >= d ? w - d : w - d + f->len[FDN_PRE], x, n);
+    }
+    for (k = FDN_N; k < FDN_N + 4; k += 2)
+        slot_ap2(m + f->base[k] + f->w[k], m + f->base[k + 1] + f->w[k + 1], x, k < FDN_N + 2 ? 0.7f : 0.6f, n);
+    for (k = 0; k < FDN_N; k++) {
+        const uint32_t i = f->w[k], len = f->len[k];
+        const int16_t *q = m + f->base[k] + (i >= len ? i - len : i + f->max[k] - len);
+        const float g = f->g[k], c = f->damp;
+        float z = f->lp[k], *o;
+        if (len != f->to[k]) {
+            fdn_bend(f, m, k, &y[0][k], n);
+            continue;
         }
-        d = (uint32_t)f->pre_c;
-        fr = f->pre_c - (float)d;
-        r = i >= d ? i - d : i + len - d;
-        m[f->base[FDN_PRE] + i] = to16(x);
-        x = (float)m[f->base[FDN_PRE] + r] * IQ16;
-        if (fr != 0.0f)
-            x += ((float)m[f->base[FDN_PRE] + (r ? r - 1u : len - 1u)] * IQ16 - x) * fr;
-        f->w[FDN_PRE] = i + 1u >= len ? 0u : i + 1u;
+#ifdef __PI32V2__
+        int32_t h = *q++;
+        t = n;
+        o = &y[-1][k];
+        {
+            float a;
+            PI32_DAMP(t, q, o, h, a, z, g, c, ROW);
+        }
+        *o = z;
+#else
+        o = &y[0][k];
+        for (t = 0; t < n; t++, o += ROW) {
+            z += ((float)*q++ * g - z) * c;
+            *o = z;
+        }
+#endif
+        f->lp[k] = z;
     }
-    for (k = FDN_N; k < FDN_N + 4; k++) {              /* input diffusers: allpass, g 0.7 / 0.6 */
-        float gk = k < FDN_N + 2 ? 0.7f : 0.6f;
-        uint32_t i = f->w[k];
-        float d = (float)m[f->base[k] + i] * IQ16, v = x + gk * d;
-        m[f->base[k] + i] = to16(v);
-        x = d - gk * v;
-        f->w[k] = i + 1u >= f->len[k] ? 0u : i + 1u;
+    fdn_mix(y, n);
+#ifdef __PI32V2__
+    {
+        const float *X = x, half = 0.5f;
+        float *Y = x - 1, a = *X++, b = 0.0f;
+        t = n;
+        PI32_SCALE(t, X, Y, a, b, half);
+        *Y = b;
     }
-    for (k = 0; k < FDN_N; k++) {                      /* what comes out of each line, damped */
-        float v = fdn_read(m, f, k) * f->g[k];
-        f->lp[k] += (v - f->lp[k]) * f->damp;
-        y[k] = f->lp[k];
+#else
+    for (t = 0; t < n; t++)
+        x[t] *= 0.5f;
+#endif
+    for (k = 0; k < FDN_N; k++) {
+        int16_t *w = m + f->base[k] + f->w[k];
+        const float *o = &y[0][k], c = 0.35355339f;
+#ifdef __PI32V2__
+        const float *X = x;
+        float a = *o, b = *X++, u;
+        int32_t p;
+        w--;
+        p = *w;
+        o += ROW;
+        t = n;
+        if (k & 1)
+            PI32_MIXW(t, w, o, X, a, b, p, u, c, "-", ROW);
+        else
+            PI32_MIXW(t, w, o, X, a, b, p, u, c, "+", ROW);
+        *w = (int16_t)p;
+#else
+        for (t = 0; t < n; t++, o += ROW)
+            *w++ = st16(k & 1 ? *o * c - x[t] : *o * c + x[t]);
+#endif
     }
-    *ol = y[0] - y[2] + y[4] - y[6] + 0.5f * (y[1] - y[5]);
-    *orr = y[1] - y[3] + y[5] - y[7] + 0.5f * (y[2] - y[6]);
-    for (h = 1; h < FDN_N; h <<= 1)                    /* Hadamard: fast butterflies, scaled below */
-        for (k = 0; k < FDN_N; k++)
-            if (!(k & h)) {
-                a = y[k]; b = y[k + h];
-                y[k] = a + b; y[k + h] = a - b;
-            }
+    for (k = 0; k < FDN_N + 5; k++) {
+        const uint32_t i = f->w[k] + (uint32_t)n;
+        f->w[k] = f->room == n && i >= (k < FDN_N ? f->max[k] : f->len[k]) ? 0u : i;
+    }
+    f->tick += (uint8_t)n;
+    f->room -= n;
+}
+/* how many ticks until a line wraps: what fdn_ticks may do at once */
+NOINL static int fdn_room(const fxs_fdn_t *f)
+{
+    uint32_t c = 4096u, k, i, len, q;
+    for (k = 0; k < FDN_N; k++) {
+        i = f->w[k];
+        len = f->len[k];
+        q = i >= len ? len : len - i;                  /* its write's and its read's ends (fdn_bend's read finds its way) */
+        i = f->max[k] - i;
+        i = q < i && len == f->to[k] ? q : i;
+        c = i < c ? i : c;
+    }
+    for (; k < FDN_N + 5; k++) {
+        i = f->len[k] - f->w[k];
+        c = i < c ? i : c;
+    }
+    q = (uint32_t)f->pre_c;
+    i = f->w[FDN_PRE];
+    if (i < q && f->pre_c == f->pre_n)
+        c = q - i < c ? q - i : c;
+    return (int)c;
+}
+static int fdn_moves(const fxs_fdn_t *f)               /* SIZE or PREDLY is on its way */
+{
+    int k, m = f->pre_c != f->pre_n;
     for (k = 0; k < FDN_N; k++)
-        fdn_write(m, f, k, y[k] * 0.35355339f + (k & 1 ? -x : x) * 0.5f);
+        m |= f->len[k] != f->to[k];
+    return m;
+}
+static void fdn_half(fxslot_t *s, float *x, float (*y)[ROW], int n)
+{
+    fxs_fdn_t *f = &s->m.fdn;
+    while (n > 0) {
+        DSP_POLL();
+        const int moves = f->room <= 0 && fdn_moves(f);
+        int k;
+        if (f->room <= 0)
+            f->room = fdn_room(f);
+        k = f->room < n ? f->room : n;
+        fdn_ticks(s, x, y, k);
+        if (moves)                                     /* (at rest, what may be done at once is another number) */
+            f->room = 0;
+        x += k;
+        y += k;
+        n -= k;
+    }
 }
 
 static void fdn_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
 {
     fxs_fdn_t *f = &s->m.fdn;
-    float g = s->lcur;                                 /* LEVEL, gliding over the stretch */
-    const float dg = (s->level - g) / (float)n;
-    const int gated = s->model == FXS_GATED;
-    int i, k, sizing = 0;
+    int k;
+    half_run(s, &f->half_in, &f->phase, fdn_half, s->model == FXS_GATED ? f : 0, in, out_l, out_r, n);
+    if (s->more)
+        return;
     for (k = 0; k < FDN_N; k++)
-        sizing |= f->len[k] != f->to[k];
-    for (i = 0; i < n; i++) {
-        float x = in[i], gg = g += dg;
-        if (gated) {                                   /* the gate, keyed by the send itself, lows and all */
-            float ax = fm_fabsf(in[i]);
-            f->env = ax > f->env ? ax : f->env * 0.9995f;
-            if (f->env > 0.05f)
-                f->hold_c = f->hold_n;                 /* a hit (re)opens it and starts the hold */
-            if (f->hold_c > 0.0f) {
-                f->hold_c -= 1.0f;
-                f->gate += (1.0f - f->gate) * 0.05f;   /* opens in ~0.5 ms */
-            } else {
-                f->gate -= f->gate * f->rel_k;         /* then shuts */
-            }
-            gg *= f->gate;
-        }
-        if (f->phase) {
-            float l, r;
-            fdn_tick(s, lowcut(s, 0.5f * (x + f->half_in)), &l, &r, sizing);
-            f->out_l0 = f->out_l1; f->out_r0 = f->out_r1;
-            f->out_l1 = l; f->out_r1 = r;
-            out_l[i] += f->out_l0 * gg;
-            out_r[i] += f->out_r0 * gg;
-        } else {
-            f->half_in = x;
-            out_l[i] += 0.5f * (f->out_l0 + f->out_l1) * gg;
-            out_r[i] += 0.5f * (f->out_r0 + f->out_r1) * gg;
-        }
-        f->phase ^= 1u;
-    }
-    for (k = 0; k < FDN_N; k++)
-        f->lp[k] = fm_flush(f->lp[k]);
+        f->lp[k] = flush_st(f->lp[k]);
     f->env = fm_flush(f->env);
     f->gate = fm_flush(f->gate);
     lowcut_flush(s);
@@ -801,6 +1247,8 @@ static void ep3_process(fxslot_t *s, const float *in, float *out_l, float *out_r
         out_r[i] += o * g;
         e->phase ^= 1u;
     }
+    if (s->more)
+        return;
     e->tz = fm_flush(e->tz);
     e->hz = fm_flush(e->hz);
 }
@@ -825,14 +1273,6 @@ uint32_t fxslot_mem_bytes(int model)
         return fdn_layout(&f) * 2u;
     }
     return 0;
-}
-
-static void clear(void *p, uint32_t bytes)
-{
-    uint8_t *b = (uint8_t *)p;
-    uint32_t i;
-    for (i = 0; i < bytes; i++)
-        b[i] = 0;
 }
 
 static void update(fxslot_t *s)
@@ -864,15 +1304,15 @@ void fxslot_attach(fxslot_t *s, int16_t *mem, uint32_t bytes)
 {
     int model = s->pot[FXS_MODEL], i;
     ease_out(s);
-    clear(&s->m, sizeof s->m);
-    clear(s->lcs, sizeof s->lcs);
+    pi32_clear(&s->m, sizeof s->m);
+    pi32_clear(s->lcs, sizeof s->lcs);
     s->mem = mem;
     s->mem_len = bytes / 2u;
     s->model = (uint8_t)model;
     if (mem && bytes < fxslot_mem_bytes(model))
         s->model = FXS_OFF;                            /* (the caller couldn't find the room) */
     if (s->model != FXS_OFF && mem)
-        clear(mem, bytes);
+        pi32_clear(mem, bytes);
     if (s->model == FXS_PLATE)
         plate_layout(&s->m.plate);
     else if (s->model == FXS_BBD)
@@ -893,7 +1333,7 @@ void fxslot_ease_in(fxslot_t *s) { s->fin = 0.0f; }
 void fxslot_init(fxslot_t *s)
 {
     int i;
-    clear(s, sizeof *s);
+    pi32_clear(s, sizeof *s);
     for (i = 0; i < FXS_NPOTS; i++)
         s->pot[i] = s->now[i] = fxslot_param(FXS_OFF, i)->def;
     update(s);
@@ -957,10 +1397,12 @@ static void take_over(fxslot_t *s)
     update(s);
 }
 
-void fxslot_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n)
+void fxslot_process(fxslot_t *s, const float *in, float *out_l, float *out_r, int n) { fxslot_process_on(s, in, out_l, out_r, n, 0); }
+void fxslot_process_on(fxslot_t *s, const float *in, float *out_l, float *out_r, int n, int more)
 {
+    s->at = 0;                                         /* (a stretch's pieces begin at 64s) */
     while (n > 0) {
-        int k = n;
+        int k = n, strided = 0;                        /* (strided: a stretch of its own) */
         if (!s->mem || s->model == FXS_OFF || s->model != s->pot[FXS_MODEL]) {
             ease_out(s);
         } else {
@@ -969,6 +1411,7 @@ void fxslot_process(fxslot_t *s, const float *in, float *out_l, float *out_r, in
             if (s->fin < 1.0f) {
                 int i, any = 0;
                 k = n < SEG ? n : SEG;
+                strided = 1;
                 for (i = 0; i < k; i++) {
                     any |= in[i] != 0.0f;
                     tmp[i] = in[i] * s->fin * s->fin;
@@ -980,18 +1423,21 @@ void fxslot_process(fxslot_t *s, const float *in, float *out_l, float *out_r, in
             }
             if (s->dirty) {
                 k = n < SEG ? n : SEG;
+                strided = 1;
                 take_over(s);
             }
             ln = out_l[k - 1];
             rn = out_r[k - 1];
+            s->more = (uint8_t)(more && !strided);
             run(s, x, out_l, out_r, k);
             s->lcur = s->level;
             s->seen = 1;
             s->last[0] = out_l[k - 1] - ln;
             s->last[1] = out_r[k - 1] - rn;
         }
-        dck_run(&s->dck[0], out_l, k);
-        dck_run(&s->dck[1], out_r, k);
+        dck_run_on(&s->dck[0], out_l, k, more && !strided);
+        dck_run_on(&s->dck[1], out_r, k, more && !strided);
+        s->at = (uint8_t)((s->at + k) & 31);
         in += k;
         out_l += k;
         out_r += k;

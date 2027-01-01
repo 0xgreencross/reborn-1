@@ -96,11 +96,11 @@ static inline __attribute__((always_inline)) void fm1__led_lines(uint32_t rowmas
                               (rowmask >> 4 & 1u) << 9;
 }
 
-static inline __attribute__((always_inline)) void fm1__sr_word(uint32_t w)   /* PA4 data, PA3 clock, PA1 latch */
+static inline __attribute__((always_inline)) void fm1__sr_bits(uint32_t w, uint32_t n)   /* w's bits 15 down, n of them. PA4 data, PA3 clock, PA1 latch */
 {
     uint32_t i, o = FM1_PR(FM1_PA, FM1_OUT) & ~(1u << 4 | 1u << 3 | 1u << 1), d = 0;
     FM1_PR(FM1_PA, FM1_OUT) = o;
-    for (i = 0; i < 16u; i++, w <<= 1) {
+    for (i = n; i; i--, w <<= 1) {
         if ((w >> 15 & 1u) != d) {                 /* the data line, before the clock rises */
             d ^= 1u;
             FM1_PR(FM1_PA, FM1_OUT) = o | d << 4;
@@ -114,6 +114,7 @@ static inline __attribute__((always_inline)) void fm1__sr_word(uint32_t w)   /* 
     (void)FM1_PR(FM1_PA, FM1_OUT);
     FM1_PR(FM1_PA, FM1_OUT) = o | d << 4;
 }
+#define fm1__sr_word(w) fm1__sr_bits(w, 16u)
 
 static inline __attribute__((always_inline)) uint32_t fm1__rows(void)
 {
@@ -193,6 +194,7 @@ static void fm1__key(uint32_t id, uint32_t closed)
     }
 }
 
+static uint8_t fm1__moved = 1, fm1__calm;       /* a row reads otherwise than a frame ago; nothing is being counted (fm1__frame) */
 static void fm1__frame(void);
 
 static void fm1_input_scan(void)
@@ -212,11 +214,13 @@ static void fm1_input_scan(void)
 
 static void fm1__frame(void)
 {
-    uint32_t p, r, e;
+    uint32_t p, r, e, calm = 1;
     for (p = 0; p < FM1_NCOL; p++)
         for (r = 1; r < 5u; r++)
             if (FM1_KEYMAP[r][p] >= 0)
                 fm1__key((uint32_t)FM1_KEYMAP[r][p], (fm1_in.raw[p] >> r) & 1u);
+    for (p = 0; p < FM1_NKEY; p++)
+        calm &= fm1_in.cnt[p] == 0 || fm1_in.cnt[p] == FM1_DEBOUNCE;
     for (e = 0; e < FM1_NENC; e++) {               /* quadrature decoder + detents */
         const uint8_t *m = FM1_ENC[e];
         uint32_t cur = ((fm1_in.raw[m[0]] >> m[1]) & 1u) << 1 | ((fm1_in.raw[m[2]] >> m[3]) & 1u);
@@ -254,6 +258,7 @@ static void fm1__frame(void)
             fm1_in.enc_rest[e] = (uint8_t)(1u << h | (fm1_in.enc_stc[e] >= 3u &&
                                                        fm1_in.enc_stc[e] * 3u >= fm1_in.enc_sth[e] ? 1u << (h ^ 3u) : 0u));
         }
+        calm &= fm1_in.enc_still[e] == 255u;
         if (cur == fm1_in.enc_prev[e])
             continue;
         idx = (uint32_t)fm1_in.enc_prev[e] << 2 | cur;
@@ -276,10 +281,12 @@ static void fm1__frame(void)
         }
     }
     fm1_in.frames++;
+    fm1__calm = (uint8_t)calm;
+    fm1__moved = 0;
 }
 
 /* one column per call, from a timer ISR (see top) */
-static uint8_t fm1__tick_col;
+static uint8_t fm1__tick_col, fm1__sr_moves;     /* (.._moves: the shift register holds what the tick before put there) */
 #ifndef FM1_INPUT_FRAME
 #define FM1_INPUT_FRAME() fm1__frame()              /* (x0x.c: by address, the tick runs from RAM) */
 #endif
@@ -287,14 +294,31 @@ static inline __attribute__((always_inline)) void fm1_input_tick(void)
 {
     uint32_t p = fm1__tick_col, n = p + 1u == FM1_NCOL ? 0u : p + 1u;
     fm1__led_lines(0);
-    fm1_in.raw[p] = (uint8_t)fm1__rows();          /* column p has been latched one tick */
-    fm1__sr_word(0xFFFFu ^ (1u << n) ^ (n < 2u ? 1u << (11u + n) : 0u));
+    {
+        const uint8_t now = (uint8_t)fm1__rows();  /* column p has been latched one tick */
+        fm1__moved |= now ^ fm1_in.raw[p];
+        fm1_in.raw[p] = now;
+    }
+    /* The register still holds the last column's word, its one low bit a place short of this column's: one clock moves it there, and a
+     * new low bit at column 0 (the last column's goes on to 11 and 12, which are low with 0 and 1). At column 2, where that one has to
+     * go, the whole word. Sixteen clocks each time took several microseconds, 10,000 times a second, in the middle of the render. */
+    const uint32_t whole = n == 2u || !fm1__sr_moves;
+    uint32_t w = 0xFFFFu ^ (n < 2u ? 0x801u : 1u) << n, bits = 16;
+    if (!whole) {                                  /* (only its last bit) */
+        w <<= 15;
+        bits = 1;
+    }
+    fm1__sr_moves |= n == 2u;
+    fm1__sr_bits(w, bits);
     fm1__led_lines(fm1_led[n] | (fm1_led_dim_div && fm1__dim_frame == 0u ? fm1_led_dim[n] : 0u));
     fm1__tick_col = (uint8_t)n;
     if (n == 0u) {
         if (++fm1__dim_frame >= fm1_led_dim_div)
             fm1__dim_frame = 0;
-        FM1_INPUT_FRAME();
+        if (fm1__moved | !fm1__calm)
+            FM1_INPUT_FRAME();
+        else                                       /* every key, button and knob as it was, and at rest for longer than is counted: */
+            fm1_in.frames++;                       /* the frame would change nothing else */
     }
 }
 

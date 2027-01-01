@@ -204,6 +204,7 @@ void bass303_render(bass303_t *b, float *out, int n);
 /* Volume, Drive and the drive type over another voice (ReBorn-1's RB-1 model, dsp/rb303.c): io
  * holds that voice at the level this one has before its Volume, and gets the output, as this
  * voice's own render would give it. The pots are this voice's (bass303_set). */
+int bass303_drive_cost(const bass303_t *b);   /* in hundreds of ticks a block, about (engine.c core_split) */
 void bass303_post(bass303_t *b, float *io, int n);
 /* the engine's overload guard: 1 = no oversampling from the next block (~12 % of the worst case
  * on the FM-1; some aliasing on bright, resonant notes), 0 = back to BASS303_OS */

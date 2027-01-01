@@ -211,7 +211,7 @@ static inline float d9_tanh(float u)
     if (a >= (float)X0X_TANH_N) {
         t = 1.0f;
     } else {
-        const int32_t i = (int32_t)a;
+        const int32_t i = FM_IDX((int32_t)a, X0X_TANH_N - 1);
         const float fr = a - (float)i;
         t = x0x_tanh_tab[i] + (x0x_tanh_tab[i + 1] - x0x_tanh_tab[i]) * fr;
     }
@@ -310,6 +310,116 @@ D9_INLINE float d9_shape(const d9_shape_t *s, float x, float *st)
     if (s->type == 0)                       /* Diode: every voice's default */
         return d9_tanh(s->k * x) * s->g;
     return d9_shape_other(s, x, st);
+}
+
+#include "../../hal/pi32_tanh.h"
+/* one sample of S on o[], two a turn: a turn's jump costs as much as four sums */
+#define D9_TWO(S) if (n & 1) { S(*o) o++; } for (; o != end; o += 2) { S(o[0]) S(o[1]) }
+/* o[] = d9_shape(o[] * in) * out for a whole stretch, to the bit (fixed gains are multiplied together first: to the last
+ * bits): one loop for each type, so that no sample asks which. st: crush's own state */
+D9_NOINLINE void d9_shape_run(const d9_shape_t *s, float *o, int n, float in, float out, float *st)
+{
+    const float k = s->k, g = s->g, c1 = s->c1, c2 = s->c2;
+    float *const end = o + n;
+    if (n <= 0)
+        return;
+    switch (s->type) {
+    default: {                                            /* 0: the 909's diode pair; 1: asymmetric */
+        const float *const tab = x0x_tanh_tab;
+        if (s->type != 1) {
+            const float i1 = in * k * X0X_TANH_SCALE, g1 = g * out;
+#ifdef __PI32V2__
+            pi32_tanh(o, n, tab, i1, g1);
+#else
+            do {
+                fm_bits_t u, t;
+                float a;
+                u.f = *o * i1;
+                a = fm_fabsf(u.f);
+                t.f = 1.0f;
+                if (a < (float)X0X_TANH_N) {
+                    const int32_t i = (int32_t)a;
+                    t.f = tab[i] + (tab[i + 1] - tab[i]) * (a - (float)i);
+                }
+                t.u |= u.u & 0x80000000u;
+                *o++ = t.f * g1;
+            } while (o != end);
+#endif
+            break;
+        }
+        const float b = 0.35f, e = 0.33638f, i1 = in * k, g1 = 0.958f * g * out;
+        do {
+            const float x = *o * i1 + b;
+            fm_bits_t u, t;
+            float a;
+            u.f = x;
+            a = fm_fabsf(x) * X0X_TANH_SCALE;
+            t.f = 1.0f;
+            if (a < (float)X0X_TANH_N) {
+                const int32_t i = (int32_t)a;
+                const float *const p = tab + i;
+                t.f = p[0] + (p[1] - p[0]) * (a - (float)i);
+            }
+            t.u |= u.u & 0x80000000u;
+            *o++ = (t.f - e) * g1;
+        } while (o != end);
+        break;
+    }
+    case 2: {
+        const float w = 0.65f * c2, ik = in * k, c = c1 / (k * k), A = (1.0f - w) * c2 * in * g * out, W = w * 1.35f * g * out;
+#define D9_S2(o) { const float y = (o), z = y * ik, u = z + z * z * c; (o) = y * A + u / (1.0f + fm_fabsf(u)) * W; }
+        D9_TWO(D9_S2)
+        break;
+    }
+    case 3: {
+        const float ik = in * c2, A = (1.0f - c1) * in * out, W = c1 * 1.05f * out, Z = 0.18033f * W;
+#define D9_S3(o) { const float y = (o), u = y * ik + 0.22f; (o) = y * A + (u / (1.0f + fm_fabsf(u)) * W - Z); }
+        D9_TWO(D9_S3)
+        break;
+    }
+    case 4: {
+        const float ik = in * k, G = 1.5f / 1.479f * out, T = G * (1.0f / 3.0f), Z = (0.12f - (0.12f * 0.12f * 0.12f) / 3.0f) * G;
+#define D9_S4(o) { const float u = fm_clampf((o) * ik + 0.12f, -1.0f, 1.0f); (o) = (G - u * u * T) * u - Z; }
+        D9_TWO(D9_S4)
+        break;
+    }
+    case 6: {
+        const float ic = in * c1;
+        float q = st[0], c = st[1], y = q * out;
+        if (c2 >= 3.0f)                                       /* most are held: the new ones stand out of the way */
+            for (; end - o >= 4; o += 4) {
+#define D9_S6(i) c += 1.0f; if (__builtin_expect(c >= c2, 0)) { c -= c2; q = fm_floorf(o[i] * ic + 0.5f) * g; y = q * out; } o[i] = y;
+                D9_S6(0) D9_S6(1) D9_S6(2) D9_S6(3)
+            }
+        for (; o != end; o++) {
+            c += 1.0f;
+            if (c >= c2) {
+                c -= c2;
+                q = fm_floorf(*o * ic + 0.5f) * g;
+                y = q * out;
+            }
+            *o = y;
+        }
+        st[0] = q;
+        st[1] = c;
+        break;
+    }
+    case 5:
+    {
+        const float ik = in * k, V = 0.62f * g * out, W = 0.38f * g * out;
+        do {
+            const float x = *o * ik, body = fm_clampf(x, -1.0f, 1.0f);
+            float v = x;
+            int i;
+            if (v != body)
+                for (i = 0; i < 3; i++) {
+                    if (v > 1.0f) v = 2.0f - v;
+                    if (v < -1.0f) v = -2.0f - v;
+                }
+            *o++ = V * v + W * body;
+        } while (o != end);
+    }
+    }
 }
 
 /* ===================================================================== */

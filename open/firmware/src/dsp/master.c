@@ -15,6 +15,8 @@
 #include "master.h"
 #include "db10.h"
 #include "fastmath.h"
+#include "../../hal/pi32_mix.h"
+#include "../../hal/pi32_master.h"
 
 #define FS 44100.0f
 
@@ -333,92 +335,173 @@ void master_process(master_t *m, float *x, int n, float volume)
     m->gr_view = grmax > m->gr_view ? grmax : m->gr_view * 0.93f;   /* the meter: peak, falling */
 }
 
-/* the limiter's last stage: a soft knee over 0.89 (master_process spells it out) */
-static inline float soft_ceiling(float s)
+/* the compressor, in place; returns the most the gain was reduced, dB. What moves is in locals: a write to xl or xr can't change it */
+static __attribute__((noinline)) float comp_part(master_t *m, float *xl, float *xr, int n)
 {
-    if (s > 0.89f || s < -0.89f)
-        s = s > 0.0f ? 0.89f + 0.11f * fm_tanhf((s - 0.89f) * 9.0f) : -0.89f - 0.11f * fm_tanhf((-s - 0.89f) * 9.0f);
-    return s;
+    const float hold = m->hold_on ? m->gr_pk : 0.0f, hk = m->hold_on ? 0.002f : 0.0002f;   /* in ~11 ms, out ~110 */
+    const float ad = m->a_det, bd = 0.5f * (1.0f - ad), aa = m->a_att, ba = 1.0f - aa, ar = m->a_rel, br = 1.0f - ar, ap = m->a_pump, bp = 1.0f - ap;
+    float ms = m->ms, gr = m->gr, want = m->want, pump = m->pump, tgt = m->pump_tgt, hd = m->hold_db, gl = m->g_lin, gs = m->g_step, mix = m->mix_c, grmax = 0.0f;
+    int i, cr = m->cr;
+    for (i = 0; i < n; i++) {
+        const float s = xl[i], sr = xr[i];
+        float total;
+        /* the level: mean square over ~8 ms, not of each sample. Read sample by sample
+         * (|x|), the reduction chased every cycle of a bass note and grabbed each kick within a
+         * millisecond: audio-rate gain movement, heard as clicks. A sine reads 3 dB under its peak: the level
+         * of one side of a sound panned hard, which is what the middle has to match (master_process_st) */
+        /* the louder side's power, at half: a sound in the middle is turned down as one panned hard is, not
+         * more (both sides' sum read a centred kick 3 dB hotter, and it came out 2 dB lower and duller) */
+        ms = ad * ms + bd * fm_maxf(s * s, sr * sr);
+        if (cr == 0) {                                   /* the static curve, every MST_CR samples */
+            const float lv = 2.0f * ms;
+            glide_knobs(m);
+            mix = m->mix_c;
+            want = (lv > 1e-12f && m->slope_c > 0.0f) ? gr_of(m, 3.0103f * fm_log2f(lv)) : 0.0f;
+        }
+        gr = want > gr ? aa * gr + ba * want : ar * gr + br * want;
+        if (tgt > pump) {                                /* PUMP: rise to the kick's depth ... */
+            pump = ap * pump + bp * tgt;
+            if (tgt - pump < 0.05f)
+                tgt = 0.0f;                              /* ... then let go: the release swells back */
+        } else
+            pump = ar * pump;
+        total = gr + pump;
+        if (hd != hold) {
+            hd += (hold - hd) * hk;
+            if (fm_fabsf(hold - hd) < 1e-3f)
+                hd = hold;
+        }
+        total = fm_maxf(total, hd);
+        if (total > grmax)
+            grmax = total;
+        if (cr == 0) {                                   /* the gain, linear, ramped over MST_CR samples */
+            gs = (m->mk_c * fm_db2lin(-total) - gl) * (1.0f / MST_CR);
+            cr = MST_CR;
+        }
+        cr--;
+        gl += gs;
+        xl[i] = s + (s * gl - s) * mix;
+        xr[i] = sr + (sr * gl - sr) * mix;
+    }
+    m->ms = fm_flush(ms);
+    m->gr = gr;
+    m->want = want;
+    m->pump = fm_flush(pump);
+    m->pump_tgt = tgt;
+    m->hold_db = hd;
+    m->g_lin = gl;
+    m->g_step = gs;
+    m->cr = (uint8_t)cr;
+    return grmax;
 }
-
-/* the compressor and the filter, in place; returns the most the gain was reduced, dB */
+/* pi32_down while PUMP rises to the kick's depth, *tg; it lets go from there */
+static __attribute__((noinline)) void down_up(float *p, int n, const float *k, float aa, float ar, float *s, float ap, float *tg)
+{
+    const float bp = 1.0f - ap, hd = s[2];
+    float gr = s[0], pump = s[1], pk = s[3], tgt = *tg;
+    int i;
+    for (; n > 0; n -= 4) {
+        const float w = *p, x = k[0] * w, y = k[1] * w;
+        for (i = 0; i < 4; i++) {
+            float t;
+            gr = w > gr ? aa * gr + x : ar * gr + y;
+            if (tgt > pump) {
+                pump = ap * pump + bp * tgt;
+                if (tgt - pump < 0.05f)
+                    tgt = 0.0f;
+            } else
+                pump = ar * pump;
+            t = fm_maxf(gr + pump, hd);
+            pk = fm_maxf(t, pk);
+            if (!i)
+                *p++ = t;
+        }
+    }
+    s[0] = gr;
+    s[1] = pump;
+    s[3] = pk;
+    *tg = tgt;
+}
+/* the compressor where no knob of it glides, in passes over groups of MST_CR samples (hal/pi32_master.h) */
+static float comp_even(master_t *m, float *xl, float *xr, int n)
+{
+    static const float two[10] = {0.0f, 0.0f, 0.5f, 1.534580891e-04f, 1.339993158e-03f, 9.618488972e-03f, 5.550328776e-02f, 2.402264689e-01f,
+                                  6.931472057e-01f, 1.0f};
+    const float ad = m->a_det, k[2] = {1.0f - m->a_att, 1.0f - m->a_rel};
+    float p[16], st[4] = {m->gr, m->pump, m->hold_db, 0.0f}, want = m->want;
+    int i;
+    for (; n > 0; n -= i, xl += i, xr += i) {
+        const int c = n < 64 ? n : 64;
+        m->ms = pi32_ms(p, xl, xr, c, m->ms, ad, 0.5f * (1.0f - ad));
+        for (i = 0; i < c >> 2; i++) {
+            const float lv = 2.0f * p[i];
+            p[i] = want = lv > 1e-12f && m->slope_c > 0.0f ? gr_of(m, 3.0103f * fm_log2f(lv)) : 0.0f;
+        }
+        if (m->pump_tgt > 0.0f)
+            down_up(p, c, k, m->a_att, m->a_rel, st, m->a_pump, &m->pump_tgt);
+        else
+            pi32_down(p, c, k, m->a_att, m->a_rel, st);
+        pi32_undb(p, c, two, m->mk_c);
+        m->g_lin = pi32_ride(xl, xr, p, c, m->g_lin, m->mix_c, &m->g_step);
+        i = c;
+    }
+    m->ms = fm_flush(m->ms);
+    m->gr = st[0];
+    m->want = want;
+    m->pump = fm_flush(st[1]);
+    return st[3];
+}
+/* the filter, one side; the cutoff glides alike on both */
+static __attribute__((noinline)) void filt_part(master_t *m, float *x, int n, float *z1, float *z2, float *pg, float *pa)
+{
+    const int mode = m->mode;
+    const float k = m->k, gt = m->g_t, *end = x + n;
+    float g = m->g, a1 = m->a1, ga = g * a1, ic1 = *z1, ic2 = *z2;
+    for (; x != end; x++) {
+        const float s = *x;
+        float v1, v2;
+        if (g != gt) {                                   /* the cutoff moving: its coefficient too */
+            g += (gt - g) * 0.0078125f;
+            if (fm_fabsf(gt - g) < 1e-5f * gt)
+                g = gt;
+            a1 = 1.0f / (1.0f + g * (g + k));
+            ga = g * a1;
+        }
+        v1 = a1 * ic1 + ga * (s - ic2);
+        v2 = ic2 + g * v1;
+        ic1 = 2.0f * v1 - ic1;
+        ic2 = 2.0f * v2 - ic2;
+        *x = mode == 1 ? v2 : mode == 2 ? v1 : s - k * v1 - v2;
+    }
+    *z1 = fm_flush(ic1);
+    *z2 = fm_flush(ic2);
+    *pg = g;
+    *pa = a1;
+}
+/* the compressor and the filter, in place */
 static float comp_filt(master_t *m, float *xl, float *xr, int n)
 {
-    int i, mode = m->mode;
-    float k = m->k, grmax = 0.0f;
-    const float hold = m->hold_on ? m->gr_pk : 0.0f, hk = m->hold_on ? 0.002f : 0.0002f;   /* in ~11 ms, out ~110 */
-    for (i = 0; (m->comp_on || mode) && i < n; i++) {
-        float s = xl[i], sr = xr[i];
-        if (m->comp_on) {
-            float lv, want, total, wet;
-            /* the level: mean square over ~8 ms, not of each sample. Read sample by sample
-             * (|x|), the reduction chased every cycle of a bass note and grabbed each kick within a
-             * millisecond: audio-rate gain movement, heard as clicks. A sine reads 3 dB under its peak: the level
-             * of one side of a sound panned hard, which is what the middle has to match (master_process_st) */
-            /* the louder side's power, at half: a sound in the middle is turned down as one panned hard is, not
-             * more (both sides' sum read a centred kick 3 dB hotter, and it came out 2 dB lower and duller) */
-            m->ms = fm_flush(m->a_det * m->ms + 0.5f * (1.0f - m->a_det) * fm_maxf(s * s, sr * sr));
-            if (m->cr == 0) {                                /* the static curve, every MST_CR samples */
-                lv = 2.0f * m->ms;
-                glide_knobs(m);
-                m->want = (lv > 1e-12f && m->slope_c > 0.0f) ? gr_of(m, 3.0103f * fm_log2f(lv)) : 0.0f;
-            }
-            want = m->want;
-            m->gr = want > m->gr ? m->a_att * m->gr + (1.0f - m->a_att) * want
-                                 : m->a_rel * m->gr + (1.0f - m->a_rel) * want;
-            if (m->pump_tgt > m->pump) {                     /* PUMP: rise to the kick's depth ... */
-                m->pump = m->a_pump * m->pump + (1.0f - m->a_pump) * m->pump_tgt;
-                if (m->pump_tgt - m->pump < 0.05f)
-                    m->pump_tgt = 0.0f;                      /* ... then let go: the release swells back */
-            } else {
-                m->pump = fm_flush(m->a_rel * m->pump);
-            }
-            total = m->gr + m->pump;
-            if (m->hold_db != hold) {
-                m->hold_db += (hold - m->hold_db) * hk;
-                if (fm_fabsf(hold - m->hold_db) < 1e-3f)
-                    m->hold_db = hold;
-            }
-            total = fm_maxf(total, m->hold_db);
-            if (total > grmax)
-                grmax = total;
-            if (m->cr == 0) {                                /* the gain, linear, ramped over MST_CR samples */
-                m->g_step = (m->mk_c * fm_db2lin(-total) - m->g_lin) * (1.0f / MST_CR);
-                m->cr = MST_CR;
-            }
-            m->cr--;
-            m->g_lin += m->g_step;
-            wet = s * m->g_lin;
-            s = s + (wet - s) * m->mix_c;
-            wet = sr * m->g_lin;
-            sr = sr + (wet - sr) * m->mix_c;
-        }
-        if (mode) {
-            float g = m->g, a1;
-            if (g != m->g_t) {                               /* the cutoff moving: its coefficient too */
-                g = m->g += (m->g_t - m->g) * 0.0078125f;
-                if (fm_fabsf(m->g_t - g) < 1e-5f * m->g_t)
-                    g = m->g = m->g_t;
-                m->a1 = 1.0f / (1.0f + g * (g + k));
-            }
-            a1 = m->a1;
-            float v3 = s - m->ic2;
-            float v1 = a1 * m->ic1 + g * a1 * v3;
-            float v2 = m->ic2 + g * v1;
-            m->ic1 = fm_flush(2.0f * v1 - m->ic1);
-            m->ic2 = fm_flush(2.0f * v2 - m->ic2);
-            s = mode == 1 ? v2 : mode == 2 ? v1 : s - k * v1 - v2;
-            v3 = sr - m->ic2r;
-            v1 = a1 * m->ic1r + g * a1 * v3;
-            v2 = m->ic2r + g * v1;
-            m->ic1r = fm_flush(2.0f * v1 - m->ic1r);
-            m->ic2r = fm_flush(2.0f * v2 - m->ic2r);
-            sr = mode == 1 ? v2 : mode == 2 ? v1 : sr - k * v1 - v2;
-        }
-        xl[i] = s;
-        xr[i] = sr;
-    }
-    if (!mode) {                                     /* off, it stands as if the input had been here for ever: coming */
+    const float grmax = !m->comp_on ? 0.0f
+        : !(n & 3) && !m->cr && m->hold_db == (m->hold_on ? m->gr_pk : 0.0f) && m->thr_c == m->thr_db && m->slope_c == m->slope &&
+          m->mk_c == m->makeup && m->mix_c == m->mix ? comp_even(m, xl, xr, n) : comp_part(m, xl, xr, n);
+    if (m->mode & 1 && m->g == m->g_t && !(n & 1)) {
+        float z[2] = {m->ic1, m->ic2};
+        pi32_svf(xl, n, m->g, m->a1, m->k, m->mode == 3, z);
+        m->ic1 = z[0];
+        m->ic2 = z[1];
+        z[0] = m->ic1r;
+        z[1] = m->ic2r;
+        pi32_svf(xr, n, m->g, m->a1, m->k, m->mode == 3, z);
+        m->ic1r = z[0];
+        m->ic2r = z[1];
+    } else if (m->mode) {
+        float g = m->g, a1 = m->a1;
+        int ch;
+        for (ch = 0; ch < 2; ch++)
+            filt_part(m, ch ? xr : xl, n, ch ? &m->ic1r : &m->ic1, ch ? &m->ic2r : &m->ic2, &g, &a1);
+        m->g = g;
+        m->a1 = a1;
+    } else {                                         /* off, it stands as if the input had been here for ever: coming */
         m->ic1 = m->ic1r = 0.0f;                     /* on, it does not start with a jump */
         m->ic2 = xl[n - 1];
         m->ic2r = xr[n - 1];
@@ -434,13 +517,90 @@ typedef struct {
     uint8_t cr;
 } cf_state_t;
 
-void master_process_st(master_t *m, float *xl, float *xr, int n, float volume)
+/* the rarer turns of the limiter, out of its loop: a peak over full scale, one over the ceiling's knee, the inverse of a new top level */
+static __attribute__((noinline)) float peak_over(float s) { const float y = 1.0f + fm_tanhf(fm_fabsf(s) - 1.0f); return s > 0.0f ? y : -y; }
+static __attribute__((noinline)) float knee_over(float s) { const float y = 0.89f + 0.11f * fm_tanhf((fm_fabsf(s) - 0.89f) * 9.0f); return s > 0.0f ? y : -y; }
+static __attribute__((noinline)) float inv_top(float a) { return a > 0.8f ? 1.0f / fm_maxf(a, 0.8f) : 0.0f; }   /* (fm1_irq.h: never 1 / 0) */
+/* look ahead MST_LA samples: a peak is seen when it enters, the gain eases down over the MST_LA samples it takes to come
+ * out, and is held for them. (It used to halve the distance every sample: a step in the waveform, a click on every limited
+ * kick.) What has been loud for a while (~60 ms in, ~150 out) lets go slowly, or the bass would shake the gain. One release
+ * for both held a loud kick's own body down after its attack: an accented hit came out quieter than a plain one. */
+static void limit(master_t *m, float *xl, float *xr, int n)
+{
+    float env = m->env, inv = m->inv_env, slow = m->env_slow, gain = m->gain;
+    int i, pos = m->la_pos, hold = m->hold;
+    if (!m->pot[MST_LIMIT]) {
+        for (i = 0; i < n; i++) {
+            m->la[pos] = xl[i];                      /* (its line runs on, for when LIMIT comes back) */
+            m->la_r[pos] = xr[i];
+            pos = (pos + 1) & (MST_LA - 1);
+            xl[i] = fm_clampf(xl[i], -1.0f, 1.0f);
+            xr[i] = fm_clampf(xr[i], -1.0f, 1.0f);
+        }
+        m->la_pos = pos;
+        return;
+    }
+    while (n > 0) {                                  /* in passes, up to where its line begins again */
+        const int c = n < MST_LA - pos ? n : MST_LA - pos;
+        float p[MST_LA + 1];
+        if (pi32_abs2(p, xl, xr, c) > 1.0f)
+            for (i = 0; i < c; i++)
+                if (p[i] > 1.0f) {
+                    if (fm_fabsf(xl[i]) > 1.0f)
+                        xl[i] = peak_over(xl[i]);
+                    if (fm_fabsf(xr[i]) > 1.0f)
+                        xr[i] = peak_over(xr[i]);
+                    p[i] = fm_maxf(fm_fabsf(xl[i]), fm_fabsf(xr[i]));
+                }
+        for (i = 0; i < c; i++) {
+            const float a = p[i];
+            float want;
+            if (a >= env) {
+                env = a;
+                hold = MST_LA;
+                inv = inv_top(a);
+            } else if (hold)
+                hold--;
+            else if (env > 1.25f * slow) {           /* a short peak: let go in ~11 ms */
+                env *= 0.998f;
+                inv *= 1.002004008f;                 /* 1 / 0.998 */
+            } else {
+                env *= 0.99985f;
+                inv *= 1.0001500225f;                /* 1 / 0.99985 */
+            }
+            slow = env > slow ? slow + (env - slow) * 0.0004f : slow * 0.99985f;
+            want = env > 0.8f ? 0.8f * inv : 1.0f;
+            gain += (want - gain) * (want < gain ? (5.0f / MST_LA) : 0.002f);
+            p[i] = gain;
+        }
+        if (pi32_line(xl, &m->la[pos], p, c) > 0.89f)
+            for (i = 0; i < c; i++)
+                if (fm_fabsf(xl[i]) > 0.89f)
+                    xl[i] = knee_over(xl[i]);
+        if (pi32_line(xr, &m->la_r[pos], p, c) > 0.89f)
+            for (i = 0; i < c; i++)
+                if (fm_fabsf(xr[i]) > 0.89f)
+                    xr[i] = knee_over(xr[i]);
+        pos = (pos + c) & (MST_LA - 1);
+        xl += c;
+        xr += c;
+        n -= c;
+    }
+    m->env = env;
+    m->inv_env = inv;
+    m->env_slow = slow;
+    m->gain = gain;
+    m->hold = hold;
+    m->la_pos = pos;
+}
+
+float master_run(master_t *m, float *xl, float *xr, int n, float volume)
 {
     const int played = m->seen;
     int i;
     float grmax, vc = m->vol_cur < 0.0f ? volume : m->vol_cur;
     if (n <= 0)
-        return;
+        return 0.0f;
     if (m->dirty && m->seen) {                       /* a knob moved: one sample as it was, too (declick.h) */
         const cf_state_t was = {m->ms, m->gr, m->want, m->g_lin, m->g_step, m->pump, m->pump_tgt, m->hold_db, m->thr_c,
                                 m->slope_c, m->mk_c, m->mix_c, m->g, m->a1, m->ic1, m->ic2, m->ic1r, m->ic2r, m->cr};
@@ -461,67 +621,16 @@ void master_process_st(master_t *m, float *xl, float *xr, int n, float volume)
     m->seen = 1;
     dck_run(&m->dck[0], xl, n);
     dck_run(&m->dck[1], xr, n);
-    for (i = 0; i < n; i++) {
-        float s = xl[i], sr = xr[i];
-        if (vc != volume) {                          /* the MASTER knob glides (~10 ms): no zipper */
-            vc += (volume - vc) * 0.0022651f;
-            if (fm_fabsf(volume - vc) < 1e-5f)
-                vc = volume;
-        }
-        s *= vc;
-        sr *= vc;
-        if (m->pot[MST_LIMIT]) {
-            /* look ahead MST_LA samples: a peak is seen when it enters, the gain eases down over the
-             * MST_LA samples it takes to come out, and is held for them. (It used to halve the
-             * distance every sample: a step in the waveform, a click on every limited kick.) */
-            float a, d, dr;
-            s = soft_peak(s);
-            sr = soft_peak(sr);
-            a = fm_maxf(fm_fabsf(s), fm_fabsf(sr));
-            if (a >= m->env) {
-                m->env = a;
-                m->hold = MST_LA;
-                /* a divide only for a new peak over the ceiling. The compiler computes the divide
-                 * before the test, so it must be safe on its own: a clamp INSIDE the branch is folded
-                 * away (a > 0.8 there) and 0.2-beta crashed here on 1 / 0 (firmware/hal/fm1_irq.h). */
-                float r = 1.0f / fm_maxf(a, 0.8f);
-                m->inv_env = a > 0.8f ? r : 0.0f;
-            } else if (m->hold) {
-                m->hold--;
-            } else {
-                if (m->env > 1.25f * m->env_slow) {          /* a short peak: let go in ~11 ms */
-                    m->env *= 0.998f;
-                    m->inv_env *= 1.002004008f;              /* 1 / 0.998 */
-                } else {
-                    m->env *= 0.99985f;
-                    m->inv_env *= 1.0001500225f;             /* 1 / 0.99985 */
-                }
-            }
-            /* what has been loud for a while (~60 ms in, ~150 out) lets go slowly, or the bass would shake the
-             * gain. One release for both held a loud kick's own body down after its attack: an accented hit came
-             * out quieter than a plain one */
-            m->env_slow = m->env > m->env_slow ? m->env_slow + (m->env - m->env_slow) * 0.0004f : m->env_slow * 0.99985f;
-            {
-                float want = m->env > 0.8f ? 0.8f * m->inv_env : 1.0f;
-                m->gain += (want - m->gain) * (want < m->gain ? (5.0f / MST_LA) : 0.002f);
-            }
-            d = m->la[m->la_pos];
-            dr = m->la_r[m->la_pos];
-            m->la[m->la_pos] = s;
-            m->la_r[m->la_pos] = sr;
-            m->la_pos = (m->la_pos + 1) % MST_LA;
-            s = soft_ceiling(d * m->gain);
-            sr = soft_ceiling(dr * m->gain);
-        } else {
-            m->la[m->la_pos] = s;                    /* (its line runs on, for when LIMIT comes back) */
-            m->la_r[m->la_pos] = sr;
-            m->la_pos = (m->la_pos + 1) % MST_LA;
-            s = fm_clampf(s, -1.0f, 1.0f);
-            sr = fm_clampf(sr, -1.0f, 1.0f);
-        }
-        xl[i] = s;
-        xr[i] = sr;
+    for (i = 0; i < n && vc != volume; i++) {        /* the MASTER knob glides (~10 ms): no zipper */
+        vc += (volume - vc) * 0.0022651f;
+        if (fm_fabsf(volume - vc) < 1e-5f)
+            vc = volume;
+        xl[i] *= vc;
+        xr[i] *= vc;
     }
+    pi32_mulk(xl + i, vc, n - i);
+    pi32_mulk(xr + i, vc, n - i);
+    limit(m, xl, xr, n);
     if (m->limit != m->pot[MST_LIMIT]) {             /* LIMIT switched: its line's delay came or went */
         m->limit = m->pot[MST_LIMIT];
         if (played) {
@@ -534,9 +643,18 @@ void master_process_st(master_t *m, float *xl, float *xr, int n, float volume)
     dck_run(&m->ldck[0], xl, n);
     dck_run(&m->ldck[1], xr, n);
     m->vol_cur = vc;
+    return grmax;
+}
+void master_meter(master_t *m, float grmax, int n)
+{
     if (!m->hold_on)                                 /* how hard it has worked: a peak, falling over ~1 s */
         m->gr_pk = fm_maxf(grmax, fm_flush(m->gr_pk * (1.0f - (float)n * (1.0f / 44100.0f))));
     m->gr_view = grmax > m->gr_view ? grmax : m->gr_view * 0.93f;   /* the meter: peak, falling */
+}
+void master_process_st(master_t *m, float *l, float *r, int n, float volume)
+{
+    if (n > 0)
+        master_meter(m, master_run(m, l, r, n, volume), n);
 }
 
 static void put_num(char *b, float v, int decimals, const char *unit)

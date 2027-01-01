@@ -26,6 +26,15 @@
 
 typedef union { float f; uint32_t u; int32_t i; } fm_bits_t;
 
+/* a table's place worked out from a number that may be invalid. In the FM-1's 32-bit addresses what comes of one stays in
+ * reach of the table (shifted left it is 0 or just before it); on a computer it would be 8 GB away */
+#ifdef __PI32V2__
+#define FM_IDX(i, top) (i)
+#else
+#define FM_IDX(i, top) ((i) < 0 ? 0 : (i) > (top) ? (top) : (i))
+#endif
+#include "poll.h"
+
 static inline float fm_fabsf(float x) { fm_bits_t b; b.f = x; b.u &= 0x7FFFFFFFu; return b.f; }
 static inline float fm_minf(float a, float b) { return a < b ? a : b; }
 static inline float fm_maxf(float a, float b) { return a > b ? a : b; }

@@ -1,0 +1,715 @@
+# An effect that is switched off and on again, or changed for another and back, has its knobs as they were: every insert
+# slot, both send slots, after a restart too. A model never touched starts from its own settings.
+wait 300
+# ---- the owner's set of 2026-12-30: DECAP and TAPE on the 909, FAT and DEVIL on the mix, FAT on Bus B
+rack 43 5 5 0 20
+rack 43 5 5 1 61
+rack 43 5 5 2 47
+rack 43 5 5 3 1
+rack 43 5 5 4 64
+rack 43 5 5 5 1
+rack 43 5 5 6 12
+rack 43 5 5 7 56
+rack 43 5 5 8 33
+rack 43 5 5 9 45
+rack 43 5 5 10 20
+rack 43 5 5 11 64
+rack 43 5 10 0 2
+rack 43 5 10 1 127
+rack 43 5 10 2 116
+rack 43 5 10 3 82
+rack 43 5 10 4 116
+rack 43 5 10 5 0
+rack 43 5 10 6 19
+rack 43 5 10 7 127
+rack 43 5 10 8 60
+rack 43 5 10 9 64
+rack 43 5 10 10 100
+rack 43 5 10 11 0
+rack 43 5 11 0 2
+rack 43 5 11 1 90
+rack 43 5 11 2 84
+rack 43 5 11 3 107
+rack 43 5 11 4 88
+rack 43 5 11 5 0
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+rack 43 5 5 0 0
+expect sound5.5.0 0
+rack 43 5 5 6 0
+expect sound5.5.6 0
+rack 43 5 10 0 0
+expect sound5.10.0 0
+rack 43 5 10 6 0
+expect sound5.10.6 0
+rack 43 5 11 0 0
+expect sound5.11.0 0
+wait 50
+rack 43 5 5 0 20
+rack 43 5 5 6 12
+rack 43 5 10 0 2
+rack 43 5 10 6 19
+rack 43 5 11 0 2
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+rack 43 5 5 0 0
+expect sound5.5.0 0
+rack 43 5 5 6 0
+expect sound5.5.6 0
+rack 43 5 10 0 0
+expect sound5.10.0 0
+rack 43 5 10 6 0
+expect sound5.10.6 0
+rack 43 5 11 0 0
+expect sound5.11.0 0
+rack 43 5 5 0 20
+rack 43 5 5 6 12
+rack 43 5 10 0 2
+rack 43 5 10 6 19
+rack 43 5 11 0 2
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# the model it has already, sent again: nothing moves
+rack 43 5 5 0 20
+rack 43 5 5 6 12
+rack 43 5 10 0 2
+rack 43 5 10 6 19
+rack 43 5 11 0 2
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# ---- off, saved, the power gone, and on again
+rack 43 5 5 0 0
+expect sound5.5.0 0
+rack 43 5 5 6 0
+expect sound5.5.6 0
+rack 43 5 10 0 0
+expect sound5.10.0 0
+rack 43 5 10 6 0
+expect sound5.10.6 0
+rack 43 5 11 0 0
+expect sound5.11.0 0
+tap SAVE
+wait 1500
+reboot
+wait 500
+rack 43 5 5 0 20
+rack 43 5 5 6 12
+rack 43 5 10 0 2
+rack 43 5 10 6 19
+rack 43 5 11 0 2
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# ---- MODEL turned from DECAP past all the others to OFF, and back up
+rack 43 5 5 0 19
+rack 43 5 5 0 18
+rack 43 5 5 0 17
+rack 43 5 5 0 16
+rack 43 5 5 0 15
+rack 43 5 5 0 14
+rack 43 5 5 0 13
+rack 43 5 5 0 12
+rack 43 5 5 0 11
+rack 43 5 5 0 10
+rack 43 5 5 0 9
+rack 43 5 5 0 8
+rack 43 5 5 0 7
+rack 43 5 5 0 6
+rack 43 5 5 0 5
+rack 43 5 5 0 4
+rack 43 5 5 0 3
+rack 43 5 5 0 2
+rack 43 5 5 0 1
+rack 43 5 5 0 0
+rack 43 5 5 0 1
+rack 43 5 5 0 2
+rack 43 5 5 0 3
+rack 43 5 5 0 4
+rack 43 5 5 0 5
+rack 43 5 5 0 6
+rack 43 5 5 0 7
+rack 43 5 5 0 8
+rack 43 5 5 0 9
+rack 43 5 5 0 10
+rack 43 5 5 0 11
+rack 43 5 5 0 12
+rack 43 5 5 0 13
+rack 43 5 5 0 14
+rack 43 5 5 0 15
+rack 43 5 5 0 16
+rack 43 5 5 0 17
+rack 43 5 5 0 18
+rack 43 5 5 0 19
+rack 43 5 5 0 20
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# ---- two effects in one slot: each has its own
+rack 43 5 5 0 14
+rack 43 5 5 2 99
+rack 43 5 5 0 20
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+rack 43 5 5 0 14
+expect sound5.5.2 99
+rack 43 5 5 0 20
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# a model never touched: its own settings (CLIP: DRIVE 0, KNEE 40, CEIL 127)
+rack 43 5 5 0 1
+expect sound5.5.1 127
+expect sound5.5.2 0
+expect sound5.5.3 40
+expect sound5.5.4 127
+rack 43 5 5 0 20
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# ---- UNDO of the switching off brings it back, and REDO
+wait 1000
+rack 43 5 5 0 0
+wait 1000
+press HOME
+tap REC
+release HOME
+expect sound5.5.0 20
+expect sound5.5.2 47
+press HOME
+tap PLAY
+release HOME
+expect sound5.5.0 0
+rack 43 5 5 0 20
+expect sound5.5.1 61
+expect sound5.5.2 47
+expect sound5.5.3 1
+expect sound5.5.4 64
+expect sound5.5.5 1
+expect sound5.5.7 56
+expect sound5.5.8 33
+expect sound5.5.9 45
+expect sound5.5.10 20
+expect sound5.5.11 64
+expect sound5.10.1 127
+expect sound5.10.2 116
+expect sound5.10.3 82
+expect sound5.10.4 116
+expect sound5.10.5 0
+expect sound5.10.7 127
+expect sound5.10.8 60
+expect sound5.10.9 64
+expect sound5.10.10 100
+expect sound5.10.11 0
+expect sound5.11.1 90
+expect sound5.11.2 84
+expect sound5.11.3 107
+expect sound5.11.4 88
+expect sound5.11.5 0
+# ---- the send slots: PLATE on C, ECHO on D; LEVEL is the slot's own and stays
+rack 43 4 2 0 1
+rack 43 4 2 1 77
+rack 43 4 2 2 33
+rack 43 4 2 3 21
+rack 43 4 2 0 0
+expect sound4.2.1 77
+rack 43 4 2 0 1
+expect sound4.2.1 77
+expect sound4.2.2 33
+expect sound4.2.3 21
+rack 43 4 3 0 3
+rack 43 4 3 1 77
+rack 43 4 3 2 33
+rack 43 4 3 3 21
+rack 43 4 3 0 0
+expect sound4.3.1 77
+rack 43 4 3 0 3
+expect sound4.3.1 77
+expect sound4.3.2 33
+expect sound4.3.3 21
+# ---- more effects than there is room for: each slot still has the last one it had
+rack 43 5 5 0 14
+rack 43 5 5 2 48
+rack 43 5 5 6 14
+rack 43 5 5 8 54
+rack 43 5 6 0 14
+rack 43 5 6 2 49
+rack 43 5 6 6 14
+rack 43 5 6 8 55
+rack 43 5 7 0 14
+rack 43 5 7 2 50
+rack 43 5 7 6 14
+rack 43 5 7 8 56
+rack 43 5 8 0 14
+rack 43 5 8 2 51
+rack 43 5 8 6 14
+rack 43 5 8 8 57
+rack 43 5 10 0 14
+rack 43 5 10 2 53
+rack 43 5 10 6 14
+rack 43 5 10 8 59
+rack 43 5 11 0 14
+rack 43 5 11 2 54
+rack 43 5 11 6 14
+rack 43 5 11 8 60
+rack 43 5 5 0 15
+rack 43 5 5 2 51
+rack 43 5 5 6 15
+rack 43 5 5 8 57
+rack 43 5 6 0 15
+rack 43 5 6 2 52
+rack 43 5 6 6 15
+rack 43 5 6 8 58
+rack 43 5 7 0 15
+rack 43 5 7 2 53
+rack 43 5 7 6 15
+rack 43 5 7 8 59
+rack 43 5 8 0 15
+rack 43 5 8 2 54
+rack 43 5 8 6 15
+rack 43 5 8 8 60
+rack 43 5 10 0 15
+rack 43 5 10 2 56
+rack 43 5 10 6 15
+rack 43 5 10 8 62
+rack 43 5 11 0 15
+rack 43 5 11 2 57
+rack 43 5 11 6 15
+rack 43 5 11 8 63
+rack 43 5 5 0 16
+rack 43 5 5 2 54
+rack 43 5 5 6 16
+rack 43 5 5 8 60
+rack 43 5 6 0 16
+rack 43 5 6 2 55
+rack 43 5 6 6 16
+rack 43 5 6 8 61
+rack 43 5 7 0 16
+rack 43 5 7 2 56
+rack 43 5 7 6 16
+rack 43 5 7 8 62
+rack 43 5 8 0 16
+rack 43 5 8 2 57
+rack 43 5 8 6 16
+rack 43 5 8 8 63
+rack 43 5 10 0 16
+rack 43 5 10 2 59
+rack 43 5 10 6 16
+rack 43 5 10 8 65
+rack 43 5 11 0 16
+rack 43 5 11 2 60
+rack 43 5 11 6 16
+rack 43 5 11 8 66
+rack 43 5 5 0 17
+rack 43 5 5 2 57
+rack 43 5 5 6 17
+rack 43 5 5 8 63
+rack 43 5 6 0 17
+rack 43 5 6 2 58
+rack 43 5 6 6 17
+rack 43 5 6 8 64
+rack 43 5 7 0 17
+rack 43 5 7 2 59
+rack 43 5 7 6 17
+rack 43 5 7 8 65
+rack 43 5 8 0 17
+rack 43 5 8 2 60
+rack 43 5 8 6 17
+rack 43 5 8 8 66
+rack 43 5 10 0 17
+rack 43 5 10 2 62
+rack 43 5 10 6 17
+rack 43 5 10 8 68
+rack 43 5 11 0 17
+rack 43 5 11 2 63
+rack 43 5 11 6 17
+rack 43 5 11 8 69
+rack 43 5 5 0 18
+rack 43 5 5 2 60
+rack 43 5 5 6 18
+rack 43 5 5 8 66
+rack 43 5 6 0 18
+rack 43 5 6 2 61
+rack 43 5 6 6 18
+rack 43 5 6 8 67
+rack 43 5 7 0 18
+rack 43 5 7 2 62
+rack 43 5 7 6 18
+rack 43 5 7 8 68
+rack 43 5 8 0 18
+rack 43 5 8 2 63
+rack 43 5 8 6 18
+rack 43 5 8 8 69
+rack 43 5 10 0 18
+rack 43 5 10 2 65
+rack 43 5 10 6 18
+rack 43 5 10 8 71
+rack 43 5 11 0 18
+rack 43 5 11 2 66
+rack 43 5 11 6 18
+rack 43 5 11 8 72
+rack 43 5 5 0 21
+rack 43 5 5 2 69
+rack 43 5 5 6 21
+rack 43 5 5 8 75
+rack 43 5 6 0 21
+rack 43 5 6 2 70
+rack 43 5 6 6 21
+rack 43 5 6 8 76
+rack 43 5 7 0 21
+rack 43 5 7 2 71
+rack 43 5 7 6 21
+rack 43 5 7 8 77
+rack 43 5 8 0 21
+rack 43 5 8 2 72
+rack 43 5 8 6 21
+rack 43 5 8 8 78
+rack 43 5 10 0 21
+rack 43 5 10 2 74
+rack 43 5 10 6 21
+rack 43 5 10 8 80
+rack 43 5 11 0 21
+rack 43 5 11 2 75
+rack 43 5 11 6 21
+rack 43 5 11 8 81
+rack 43 5 5 0 23
+rack 43 5 5 2 75
+rack 43 5 5 6 23
+rack 43 5 5 8 81
+rack 43 5 6 0 23
+rack 43 5 6 2 76
+rack 43 5 6 6 23
+rack 43 5 6 8 82
+rack 43 5 7 0 23
+rack 43 5 7 2 77
+rack 43 5 7 6 23
+rack 43 5 7 8 83
+rack 43 5 8 0 23
+rack 43 5 8 2 78
+rack 43 5 8 6 23
+rack 43 5 8 8 84
+rack 43 5 10 0 23
+rack 43 5 10 2 80
+rack 43 5 10 6 23
+rack 43 5 10 8 86
+rack 43 5 11 0 23
+rack 43 5 11 2 81
+rack 43 5 11 6 23
+rack 43 5 11 8 87
+rack 43 5 5 0 24
+rack 43 5 5 2 78
+rack 43 5 5 6 24
+rack 43 5 5 8 84
+rack 43 5 6 0 24
+rack 43 5 6 2 79
+rack 43 5 6 6 24
+rack 43 5 6 8 85
+rack 43 5 7 0 24
+rack 43 5 7 2 80
+rack 43 5 7 6 24
+rack 43 5 7 8 86
+rack 43 5 8 0 24
+rack 43 5 8 2 81
+rack 43 5 8 6 24
+rack 43 5 8 8 87
+rack 43 5 10 0 24
+rack 43 5 10 2 83
+rack 43 5 10 6 24
+rack 43 5 10 8 89
+rack 43 5 11 0 24
+rack 43 5 11 2 84
+rack 43 5 11 6 24
+rack 43 5 11 8 90
+rack 43 5 5 0 25
+rack 43 5 5 2 81
+rack 43 5 5 6 25
+rack 43 5 5 8 87
+rack 43 5 6 0 25
+rack 43 5 6 2 82
+rack 43 5 6 6 25
+rack 43 5 6 8 88
+rack 43 5 7 0 25
+rack 43 5 7 2 83
+rack 43 5 7 6 25
+rack 43 5 7 8 89
+rack 43 5 8 0 25
+rack 43 5 8 2 84
+rack 43 5 8 6 25
+rack 43 5 8 8 90
+rack 43 5 10 0 25
+rack 43 5 10 2 86
+rack 43 5 10 6 25
+rack 43 5 10 8 92
+rack 43 5 11 0 25
+rack 43 5 11 2 87
+rack 43 5 11 6 25
+rack 43 5 11 8 93
+rack 43 5 5 0 0
+rack 43 5 5 6 0
+rack 43 5 6 0 0
+rack 43 5 6 6 0
+rack 43 5 7 0 0
+rack 43 5 7 6 0
+rack 43 5 8 0 0
+rack 43 5 8 6 0
+rack 43 5 10 0 0
+rack 43 5 10 6 0
+rack 43 5 11 0 0
+rack 43 5 11 6 0
+rack 43 5 5 0 25
+expect sound5.5.2 81
+rack 43 5 5 6 25
+expect sound5.5.8 87
+rack 43 5 6 0 25
+expect sound5.6.2 82
+rack 43 5 6 6 25
+expect sound5.6.8 88
+rack 43 5 7 0 25
+expect sound5.7.2 83
+rack 43 5 7 6 25
+expect sound5.7.8 89
+rack 43 5 8 0 25
+expect sound5.8.2 84
+rack 43 5 8 6 25
+expect sound5.8.8 90
+rack 43 5 10 0 25
+expect sound5.10.2 86
+rack 43 5 10 6 25
+expect sound5.10.8 92
+rack 43 5 11 0 25
+expect sound5.11.2 87
+rack 43 5 11 6 25
+expect sound5.11.8 93
+# ---- the master's DRIVE turned down to nothing and up again: the type it had (5), and SAT (3) after a reset
+page MASTER
+bank 0
+rack 43 4 0 1 5
+rack 43 4 0 2 0
+turn K1 40
+expect sound4.0.2 40
+turn K1 -40
+expect sound4.0.1 0
+turn K1 10
+expect sound4.0.1 5
+expect sound4.0.2 10
+press SAVE
+turn K1 1
+release SAVE
+expect sound4.0.1 0
+turn K1 10
+expect sound4.0.1 3
+# ---- by hand, on the mix's first insert: MODEL down to OFF and up again
+rack 43 5 10 0 2
+rack 43 5 10 2 116
+rack 43 5 10 3 82
+bank 7
+turn K1 -1
+turn K1 -1
+expect sound5.10.0 0
+turn K1 1
+turn K1 1
+expect sound5.10.0 2
+expect sound5.10.2 116
+expect sound5.10.3 82

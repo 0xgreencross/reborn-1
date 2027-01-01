@@ -57,8 +57,11 @@ static int filter_reso_drawn(void) { return engine_master_pot(MST_RESO); }
 /* what moves by itself, noted once a frame: every run of a page draws the same moment */
 static struct {
     uint8_t lev[NPARTS], mas[2], gr;                                  /* 0..32 */
+    uint16_t cut[NBASS], top[NBASS];                                  /* the 303s' filters now and at their envelope's top, 0..1023 */
+    float env[NBASS];
     uint8_t step[NTRACKS], hit[NKIT][NDRUM];                          /* hit: 0 dark, 1 lit, 2 struck */
     uint8_t dstep[NKIT], beat, blink, show, msg;
+    int8_t batt;                                                      /* plat_battery() */
     int8_t note[NBASS];                                               /* the 303s: the note sounding, -1 none */
     int8_t held;                                                      /* the held step on the screen, -1 none */
     int8_t anote;                                                     /* ARP, SCALE: the arpeggio's note, -1 none; where it */
@@ -121,6 +124,15 @@ static void w_snap(void)
         for (v = 0; v < NDRUM; v++)
             ws.hit[i][v] = (uint8_t)(track_silent(i, v) ? 0 : eng_hit[i][v] > 70 ? 2 : 1);
     }
+    for (i = 0; i < NBASS; i++) {                                     /* (struck since the last picture: this one shows the top) */
+        int now, top;
+        float e;
+        engine_303_filter(i, &e, &now, &top);
+        if (e != ws.env[i] || top != ws.top[i])
+            ws.cut[i] = (uint16_t)(e > ws.env[i] && now < top ? top : now);
+        ws.env[i] = e;
+        ws.top[i] = (uint16_t)top;
+    }
     for (i = 0; i < NBASS; i++) {
         const bpart_t *bp = &pat_of(PART_303A + i)->bass[i];
         const int s = ws.step[TRK_BASS0 + i];
@@ -130,6 +142,7 @@ static void w_snap(void)
     ws.beat = !seq.playing || eng_step[TRK_DRUM] % 4 < 2;
     ws.blink = seq.playing ? eng_step[TRK_DRUM] % 4 < 2 : (ui.frame & 8u) != 0;
     ws.show = showing();
+    ws.batt = (int8_t)plat_battery();
     ws.msg = ui.msg_until && (int32_t)(ui.msg_until - plat_ms()) > 0;
     ws.held = (int8_t)(held_on() ? held_any_step() : -1);
     if (arp_view())
@@ -252,7 +265,7 @@ static void g_knob(int32_t cx, int32_t cy, int d, float q, int kind, uint16_t in
     float ri;
     uint16_t t[9];
     int i;
-    if (!w_see(cx - o, cy - o, 2 * o, 2 * o, WH4((int)(q * 500.0f), kind, ink, n << 8 | d)))
+    if (!w_see(cx - o, cy - o, 2 * o, 2 * o, WH4(w_flt(q), kind, ink, n << 8 | d)))
         return;
     n = n < 2 ? 2 : n > 13 ? 13 : n;
     for (i = 0; i < n; i++) {
@@ -582,12 +595,13 @@ static int name_is_s(const char *a, const char *b)
 static const char *shortname(const char *n, int px)                  /* under a knob; px: in the pixel skins, narrower */
 {
     static const char *const S[][3] = {{"LOW ATTEN", "LO ATTEN", "LO ATT"}, {"CHARACTER", "CHARACT", "CHARAC"},
-        {"LOW BOOST", "LO BOOST", "LO BST"},                          /* (these three everywhere) */
+        {"LOW BOOST", "LO BOOST", "LO BST"}, {"DOWNWARD", "DOWN", "DOWN"},   /* (these four everywhere) */
         {"LOW CUT", 0, "LO CUT"}, {"TO BUS B", 0, "BUS B"}, {"FEEDBACK", 0, "FEEDBK"}, {"VELOCITY", 0, "VELO"}, {"RAT PITCH", 0, "PITCH"},
         {"PUMP BY", 0, "BY"}, {"DRUM LEN", 0, "DR LEN"}, {"FREE PLAY", 0, "FREE"}, {"PRE DELAY", 0, "PREDLY"}, {"HI ATTEN", 0, "HI ATT"},
-        {"HI BOOST", 0, "HI BST"}, {"COMPRESS", 0, "COMP"}, {"PEAK RED", 0, "PEAK"}, {"DARKNESS", 0, "DARK"}, {"QUANTIZE", 0, "QUANT"}, {"COUNT IN", 0, "COUNT"}};
+        {"HI BOOST", 0, "HI BST"}, {"COMPRESS", 0, "COMP"}, {"PEAK RED", 0, "PEAK"}, {"DARKNESS", 0, "DARK"}, {"QUANTIZE", 0, "QUANT"}, {"COUNT IN", 0, "COUNT"}, {"EMPHASIS", 0, "EMPH"},
+        {"LOW/HIGH", 0, "LO/HI"}, {"MF FREQ", 0, "MF FRQ"}, {"OVEREASY", 0, "EASY"}};
     uint32_t i;
-    for (i = 0; i < (px ? sizeof S / sizeof S[0] : 3u); i++)
+    for (i = 0; i < (px ? sizeof S / sizeof S[0] : 4u); i++)
         if (name_is_s(S[i][0], n))
             return S[i][1 + px];
     return n;
@@ -930,9 +944,19 @@ static void pg_live(void)
 static void pg_spec(void)
 {
     live_head(0);
-    g_plate(8, 40, 224, 158, RACK);
+    if (w_see(8, 40, 224, 158, 920000u + (uint32_t)RACK->m)) {        /* the plate, but not what the glass covers */
+        r_mat(8, 40, 224, 5, RACK->m);
+        r_mat(8, 45, SPG_X - 8, 147, RACK->m);
+        r_mat(SPG_X + SPG_W, 45, 232 - SPG_X - SPG_W, 147, RACK->m);
+        r_mat(8, 192, 224, 6, RACK->m);
+    }
+    g_edge(8, 40, 224, 157, RACK->hi, RACK->lo);
+    g_rect(8, 197, 224, 1, K_INK);
     g_glass(SPG_X, 45, SPG_W, 147);
+    w_layer = (uint8_t)w_inner(0);
     spx_glass();
+    w_layer = 0;
+    spx_marks();
     minis();
 }
 
@@ -1034,13 +1058,18 @@ static void pg_held(void)                                             /* a step 
     }
 }
 /* a drum's own waveform, as its knobs shape it; struck, it lights */
+static float drum_hit(float att, float q)                            /* ATTACK on a drum's picture: how loud at q, over the plain hit */
+{
+    const float x = 1.0f - 2.0f * att;                               /* 1 at once and hard, 0 as recorded, -1 the slowest swell */
+    return 1.0f + (x > 0.0f ? 1.4f * x * fm_expf(-q * 40.0f) : x * fm_expf(q * (14.0f * -x - 30.0f)));
+}
 static void drum_wave(int32_t y, int32_t h)
 {
     const int k = ui.part, v = ui.sel[k], t = k ? T_808 : T_909;
     const char *nm = engine_voice_name(t, v);
     const int bd = nm[0] == 'B', sd = nm[0] == 'S', noise = !bd && nm[1] != 'T' && nm[0] != 'R' && nm[1] != 'B';
     const float dec = epot(t, v, find_i(t, v, "Decay")), tune = epot(t, v, find_i(t, v, "Tune")), lev = epot(t, v, find_i(t, v, "Level"));
-    const float drv = epot(t, v, find_i(t, v, "Drive")), att = epot(t, v, find_i(t, v, "Attack")), sn = epot(t, v, find_i(t, v, "Snappy"));
+    const float drv = epot(t, v, find_i(t, v, "Drive")), att = find_i(t, v, "Attack") < 0 ? 0.5f : epot(t, v, find_i(t, v, "Attack")), sn = epot(t, v, find_i(t, v, "Snappy"));
     const float dep = epot(t, v, find_i(t, v, "P.Dpth"));
     const float nz = sd ? 0.3f + 0.5f * sn : noise ? 0.85f : 0.0f, f = (bd ? 8.0f : 16.0f) * (0.5f + tune), dv = 1.0f + drv * 6.0f;
     const float d = 1.0f / (0.04f + dec * dec * 0.55f), lv = 0.35f + 0.65f * lev, A = (float)h * 0.5f - 6.0f, my = (float)y + (float)h * 0.5f;
@@ -1050,7 +1079,7 @@ static void drum_wave(int32_t y, int32_t h)
     if (!w_see(14, y, 212, h, wh(WH4(w_f(dec * 32), w_f(tune * 32), w_f(lev * 32), w_f(drv * 32)), WH4(w_f(att * 32), w_f(sn * 32), w_f(dep * 32), c ^ (uint32_t)nm[0] << 16 ^ (uint32_t)nm[1] << 24))))
         return;
     for (i = 0; i < 212; i++) {
-        const float q = (float)i / 212.0f, e = fm_expf(-q * d) * lv + att * 0.5f * fm_expf(-q * 60.0f);
+        const float q = (float)i / 212.0f, e = fm_expf(-q * d) * lv * drum_hit(att, q);
         const float s = fm_sinf(6.28318f * (f * q + (bd ? 1.0f + 2.0f * dep : 0.4f) * (1.0f - fm_expf(-q * 18.0f))));
         const float n = (float)(w_noise(i, 7) >> 16) * (1.0f / 32768.0f) - 1.0f;
         const float a = fm_clampf((s * (1.0f - nz) + n * nz * 1.3f) * e * dv, -1.0f, 1.0f), Y = my - a * A * 0.95f;
@@ -1062,7 +1091,14 @@ static void drum_wave(int32_t y, int32_t h)
     }
 }
 static float cu_c, cu_r;                                              /* (the curve being drawn: where, how sharp) */
+static uint32_t acid_at(float c, float r)                            /* sets it; what to know it by */
+{
+    cu_c = w_step(fm_minf(0.97f, c), 1024.0f);
+    cu_r = w_step(r, 1024.0f);
+    return WH2(w_f(cu_c * 64.0f), w_f(cu_r * 64.0f));
+}
 static float acid(float q) { return fm_minf(1.0f, 0.62f * sg((q - cu_c) * 26.0f) + cu_r * bell((q - cu_c) * 17.0f)); }
+static float filter_x(int place) { return 0.06f + (float)place * (0.9f / 1023.0f); }
 static void pg_sound(void)
 {
     const int p = ui.part, b = bidx();
@@ -1077,16 +1113,14 @@ static void pg_sound(void)
         return;
     }
     {
-        const float env = epot(T_303, b, BASS303_ENVMOD), c0 = 0.12f + epot(T_303, b, BASS303_CUTOFF) * 0.75f;
-        const float en = (float)ws.lev[p] * (1.0f / 32.0f) * env;
         const int sq = proj.sound.v[T_303][b][BASS303_WAVE];
         const float X = 180.0f, Y = (float)(FIELD + 18);
         g_glass(13, FIELD + 5, 214, 110);
-        cu_r = epot(T_303, b, BASS303_RESO) * 0.75f;
-        cu_c = fm_minf(0.97f, c0 + env * 0.3f);                       /* where the envelope takes it, and where it is */
-        g_curve(14, FIELD + 8, 212, 102, acid, WH2(w_f(cu_c * 64), w_f(cu_r * 64)), dig_dim(), 0);
-        cu_c = fm_minf(0.97f, c0 + en * 0.3f);
-        g_curve(14, FIELD + 8, 212, 102, acid, WH2(w_f(cu_c * 64), w_f(cu_r * 64)), dig(), dig_lo());
+        const float res = epot(T_303, b, BASS303_RESO) * 0.75f;
+        uint32_t k = acid_at(filter_x(ws.top[b]), res);               /* where the envelope takes it, and where it is */
+        g_curve(14, FIELD + 8, 212, 102, acid, k, dig_dim(), 0);
+        k = acid_at(filter_x(ws.cut[b]), res);
+        g_curve(14, FIELD + 8, 212, 102, acid, k, dig(), dig_lo());
         if (w_see(177, FIELD + 14, 44, 26, 95000u + (uint32_t)sq)) {
             static const float SQ[6][2] = {{0, 18}, {0, 0}, {18, 0}, {18, 18}, {36, 18}, {36, 0}}, SW[5][2] = {{0, 18}, {18, 0}, {18, 18}, {36, 0}, {36, 18}};
             const float (*w)[2] = sq ? SQ : SW;
@@ -1925,6 +1959,7 @@ static void pg_perf(void)
         px_frame("PERFORMANCE", "STALLS", on, "RUN|TEST", again);
     else {
         header(K_CHAR, "PERFORMANCE", K_WHITE, 0, 0, 0);
+        g_plate(8, 40, 224, QK_Y - 42, RACK);
         g_glass(13, 45, 214, 144);
         quads("STALLS", on, "RUN|TEST", again, 0);
     }

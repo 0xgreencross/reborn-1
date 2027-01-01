@@ -175,8 +175,6 @@ On LIVE, press [HOME] again. The main output shows as a curve. Low sounds are on
 
 The yellow line is the highest each frequency has been. Press [PLAY] to clear it. When FILTER is on, a pale line shows what it lets through.
 
-When the FM-1 is very busy, the curve moves less often, because the sound comes first.
-
 # 909 and 808 | drums | u808
 Two drum machines with eleven drums each. They play side by side, each with its own pattern and its own length.
 
@@ -217,7 +215,7 @@ Press [ENV]. The picture is the sound itself, and it changes as you turn. The wh
 
 DECAY sets how long the drum rings. It doesn't make the hit itself quieter. All the way down, a hat is a tick of 1 to 3 ms, a snare, a clap or a cymbal is under 10 ms, and a kick or a tom is about 20 ms.
 
-ATTACK shapes how the hit starts, on the kicks, the 909's toms and the 808's clap. The middle is the drum as recorded. Turned down, the hit gets softer until the drum swells in. Turned up, the hit gets harder and stands out from the rest of the sound.
+ATTACK shapes how the hit starts, on the kicks, the 909's toms and the 808's clap. The middle is the drum as recorded. Turned down, the drum starts at once with a harder hit that stands out from the rest of the sound. Turned up, the start gets slower and softer until the drum swells in.
 
 [Every setting of every drum](#drum-settings) is in the tables at the end.
 
@@ -274,12 +272,12 @@ To use the white keys as steps again, set it to OFF. Each 303 has its own FREE P
 
 ## Shape the sound {bass-sound}
 !screen 303a | SOUND of the 303A: CUTOFF, RESO, ENV and DECAY over a drawing of its filter
-Press [ENV]. The picture is the filter: where it sits, how sharp it is, and how far each note opens it. [OCT+] goes on:
+Press [ENV]. The picture is the filter: where it sits, how sharp it is, and how far each note opens it. The faint curve is where a plain note takes it, and an accent can take it further. Turning ENV up raises that top and lowers where the filter rests, as on a real 303. [OCT+] goes on:
 
 - CUTOFF, RESO, ENV (how much each note opens the filter) and DECAY.
 - ACCENT, WAVE (saw or square), DRIVE and the drive's type (OFF, SOFT or RAT).
 - SLIDE (how long a slide takes), TUNE, VOLUME and the accent's decay.
-- MODEL, which switches between two versions of the 303.
+- MODEL, which switches between two versions of the 303, RB-1 and RB-2.
 - LEVEL, PAN, REVERB and DELAY: how loud this 303 is, and how much of it goes to the reverb and the delay. For no delay at all, turn [K4] all the way down.
 
 DRIVE adds distortion more than volume. RAT starts mild and gets steadily dirtier. VOLUME comes after the drive, so you can change the level and keep the same distortion.
@@ -575,7 +573,7 @@ The knobs have the rest, and [OCT+] shows the last one:
 |---|---|
 | MODE, QUANTIZE | The same as the white keys. |
 | KEYS | What the white keys do on a drum machine while you record live. STEPS: they're the steps, as always. VELOCITY: they play the chosen drum, from soft at [W1] to loud at [W16]. ROLLS: hold one and the drum repeats, 1, 2, 3, 4, 6 or 8 hits a step on [W1] to [W6]. [W9] to [W14] do the same, getting louder within each step. |
-| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. There is no count-in for a song, or while the FM-1 follows a MIDI clock. |
+| COUNT IN | ON: four clicks before it starts. The click is only on the main mix. To call it off, press [PLAY] again or send a stop from your computer. There is no count-in for a song, or while the FM-1 follows a MIDI clock. |
 | KNOBS | ALL STEPS: a [knob's moves](#motion) are written on every step. NOTES ONLY: only on steps that have a note. |
 
 These settings are saved with your project.
@@ -734,11 +732,11 @@ The white keys change the tone:
 | [W1] LOW-PASS | Takes the highs away. |
 | [W2] HIGH-PASS | Takes the lows away. |
 | [W3] BAND | Leaves only a band. |
-| [W4] ACID | Opens the 303s' filters. |
-| [W5] [W6] [W7] KILL | Takes out the lows, the mids or the highs. |
-| [W8] THROW | Sends the parts into the delay. |
+| [W4] 303 ACID | Opens the 303s' filters. |
+| [W5] KILL LOW, [W6] KILL MID, [W7] KILL HIGH | Takes out the lows, the mids or the highs. |
+| [W8] DELAY THROW | Sends the parts into the delay. |
 | [W9] ECHO FREEZE | The echoes hold on. |
-| [W10] WASH | Sends the parts into the reverb. |
+| [W10] REVERB WASH | Sends the parts into the reverb. |
 | [W11] CRUSH | Fewer bits. |
 | [W12] DRIVE | Distortion. |
 | [W13] PUMP | Ducks the mix on each kick. |
@@ -778,7 +776,7 @@ The song keeps counting underneath. When you let go, it carries on where it woul
 
 [K1] sets how long REPEAT's loop is. [K2] is how strong the effect you're holding is, though not every effect has a strength. [K3] is the resonance of LOW-PASS, HIGH-PASS and BAND, and with REPEAT how far each repeat falls.
 
-[K4], ECHO, is the delay's feedback: turn it up and the echoes go on for longer. You hear it on parts that go to the delay, or together with THROW. It goes back to where it was when you let go of the effect or of [FX]. If you turn it with nothing held, it goes back when you press [SEL] or leave PUNCH-INS. The FEEDBACK you set on DELAY stays as it is.
+[K4], ECHO, is the delay's feedback: turn it up and the echoes go on for longer. You hear it on parts that go to the delay, or together with DELAY THROW. It goes back to where it was when you let go of the effect or of [FX]. If you turn it with nothing held, it goes back when you press [SEL] or leave PUNCH-INS. The FEEDBACK you set on DELAY stays as it is.
 
 TAPE STOP, REVERSE, FREEZE and SCRATCH work on the whole mix. While one of them plays, the delay pauses.
 
@@ -833,7 +831,7 @@ Press [LFO] until you see MASTER. Four knobs for the whole mix. The needle shows
 
 | Knob | What it does |
 |---|---|
-| DRIVE | Adds distortion. Off at 0. Turned up, it starts as SAT. DIST, on the COLOUR page, has the other kinds. |
+| DRIVE | Adds distortion. Off at 0. The first time you turn it up, it's SAT. DIST, on the COLOUR page, has the other kinds, and DRIVE keeps your kind when you turn it down to 0 and up again. |
 | COMP | Compresses the mix, and makes up the lost volume as you turn it up. Off at 0. About three quarters is a hard squeeze. |
 | PUMP | Ducks the whole mix on each kick and lets it swell back, by up to 24 dB. It works even with the kick muted, so you can pump to a kick you don't hear. |
 | FILTER | Off in the middle. Left takes away the highs, right the lows. |
@@ -913,6 +911,8 @@ A return can feed the effects after it, on the page SENDS ON. TO REV on the dela
 ## Inserts {inserts}
 !screen insert | The 303A's first insert with RAT in it
 Every part has two insert slots. Open the part's [channel](#channel) and press [OCT+] until you see INS 1 or INS 2. [K1] picks the MODEL, and the next knobs are its own. MIX goes from dry to fully wet.
+
+An effect keeps its settings. Turn MODEL to OFF or to another effect, and when you come back its knobs are where you left them, also after a restart if you saved. The FM-1 remembers 15 effects that are out of use. When that's full, older ones start fresh, but every slot keeps at least the last effect whose knobs you moved. SLOT C and SLOT D work the same way.
 
 The main mix has two slots and so does Bus B. They're on the [MASTER pages](#comp).
 
@@ -1021,7 +1021,7 @@ Press [GLO]. Turn [SELECT] to move and [ALGORITHM] to change. For the ones that 
 | PERFORMANCE | How hard the FM-1 is working. On its page, [W9] to [W16] start a test of 15 seconds. It plays patterns of its own and then puts yours back. |
 | 2ND CORE | OFF uses one of the two processor cores, from the next time you switch on. After a crash with both, ReBorn-1 turns it off by itself. |
 | ABOUT | The version, and how full the memory is. |
-| BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. |
+| BATTERY | FULL, 2/3, 1/3 or EMPTY. USB POWER while a computer powers it. The thin strip at the top edge of every screen shows the same: one cell for each third, a blinking cell when it is empty, and one strip without gaps on USB power. On a plain charger it may read too high, because the FM-1 can't tell that it is charging. |
 | SKIN | How the screens look. [More](#skins). |
 
 # MIDI, Bluetooth and USB audio | midi | plug
@@ -1060,7 +1060,7 @@ One device can be connected at a time. If you turn Bluetooth on while ReBorn-1 p
 If timing matters, send your clock over USB. Over Bluetooth ReBorn-1 keeps the clock's tempo, also when the radio delays or loses some of it, but after a change of tempo single beats can land early or late, and a Stop can come late. If the clock goes away without a Stop, ReBorn-1 plays on for about a second.
 
 ## Notes and clock {midi-notes}
-Connect by USB or Bluetooth, or use the TRS MIDI IN jack. Over USB, the FM-1 shows up as a MIDI device called ReBorn-1. Since BETA 11 a computer takes it for a new device, so if your music app had an earlier version chosen, choose ReBorn-1 once more.
+Connect by USB or Bluetooth, or use the TRS MIDI IN jack. Over USB, the FM-1 shows up as a MIDI device called ReBorn-1.
 
 Each part listens on its own channel:
 
@@ -1090,7 +1090,7 @@ A CC does the same as turning the knob, on any screen. While you record, it's re
 | CC | 303A, 303B | 909, 808 |
 |---|---|---|
 | 7, 10, 91, 93 | The part's level, pan, reverb and delay | The same |
-| 16 to 19 | CUTOFF, RESO, ENV MOD, DECAY | |
+| 16 to 19 | CUTOFF, RESO, ENV, DECAY | |
 | 20 to 23 | ACCENT, WAVE, DRIVE, SLIDE | 20 to 30: TUNE of drums 1 to 11 |
 | 24 to 27 | TUNE, VOLUME, drive type, accent decay | |
 | 74, 71, 75 | CUTOFF, RESO, DECAY again | |
@@ -1111,7 +1111,7 @@ The drums count as the black keys do. The 909's rim shot has no DECAY, so CC 75 
 To send CCs, set CC OUT to KNOBS or ALL. ReBorn-1 never sends back a CC it received.
 
 # Control it from another screen | control | unavy
-[The control page](../control/) puts the whole of ReBorn-1 on one large screen: the mixer, both 303s, the 808, the 909, the effects and the song. It follows what you do on the FM-1, and the FM-1 follows the page. The sound comes out of the FM-1.
+[The control page](../control/) puts ReBorn-1 on one large screen: the mixer, both 303s, the 808, the 909, the effects and the song. It follows what you do on the FM-1, and the FM-1 follows the page. The sound comes out of the FM-1.
 
 !photo control | The control page on a computer: the mixer with a strip for each part, and the first 303 under it
 
@@ -1137,9 +1137,9 @@ On the 909 and 808, tap a step to place or remove a hit. On a 303, tap a step an
 
 Under each 303 is its [arpeggiator](#arpeggios), with all sixteen settings. Tap a note under them to put it in the scale or take it out. That makes a scale of your own, as on the FM-1.
 
-The page calls patterns 1 to 32 A1 to D8: A1 to A8 are 1 to 8, B1 is 9, C1 is 17 and D1 is 25.
+The patterns are numbered 1 to 32, as on the FM-1. Under each part you see eight of them, and the buttons beside them bring the next eight.
 
-The page doesn't have the inserts, the velocity and conditions of single steps, or SAVE. Those are on the FM-1.
+The page doesn't have everything. The inserts, the velocity and conditions of single steps, some knobs of the sounds, and SAVE are only on the FM-1.
 
 ## Song, cables and PERFORM {control-more}
 - SONG: tap a bar, then set each part's pattern, mute parts, or change how often the bar repeats. INSERT, DELETE, ADD BAR and MOVE shape the song. You can also drag a bar to its new place. With a finger, hold it first. PLAY FROM HERE plays the song from that bar.
@@ -1179,7 +1179,7 @@ We also email you about new betas, important notices, the final version and prin
 ## Which FM-1 do you have? {which}
 There are two versions of the FM-1. The first has no logo under the screen, and that's the one we test ReBorn-1 on. The newer one has the M-VAVE logo printed under the screen. It has a different screen, and often a different memory chip.
 
-> One tester has BETA 16 running on a newer FM-1. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. If you install it on a newer one, please tell us how it goes.
+> One tester has ReBorn-1 running on a newer FM-1. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. If you install it on a newer one, please tell us how it goes.
 
 If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock) from the install page. If the FM-1 won't start, see [Recovering an FM-1 that won't start](#recover). Either way, please tell us through [the feedback page](../feedback/).
 
@@ -1189,6 +1189,8 @@ If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock
 3. Press Install, and leave the cable in until it says Done.
 
 The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. Before an update, [back up your project](#backup). [The version history](../versions/) lists what changed in each beta.
+
+To go back to an earlier beta, restore a backup you made with it. BETA 17 turns the drums' ATTACK the other way round, so a project saved with it has that knob the wrong way round in BETA 16.
 
 > This isn't M-VAVE's firmware, and you install it at your own risk.
 
@@ -1211,7 +1213,7 @@ They write steps on STEPS and SOUND. On LIVE they choose patterns, and on PUNCH-
 Hold [OCT-] and [OCT+] while you switch the FM-1 on. The screen asks you to press each button and turn each knob in turn.
 
 ## The knobs feel slow, or the sound gets rougher {load}
-With every part, effect and recording going at once, the FM-1 is near its limit. The knobs then answer late, and ReBorn-1 makes some sounds simpler so that nothing drops out. Take off an insert or two. PERFORMANCE, in SETUP, shows how hard it's working.
+A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that nothing drops out, and the knobs can answer later. In our heaviest test, with every effect slot full, this didn't happen. If it happens to you, take off an insert or two, and please [tell us](../feedback/) what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.
 
 ## The screen turned red {crash}
 ReBorn-1 crashed. It shows a red CRASH screen for a few seconds and starts again. Take a photo of the screen if you can, and [tell us](../feedback/) what you were doing.
@@ -1271,14 +1273,14 @@ Every drum also has Drive, Dist, a reverb send and a delay send, and a Pan unles
 
 | Setting | Range |
 |---|---|
-| Cutoff, Reso, EnvMod, Accent, Volume, Drive | 0 to 127 |
+| Cutoff, Reso, Env, Accent, Volume, Drive | 0 to 127 |
 | Decay | 200 to 2000 ms |
 | Wave | Saw or square |
 | Tune | The A from 400 to 480 Hz. The middle is 440 |
 | DrvTyp | Off, Soft or RAT |
 | Slide | 2 to 360 ms |
 | AccDec | 30 to 3000 ms |
-| Model | Two versions of the 303 |
+| Model | RB-1 or RB-2, two versions of the 303 |
 
 ## Credits {credits}
 ReBorn-1 is free software under the GNU General Public License, version 3. If you share the firmware, you must also share its source code.

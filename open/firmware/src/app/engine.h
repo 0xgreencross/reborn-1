@@ -8,7 +8,8 @@
  * the UI pages, the project file and the command queue use:
  *   T_909 / T_808   voice = track 0..10, or DR_KIT / D8_KIT (= 11) for the kit
  *   T_303           voice = 0 / 1 (303 A / B)
- *   T_FINE          no pots: the tenths beside the dB values (engine_fine), and cells left free (the break player's,
+ *   T_FINE          no pots: the tenths beside the dB values (engine_fine), in voices 5..11 the knobs of effects that
+ *                   are switched off (ui.c model_knobs), and cells left free (the break player's,
  *                   until BETA 6; the target stays so that every other one keeps its number in a saved project)
  *   T_FX            fxbus.h params (reverb, delay, master drive / comp), 16 a voice: param k is voice
  *                   k / 16, index k % 16 (voice 0: the first 16; voice 1: TAPE, and those added since);
@@ -144,6 +145,11 @@ void engine_sound_driven(sound_t *s);                      /* the same with its 
 void engine_sound_centre_drum_pans(sound_t *s);             /* every drum voice's PAN to centre */
 void engine_sound_rebirth_drums(sound_t *s);                /* a sound from before snd_rev 12 */
 void engine_sound_reverb_cut(sound_t *s);                   /* and before 13 */
+int engine_is_attack(int t, int v, int i);                  /* a drum's ATTACK (turned round at snd_rev 14) */
+void engine_sound_attack(sound_t *s);                       /* and before 14 */
+/* where a 303's filter stands now, and where its envelope takes it on a plain note: 0 .. 1023 for 80 Hz .. 18 kHz, an
+ * octave always as wide (the screen). env: the envelope now, 0 .. 1 */
+void engine_303_filter(int b, float *env, int *now, int *peak);
 void engine_drum(int kit, int voice, float vel);            /* play now (keys) */
 void engine_bass_on(int part, int note, int accent, int slide);   /* accent: STEP_ON (sequencer.h) */
 void engine_bass_off(int part);
@@ -165,6 +171,7 @@ void engine_motion_rec(int lane);                           /* record a pass fro
 int engine_motion_wrote(void);                              /* 1: steps were recorded since the last call (main loop) */
 void engine_motion_hold(int lane);                          /* the knob wins for a pass */
 float engine_bus_gr_db(void);                               /* bus compressor's */
+uint32_t engine_sound_restarts(void);                       /* times the sound had to start anew (engine.c, the guard) */
 float engine_gr_db(void);                                   /* master compressor gain reduction (UI meter) */
 void engine_master_format(int i, char *buf);                /* a master pot in its unit */
 /* MIDI CC (the fixed map: docs/MANUAL.md section 16). A role is a part (PART_*), its CCs on its own channel,

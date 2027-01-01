@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* The few libc routines the compiler may call implicitly (struct copies,
  * zeroing). Freestanding: no other libc. */
+#include "../hal/pi32_clear.h"
 void *memset(void *d, int c, unsigned n)
 {
     unsigned char *p = d;
@@ -12,10 +13,7 @@ void *memset(void *d, int c, unsigned n)
 
 void *memcpy(void *d, const void *s, unsigned n)
 {
-    unsigned char *p = d;
-    const unsigned char *q = s;
-    while (n--)
-        *p++ = *q++;
+    pi32_copy(d, s, n);
     return d;
 }
 

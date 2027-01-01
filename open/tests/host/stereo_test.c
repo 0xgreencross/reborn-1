@@ -130,9 +130,10 @@ int main(void)
         }
         fxbus_process(&f1, dry, rev, dly, a, N);
         fxbus_process_st(&f2, dry, dry, rev, dly, l, r, N);
-        same &= !memcmp(a, l, sizeof a) && !memcmp(a, r, sizeof a);
+        for (i = 0; i < N; i++)                         /* (the mono DIST multiplies its fixed gains once: the last bits) */
+            same &= l[i] == r[i] && fabsf(a[i] - l[i]) < 2e-6f;
     }
-    check(same, "fx: centred stereo, no reverb == mono, bit for bit (dist, delay, glue comp)");
+    check(same, "fx: centred stereo, no reverb == mono, to the last bits (dist, delay, glue comp)");
 
     {   /* the reverb: left = the mono one, right = its own */
         double sl = 0, sr = 0, slr = 0;
@@ -188,6 +189,30 @@ int main(void)
         check(same_none && !same_half && !same_full, "width: 0 is off (the echoes centred), 64 and 127 aren't");
         check(fabs(e_half / e_full - 1.0) < 1e-4 && fabs(e_one / e_full - 1.0) < 1e-4,
               "width: each echo keeps its power");
+    }
+    {   /* silence in is silence out, whatever DIST and its compressor do: a compressor after it would lift an offset up
+         * until the stop never ends (stress seed 19676) */
+        static float dry[N], rev[N], dly[N], l[N], r[N];
+        const int modes = fxbus_param(FX_DIST)->max;
+        double most = 0.0;
+        int d, b, i;
+        for (d = 0; d <= modes; d++) {
+            fxbus_init(&f2, dl2, 88200);
+            fxbus_set(&f2, FX_DIST, d);
+            fxbus_set(&f2, FX_DRIVE, 127);
+            fxbus_set(&f2, FX_COMP, 127);
+            fxbus_set(&f2, FX_VOLUME, 127);
+            for (b = 0; b < 40; b++) {
+                memset(dry, 0, sizeof dry);
+                memset(rev, 0, sizeof rev);
+                memset(dly, 0, sizeof dly);
+                fxbus_process_st(&f2, dry, dry, rev, dly, l, r, N);
+                for (i = 0; i < N; i++)
+                    most = fmax(most, fmax(fabs(l[i]), fabs(r[i])));
+            }
+        }
+        printf("       %d kinds of DIST: at most %.1f dB\n", modes, 20.0 * log10(most + 1e-12));
+        check(modes >= 7 && most < 1e-7, "silence through DIST and its compressor stays silent");
     }
     printf(fails ? "stereo: %d FAILED\n" : "stereo: ok\n", fails);
     return fails != 0;

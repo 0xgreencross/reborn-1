@@ -35,8 +35,8 @@ for (const touch of [false]) {                         // fingers: touch.mjs
   const parts = [0, 1, 2, 3].flatMap((n) => [`5.${n}.2`, `5.${n}.1`]);
   let seen = 0;
   for (const k of parts) if (await knob(k).isVisible()) seen++;
-  ok(seen === 8, how + "every part shows its Delay amount and Reverb amount");
-  ok((await knob("5.2.2").getAttribute("aria-label")) === "Delay amount", how + "in plain words");
+  ok(seen === 8, how + "every part shows its Delay and Reverb");
+  ok((await knob("5.2.2").getAttribute("aria-label")) === "Delay", how + "in plain words");
   await turn("5.2.2", 0);
   ok(await said("5.2.2") === "none", how + "0 says none");
   await turn("5.3.2", 33); await turn("4.0.9", 20); await turn("4.1.0", 10);

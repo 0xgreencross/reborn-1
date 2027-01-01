@@ -16,5 +16,5 @@
 	rti
 	.endm
 
-	FM1_ISR isr_timer5, fm1_timer5_irq, .hotx      /* both in RAM (HOT, tools/build.py) */
+	FM1_ISR isr_timer5, fm1_timer5_irq, .hotp      /* both in RAM, not packed: safe mode runs on it (HOT, tools/build.py) */
 	FM1_ISR isr_alnk0, fm1_alnk0_irq

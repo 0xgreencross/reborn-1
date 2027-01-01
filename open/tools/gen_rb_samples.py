@@ -95,7 +95,7 @@ def main():
          f"static const int16_t x0x_rb_pred[{NP}][{ORD}] = {{"]
     t += ["    {" + ", ".join(map(str, pred[i:i + ORD])) + "}," for i in range(0, NP * ORD, ORD)]
     t += ["};", f"static const int16_t x0x_rb_step[{NST}] = {{", rows(step, 16), "};",
-          f"static const int16_t x0x_rb_taps[8][{NT}] = {{"]
+          f"static const int16_t x0x_rb_taps[9][{NT}] __attribute__((aligned(4))) = {{       /* (the ninth: read ahead, never used) */"]
     t += ["    {" + ", ".join(map(str, taps[i:i + NT])) + "}," for i in range(0, 8 * NT, NT)]
     t += ["};", f"static const struct {{ uint32_t at; int32_t n; }} x0x_rb_dir[{n}] = {{"]
     t += [f"    {{{a}u, {f}}},   /* {nm} */" for (a, f), nm in zip(dirs, names)]
@@ -103,7 +103,7 @@ def main():
           "static const struct { uint32_t from, at, len, crc; } x0x_rb_ext[%d] = {" % len(exts)]
     t += [f"    {{{a}u, {at:#x}u, {len(e)}u, {zlib.crc32(e):#x}u}}," for a, (at, _), e in zip(starts[1:], RB_EXT, exts)]
     t += ["};", "#ifndef X0X_RB_EXT", "#define X0X_RB_EXT 0", "#endif",
-          "static const uint8_t x0x_rb_data[] = {", rows(list(data[:starts[1]]), 32),
+          "static const uint8_t x0x_rb_data[] __attribute__((aligned(2))) = {", rows(list(data[:starts[1]]), 32),
           "#if !X0X_RB_EXT", rows(list(data[starts[1]:]), 32), "#endif", "};", ""]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(t))

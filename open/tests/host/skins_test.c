@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Every skin (ui.c SKIN_N) draws every screen, every knob's every value, every line of SETUP, every help card and
- * every colour: each text fits its place and has its letters. Built like the host simulator. */
+ * every colour: each text fits its place and has its letters;
+ * and SCENES follows its crossfader without leaving anything of the last picture. Built like the host simulator. */
 #define main x0x_host_main
 #include "../../host/x0x_host.c"
 #undef main
@@ -86,6 +87,11 @@ int main(void)
                                     *page_of(ui.view) = (uint8_t)q;
                                     if (a->names)
                                         ui.touched = -1, look("the model's page");
+                                    if (a->names && q + 1 < pg.n) {       /* (or on the page after) */
+                                        *page_of(ui.view) = (uint8_t)(q + 1);
+                                        look("the model's next page");
+                                        *page_of(ui.view) = (uint8_t)q;
+                                    }
                                     show(r, i);
                                     look(pref_name(r));
                                 }
@@ -160,7 +166,98 @@ int main(void)
             look("the splash");
         }
         p_t = -1.0f;
+        for (v = 0; v < NVIEWS; v++)                     /* every page paints all of the screen: nothing of the last one stays */
+            for (p = 0; p < NPARTS; p++) {
+                ui.view = (uint8_t)v;
+                ui.part = (uint8_t)p;
+                if (v >= V_ARP && v <= V_LINE && !is_303())
+                    continue;
+                build_pages();
+                bad += screen_whole(3000 + v);
+            }
+        seq.playing = 1;                                 /* another part's drum while the runner's other leg is in front */
+        ui.view = V_STEPS;
+        for (p = 0; p < NKIT; p++)
+            ws.dstep[p] = 3;
+        for (p = 0; p < NPARTS; p++)
+            for (v = 0; v < NPARTS; v++)
+                for (i = 0; i < 4; i++) {
+                    ui.part = (uint8_t)p;
+                    build_pages();
+                    p_cnt = (float)(i & 1) * 0.5f;
+                    bad += screen_whole(4000 + p * 16 + v);
+                    ui.part = (uint8_t)v;
+                    build_pages();
+                    p_cnt = (float)(i >> 1) * 0.5f;
+                    bad += screen_whole(4000 + p * 16 + v);
+                }
+        seq.playing = 0;
+        p_cnt = 0.0f;
+        for (p = 0; p < NKIT; p++)
+            ws.dstep[p] = 255;
+        ui.part = PART_909;
+        ui.view = V_SCENES;                              /* the crossfader, a detent at a time: nothing of the last picture stays */
+        build_pages();
+        for (i = 0; i <= 254; i++) {
+            live.scene_x = (uint8_t)(i < 128 ? i : 254 - i);
+            bad += screen_whole(1000 + i);
+        }
+        live.scene_x = 0;
+        ui.view = V_SOUND;                               /* a 303's curve while its note fades, in steps smaller than a dot */
+        ui.part = PART_303A;
+        ui.touched = -1;
+        for (v = 40; v <= 80; v += 8)
+            for (h = 1; h <= 13; h += 3) {
+                const int env = proj.sound.v[T_303][0][BASS303_ENVMOD], cut = proj.sound.v[T_303][0][BASS303_CUTOFF];
+                proj.sound.v[T_303][0][BASS303_ENVMOD] = (uint8_t)h;
+                proj.sound.v[T_303][0][BASS303_CUTOFF] = (uint8_t)v;
+                build_pages();
+                engine_set(T_303, 0, BASS303_ENVMOD, h);
+                engine_set(T_303, 0, BASS303_CUTOFF, v);
+                engine_set(T_303, 0, BASS_MODEL, h > 6);
+                engine_key_on(0, 48, 0, 0);
+                for (i = 0; i < 40; i++) {
+                    static int32_t o[2 * 1024];
+                    engine_render(o, 1024);
+                    bad += screen_whole(2000 + v);
+                }
+                engine_key_off(0, 48);
+                proj.sound.v[T_303][0][BASS303_ENVMOD] = (uint8_t)env;
+                proj.sound.v[T_303][0][BASS303_CUTOFF] = (uint8_t)cut;
+            }
+        ui.part = PART_909;
+        ui.view = V_LIVE;
+        build_pages();
     }
-    printf("skins: %d texts do not fit\n", bad);
+    for (v = 0; v < 2; v++) {                            /* the curve is the filter: a note takes it to the faint curve, and */
+        int rest[2], top[2];                             /* ENV MOD takes that up and the place it falls back to down */
+        for (h = 0; h < 2; h++) {
+            static int32_t o[2 * 1024];
+            engine_set(T_303, 0, BASS303_ENVMOD, h ? 127 : 0);
+            engine_set(T_303, 0, BASS303_CUTOFF, 64);
+            engine_set(T_303, 0, BASS303_DECAY, 20);
+            engine_set(T_303, 0, BASS_MODEL, v);
+            for (i = 0; i < 400; i++)
+                engine_render(o, 256);
+            w_snap();
+            engine_key_on(0, 48, 0, 0);
+            engine_render(o, 1024);
+            engine_render(o, 512);
+            w_snap();
+            top[h] = ws.top[0];
+            if (ws.cut[0] != ws.top[0])
+                printf("model %d: the curve at %d, its top %d\n", v, ws.cut[0], ws.top[0]), bad++;
+            for (i = 0; i < 400; i++)
+                engine_render(o, 256);
+            engine_key_off(0, 48);
+            for (i = 0; i < 400; i++)
+                engine_render(o, 256);
+            w_snap();
+            rest[h] = ws.cut[0];
+        }
+        printf("model %d: ENV MOD 0: %d to %d, 127: %d to %d\n", v, rest[0], top[0], rest[1], top[1]);
+        bad += !(rest[1] < rest[0] - 30 && top[1] > top[0] + 100 && rest[0] < top[0]);
+    }
+    printf("skins: %d texts do not fit, or pictures left stale\n", bad);
     return bad != 0;
 }

@@ -48,6 +48,7 @@ run uac sh -c "$CC -O2 -w -Ifirmware/src -Ifirmware/hal -o $OUT/uac_test tests/h
 run trs sh -c "$CC -O2 -w -Ifirmware/src -Ifirmware/hal -o $OUT/trs_test tests/host/trs_test.c && $OUT/trs_test"
 run bluetooth sh tests/bt/run.sh                    # the Bluetooth stack, against a simulated radio, and its glue
 run undo sh -c "$CC -O2 -Wall -Wextra -Wno-unused-function -o $OUT/undo_test tests/host/undo_test.c && $OUT/undo_test"
+run battery sh -c "$CC $W -o $OUT/batt_test tests/host/batt_test.c && $OUT/batt_test"
 run lz sh -c "$CC $W -o $OUT/lz_test tests/host/lz_test.c && $OUT/lz_test"
 run motion sh -c "$CC $W -o $OUT/motion_test tests/host/motion_test.c firmware/src/seq/motion.c && $OUT/motion_test"
 # the drum tables and samples the DSP tests below include (build/gen, as the host build makes them)
@@ -58,14 +59,18 @@ run drum-decay sh -c "$CC $W -Wno-double-promotion -Ifirmware/src/dsp -Ibuild/ge
 run drum-pan sh -c "$CC -O2 -ffp-contract=off -w -Ifirmware/src/dsp -Ifirmware/src -Ibuild/gen -o $OUT/drum_pan_test tests/host/drum_pan_test.c firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c -lm && $OUT/drum_pan_test"
 # the 303, 909 and 808 bit for bit as their golden renders (tests/host/dsp_hash.golden): a speed-up changes no sample
 run dsp-hash sh -c "$CC $W -Ifirmware/src/dsp -Ifirmware/src -Ibuild/gen -o $OUT/dsp_hash_test tests/host/dsp_hash_test.c firmware/src/dsp/bass303.c firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c -lm && $OUT/dsp_hash_test tests/host/dsp_hash.golden"
+# the drums' first moments unpacked ahead of the hit: the same to the bit, and nothing read or written outside them
+run heads sh -c "$CC $W -g -DX0X_HOST -fsanitize=address,undefined -fno-sanitize=shift-base -fno-sanitize-recover=undefined -Ifirmware/src/dsp -Ifirmware/src -Ibuild/gen -o $OUT/heads_test tests/host/heads_test.c firmware/src/dsp/rbdrum.c firmware/src/dsp/drum909.c firmware/src/dsp/drum808.c -lm && $OUT/heads_test"
 # the spectrum screen's FFT, levels and MAX against a plain DFT in double
-run spectrum sh -c "$CC -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -o $OUT/spectrum_test tests/host/spectrum_test.c -lm && $OUT/spectrum_test"
+run spectrum sh -c "$CC -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -o $OUT/spectrum_test tests/host/spectrum_test.c firmware/src/app/specfft.c -lm && $OUT/spectrum_test"
 run stereo sh -c "$CC -O2 -ffp-contract=off -w -Ifirmware/src/dsp -Ifirmware/src -Ibuild/gen -o $OUT/stereo_test tests/host/stereo_test.c firmware/src/dsp/master.c firmware/src/dsp/fxbus.c -lm && $OUT/stereo_test"
 run reverb sh -c "$CC $W -Wno-double-promotion -Ifirmware/src/dsp -Ifirmware/src -Ibuild/gen -o $OUT/reverb_test tests/host/reverb_test.c -lm && $OUT/reverb_test"
 run master sh -c "$CC $W -Wno-double-promotion -o $OUT/master_test tests/host/master_test.c firmware/src/dsp/master.c -lm && $OUT/master_test"
 run mixer sh -c "$CC $W -Wno-double-promotion -o $OUT/mixer_test tests/host/mixer_test.c firmware/src/dsp/mixer.c -lm && $OUT/mixer_test"
+for t in bus master; do run $t-loop sh -c "$CC -O2 -w -ffp-contract=off -Ifirmware/src/dsp -Ifirmware/src -o $OUT/${t}_loop_test tests/host/${t}_loop_test.c -lm && $OUT/${t}_loop_test"; done
 run fxmem sh -c "$CC $W -o $OUT/fxmem_test tests/host/fxmem_test.c firmware/src/dsp/fxmem.c && $OUT/fxmem_test"
-run fxslot sh -c "$CC $W -Wno-double-promotion -o $OUT/fxslot_test tests/host/fxslot_test.c firmware/src/dsp/fxslot.c -lm && $OUT/fxslot_test"
+run fxslot sh -c "$CC $W -Wno-double-promotion -o $OUT/fxslot_test tests/host/fxslot_test.c firmware/src/dsp/fxslot.c firmware/src/dsp/mixer.c -lm && $OUT/fxslot_test"
+run fxslot-pieces sh -c "$CC $W -Wno-double-promotion -Ifirmware/src/dsp -Ibuild/gen -o $OUT/fxslot_pieces_test tests/host/fxslot_pieces_test.c firmware/src/dsp/fxslot.c firmware/src/dsp/mixer.c -lm && $OUT/fxslot_pieces_test"
 run fxsweep sh -c "$CC -std=c99 -O2 -g -w -D_DEFAULT_SOURCE -fsanitize=address,undefined,float-cast-overflow -fno-sanitize=shift-base -fno-sanitize-recover=undefined -Ifirmware/src -Ifirmware/src/dsp -o $OUT/fxsweep_test tests/host/fxsweep_test.c firmware/src/dsp/fxslot.c firmware/src/dsp/fxins.c firmware/src/dsp/mixer.c -lm && $OUT/fxsweep_test"
 run stress sh tests/run_stress.sh 1 8 500            # the whole app played at random (tests/stress.c)
 run fxins sh -c "$CC $W -Wno-double-promotion -D_DEFAULT_SOURCE -o $OUT/fxins_test tests/host/fxins_test.c firmware/src/dsp/fxins.c firmware/src/dsp/mixer.c -lm && $OUT/fxins_test"
@@ -74,6 +79,7 @@ for t in fxbus rbdrums bass303 rb303; do
 done
 run storage sh -c "$CC -O2 -o $OUT/storage_test tests/storage_test.c && $OUT/storage_test"
 run flash-ok sh -c "$CC -std=c99 -Wall -Wextra -Werror -o $OUT/flash_ok_test tests/host/flash_ok_test.c && $OUT/flash_ok_test"   # firmware/hal/fm1_flash_ok.h: the flash parts the storage may use
+run clock sh -c "$CC -std=c99 -Wall -Wextra -Werror -o $OUT/clock_test tests/host/clock_test.c && $OUT/clock_test"   # firmware/hal/fm1_clock.h: 360 MHz after V16's boot loader too, nothing written after V15's
 # backup and restore over USB (firmware/src/backup.c) on storage.c over a simulated flash: the stream's frames, a
 # restore refused, cut or damaged changing nothing, SEL restoring it all, a power cut at each write: the old project
 # or the new, whole. Then tools/fm1_backup.py against a simulated X0X, on that image
@@ -110,6 +116,17 @@ else
     echo "  skip update-path tests (no build/x0x.fwsc: run ./build.sh)"
 fi
 run host-build sh host/build_host.sh
+# the sound's hand-written loops as the FM-1 runs them, whole songs against the plain C
+if [ -n "${JIELI_TOOLCHAIN:-}" ] && ls build/o2/dsp_*.s >/dev/null 2>&1; then
+    run chip-code sh tests/chip/chip.sh
+else
+    echo "  skip chip-code (needs JIELI_TOOLCHAIN and ./build.sh)"
+fi
+# the packed RAM code (tools/pack16.py, src/unpack.h), whole and damaged; the build's own if there is one
+run unpack sh -c "f=build/hottext.bin; [ -f \$f ] || f=firmware/src/dsp/fxins.c; head -c \$((\$(wc -c < \$f) / 4 * 4)) \$f > $OUT/unpack.raw && python3 tools/pack16.py $OUT/unpack.raw $OUT/unpack.bin && $CC -std=c99 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -Ifirmware/src -o $OUT/unpack_test tests/host/unpack_test.c && $OUT/unpack_test $OUT/unpack.raw $OUT/unpack.bin"
+# the chip's filter unit: its driver against a unit made from what an FM-1 answered
+run eqhal sh -c "$CC -O1 -Wall -std=c99 -ffp-contract=off -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/eqhal_test tests/host/eqhal_test.c firmware/src/dsp/mixer.c -lm && $OUT/eqhal_test"
+run eqcores sh -c "$CC -O1 -Wall -std=c99 -ffp-contract=off -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/eqcores_test tests/host/eqcores_test.c firmware/src/dsp/mixer.c -lm -lpthread && $OUT/eqcores_test"
 # every pot has a knob on some page
 run reach sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/reach_test tests/host/reach_test.c \
     $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/reach_test"
@@ -134,6 +151,11 @@ run loudness sh -c "$CC -O2 -ffp-contract=off -std=c99 -D_DEFAULT_SOURCE -Wall -
 run clicks sh -c "$CC -O2 -ffp-contract=off -std=c99 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -DX0X_HOST \
     -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/click_test tests/host/click_test.c $ENG_U -lm && \
     printf '%s\n' master fx mix bus ret slot ins drum bass sends mute | xargs -P $(getconf _NPROCESSORS_ONLN) -I{} $OUT/click_test {}"
+# one bad number in anything the sound remembers: the sound is back at once and nothing of it stays (a 24th of the places
+# each time here; `guard_test SETUP` alone: all of them, a minute and a half on four cores)
+run guard sh -c "$CC -O2 -ffp-contract=off -std=c99 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Wno-unused-variable -DX0X_HOST \
+    -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/guard_test tests/host/guard_test.c ${ENG_U%firmware/src/app/engine.c} -lm && \
+    printf '%s\n' 0 1 2 3 | xargs -P $(getconf _NPROCESSORS_ONLN) -I{} $OUT/guard_test {} {} 24"
 if command -v emcc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then   # the browser build, when it can be built
     printf 'wav emu_ref.wav\nwait 500\ntapkey b0\ntapkey w0\ntapkey w8\ntap PLAY\nwait 2960\nwavstop\n' > build/host/emu_ref.x0x
     run emu sh -c "sh web/emu/build.sh >/dev/null 2>&1 && build/host/x0x_host build/host/emu_ref.x0x build/host >/dev/null && \

@@ -9,12 +9,14 @@
 #define X0X_POOL
 #define CV_MAX (240 * 144)
 #define CV_LENT 8192
+#define CV_DRAW (240u * 80u)
 #define EH_N 8192
 #define SCOPE_N 256u
 #define PR(a, b, c, d) 0
 #define WH2(a, b) 0u
 #define W565(x) 0
-enum { V_SPEC = 1, T_MST, MST_DJF, MST_RESO, R_ENG, K_AXIS, K_GRID, K_AMBER, K_WHITE, K_PALE, AC, O_NONE = 0 };
+#define WT_H 20
+enum { V_SPEC = 1, T_MST, MST_DJF, MST_RESO, R_ENG, K_AXIS, K_GRID, K_AMBER, K_WHITE, K_PALE, K_GLASS, K_INK, AC, O_NONE = 0 };
 static uint16_t cv_px[CV_MAX] __attribute__((aligned(4)));
 static int16_t *volatile eng_hist;
 static volatile uint32_t eng_hist_w;
@@ -25,12 +27,17 @@ static struct { int playing; } seq;
 static uint32_t now = 1000;
 static void lcd_sync(void) {}
 static uint32_t plat_ms(void) { return now; }
-static int pref_shown(int r) { (void)r; return 64; }
+static int filter_drawn(void) { return 64; }
+static int filter_reso_drawn(void) { return 64; }
 static void master_djf_pots(int v, uint8_t *m, uint8_t *c) { (void)v; *m = *c = 0; }
 static uint32_t wh(uint32_t h, uint32_t v) { return h ^ v; }
+static int w_quiet, w_paint;
+static int32_t wx0, wy0, wx1 = 240, wy1 = 240, wb[4];
+static uint32_t cv_w = 240;
+static uint16_t *w_at(int32_t x, int32_t y) { return cv_px + (uint32_t)y * cv_w + (uint32_t)x; }
+static uint16_t swap16(int c) { return (uint16_t)c; }
 static int w_see(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k) { (void)x; (void)y; (void)w; (void)h; (void)k; return 0; }
 static void r_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }
-static void r_vgrad(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, uint16_t d) { (void)d; r_rect(x, y, w, h, c); }
 static uint16_t dig(void) { return 0; }
 #define dig_dim dig
 #define dig_lo dig

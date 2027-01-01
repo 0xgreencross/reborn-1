@@ -115,6 +115,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 
 /* ---------------------------------------------------------- platform --- */
 #include "../firmware/src/app/plat.h"
+#include "../firmware/src/dsp/mixer.h"
 
 static uint32_t now_ms, held_btn, held_keys, master = 2048;
 static int32_t enc_acc[NE];
@@ -175,14 +176,12 @@ void plat_usb_stem(uint32_t ch, uint32_t nc, const float *l, const float *r, flo
         if (nc == 2 && r)
             usb_pk[ch + 1] = fmaxf(usb_pk[ch + 1], fabsf(r[i] * g0));
     }
-    if (ch != USB_CH_FX || nc != 2 || !l || !r)
+    if ((ch & ~1u) != USB_CH_FX || nc != 1 || !l)        /* (each side by itself: engine.c mix_side) */
         return;
     for (i = 0; i < n; i++) {
-        float a = fabsf(l[i] * g0) / 32768.0f, b = fabsf(r[i] * g0) / 32768.0f;
-        if (a > peak_fx[0])
-            peak_fx[0] = a;
-        if (b > peak_fx[1])
-            peak_fx[1] = b;
+        const float a = fabsf(l[i] * g0) / 32768.0f;
+        if (a > peak_fx[ch & 1u])
+            peak_fx[ch & 1u] = a;
     }
 }
 static int host_bt;                     /* Bluetooth: on or off, nobody connects */
@@ -190,7 +189,8 @@ void plat_bt_set(int on) { host_bt = on != 0; }
 void plat_bt_short(int on) { (void)on; }
 int plat_bt_state(void) { return host_bt ? PLAT_BT_READY : PLAT_BT_OFF; }
 void plat_bt_name(char *b, uint32_t max) { snprintf(b, max, "ReBorn-1 0000"); }
-int plat_battery(void) { return 3; }    /* the simulator: a full battery */
+static int sim_batt = 3;                /* a full battery; the command `battery`: 0-3 bars, 4 a USB host, -1 not read yet */
+int plat_battery(void) { return sim_batt; }
 void plat_leds(uint32_t b, uint32_t k)
 {
     lit_btn = b;
@@ -309,6 +309,10 @@ int plat_store_mark(uint32_t obj, uint32_t v)
     store_mark[obj][store_marks[obj]++] = v;
     return 0;
 }
+int plat_store_marks_left(uint32_t obj)
+{
+    return obj >= OBJ_NOBJ || store_len[obj] < 0 ? -1 : 256 - (int)store_marks[obj];
+}
 int plat_store_marked(uint32_t obj, uint32_t *v)
 {
     if (obj >= OBJ_NOBJ || !store_marks[obj])
@@ -334,10 +338,13 @@ static int load_force = -1;                      /* script "load N": the guard s
 static int cpu2_on;
 #ifdef X0X_HOST_THREADS
 #include <pthread.h>
+#include <sched.h>
+#define C2_TRIES 100000000
 static pthread_mutex_t c2_m = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t c2_c = PTHREAD_COND_INITIALIZER;
 static void (*c2_fn)(uint32_t);
 static uint32_t c2_arg;
+static int c2_part;
 static void *c2_main(void *x)
 {
     (void)x;
@@ -364,7 +371,22 @@ static void c2_run(void (*fn)(uint32_t), uint32_t arg)
     pthread_mutex_lock(&c2_m);
     c2_fn = fn;
     c2_arg = arg;
+    c2_part = 0;
     pthread_cond_broadcast(&c2_c);
+    pthread_mutex_unlock(&c2_m);
+}
+static void c2_mark(void)
+{
+    pthread_mutex_lock(&c2_m);
+    c2_part = 1;
+    pthread_cond_broadcast(&c2_c);
+    pthread_mutex_unlock(&c2_m);
+}
+static void c2_wait_mark(void)
+{
+    pthread_mutex_lock(&c2_m);
+    while (c2_fn && !c2_part)
+        pthread_cond_wait(&c2_c, &c2_m);
     pthread_mutex_unlock(&c2_m);
 }
 static void c2_wait(void)
@@ -376,7 +398,10 @@ static void c2_wait(void)
 }
 #else
 static void c2_run(void (*fn)(uint32_t), uint32_t arg) { fn(arg); }
+#define C2_TRIES 1                                       /* (the second core's job runs whole, first: nothing comes later) */
 static void c2_wait(void) {}
+static void c2_mark(void) {}
+static void c2_wait_mark(void) {}
 #endif
 int plat_cpu2_set(int on) { cpu2_on = on; return 0; }
 int plat_cpu2_on(void) { return cpu2_on; }
@@ -388,6 +413,32 @@ int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg)
     return 1;
 }
 int plat_cpu2_wait(void) { c2_wait(); return 0; }
+void plat_cpu2_mark(void) { c2_mark(); }
+int plat_cpu2_wait_mark(void) { c2_wait_mark(); return 0; }
+void plat_cpu2_say(volatile uint32_t *at, uint32_t v) { __atomic_store_n(at, v, __ATOMIC_RELEASE); }
+int plat_cpu2_take(cpu2_line_t w[2], uint32_t c, uint32_t bit)
+{
+    const uint32_t there = __atomic_load_n(&w[0].ready, __ATOMIC_ACQUIRE) | __atomic_load_n(&w[1].ready, __ATOMIC_ACQUIRE), had = w[c].mine;
+    if (!(there & bit) || (had | __atomic_load_n(&w[1u - c].mine, __ATOMIC_SEQ_CST)) & bit)
+        return 0;
+    __atomic_store_n(&w[c].mine, had | bit, __ATOMIC_SEQ_CST);
+    return !(__atomic_load_n(&w[1u - c].mine, __ATOMIC_SEQ_CST) & bit);
+}
+int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32_t v)
+{
+    int i;
+    for (i = 0; i < C2_TRIES; i++) {
+        if (__atomic_load_n(a, __ATOMIC_ACQUIRE) >= v || __atomic_load_n(b, __ATOMIC_ACQUIRE) >= v)
+            return 1;
+#ifdef X0X_HOST_THREADS
+        sched_yield();
+#endif
+    }
+    return 0;
+}
+#include "eq_unit.h"
+void plat_eq_wait(void) {}
+void dsp_poll(void) {}
 int plat_cpu2_gave_up(void) { return 0; }
 uint32_t plat_cpu2_bad(void) { return 0; }
 uint32_t plat_bbox(uint32_t *w, uint32_t max) { (void)max; w[0] = 1; return 1; }
@@ -429,7 +480,7 @@ void plat_stalls_enable(int on) { (void)on; }
 
 /* -------------------------------------------------------------- app --- */
 #include "../firmware/src/app/x0x.h"
-#define ANN_NAME "X0X " X0X_VERSION
+#define ANN_NAME "ReBorn-1 " X0X_VERSION
 #include "ann_words.h"                                  /* the words file's link (tools/gen_words.py) */
 #include "../firmware/src/announce.c"
 /* what the reader is told: the last SAY (expect said), every one to stdout with "said:" (listen) */
@@ -689,7 +740,8 @@ static void boot(void)
             snprintf(p, sizeof p, "%s/splash_%04u.png", getenv("X0X_SPLASH_DIR"), (unsigned)ms);
             png_write(p);
         }
-    }
+    } else if (!getenv("X0X_NO_HEADS"))
+        ui_heads_in();
 }
 
 static float gr_most;                               /* the most the master took back, dB, since peakreset */
@@ -1035,7 +1087,11 @@ static int expect(const char *what, const char *val)
         got = d && pref_get(r) == d->def;
     } else if (!strcmp(what, "projsame"))           /* 1: the patterns are as at the last snapproj */
         got = memcmp(proj.pat, pat_snap, sizeof pat_snap) == 0;
-    else if (!strcmp(what, "scenes"))              /* PERFORM's scenes stored: bit 0 A, bit 1 B */
+    else if (!strncmp(what, "scenepot", 8)) {        /* scenepotN.T.V.I: a pot of scene A (0) or B (1) */
+        int n = 0, t = 0, v = 0, i = 0;
+        sscanf(what + 8, "%d.%d.%d.%d", &n, &t, &v, &i);
+        got = live_scene[n & 1].v[t][v][i];
+    } else if (!strcmp(what, "scenes"))              /* PERFORM's scenes stored: bit 0 A, bit 1 B */
         got = live.scene_ok[0] | live.scene_ok[1] << 1;
     else if (!strcmp(what, "over"))                 /* over the page: 0 nothing, 1 the patterns (HOME), 2 copy to (SAVE) */
         got = ui.over;
@@ -1428,6 +1484,11 @@ int main(int argc, char **argv)
             if (k)
                 rk_handle(f, (uint32_t)k);
             run_ms(1);
+        } else if (!strcmp(cmd, "fillmarks")) {       /* fillmarks N: as after N choices of a skin since the settings were saved */
+            while (store_marks[OBJ_SET] && store_marks[OBJ_SET] < (uint32_t)atoi(a) && store_marks[OBJ_SET] < 256u) {
+                store_mark[OBJ_SET][store_marks[OBJ_SET]] = store_mark[OBJ_SET][store_marks[OBJ_SET] - 1u];
+                store_marks[OBJ_SET]++;
+            }
         } else if (!strcmp(cmd, "usbrec"))
             usb_rec = atoi(a);
         else if (!strcmp(cmd, "master"))
@@ -1460,6 +1521,8 @@ int main(int argc, char **argv)
         else if (!strcmp(cmd, "shot")) {
             snprintf(out, sizeof out, "%s/%s", dir, a);
             png_write(out);
+        } else if (!strcmp(cmd, "battery")) {          /* battery N: plat_battery() */
+            sim_batt = atoi(a);
         } else if (!strcmp(cmd, "skin")) {             /* skin N [COLOUR] */
             skin_set(atoi(a) & 3);
             skin_hue(atoi(b));
@@ -1571,6 +1634,7 @@ int main(int argc, char **argv)
             host_crash = 1;
         } else if (!strcmp(cmd, "sndrev")) {           /* sndrev N: the project's sound as revision N (saved so) */
             proj.set.snd_rev = (uint8_t)atoi(a);
+            live_sc.rev = (uint8_t)atoi(a);            /* (PERFORM's scenes too) */
         } else if (!strcmp(cmd, "lane")) {             /* lane T V I S VALUE: one step of a lane, as recorded */
             int t = atoi(a), v = atoi(b), i = atoi(c), st = atoi(line_d), val = atoi(line_e), part, k = -1;
             if (line_e[0] && st >= 0 && st < NSTEPS) {
