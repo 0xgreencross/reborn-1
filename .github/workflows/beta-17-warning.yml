@@ -1,0 +1,36 @@
+# Puts a box about BETA 17's dropouts at the top of its release page, or replaces the one there, each time this file changes. The files stay as they are.
+name: beta-17-warning
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta-17-warning.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  warning:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The box, nothing else
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BOX: |
+            > **Please install [BETA 17.1 or later](https://github.com/0xgreencross/reborn-1/releases) instead of this one.** In BETA 17, the sound can drop out while a send effect is on in SLOT C, most of all in busy projects. BETA 17.1 fixes it, and everything else is the same. Your projects aren't harmed, and they stay when you update.
+        run: |
+          set -euo pipefail
+          gh release view beta-17.1 > /dev/null   # (only once BETA 17.1 is out)
+          gh release view beta-17 --json body --jq .body > old.md
+          python3 - <<'PY'
+          import os
+          starts = ("> **BETA 17 is paused", "> **Please install [BETA 17.1")
+          old = open("old.md").read().splitlines()
+          while old and (not old[0].strip() or old[0].startswith(starts)):
+              old.pop(0)
+          assert old and old[0].startswith("ReBorn-1 turns")
+          open("new.md", "w").write(os.environ["BOX"].strip() + "\n\n" + "\n".join(old) + "\n")
+          PY
+          diff old.md new.md || true
+          gh release edit beta-17 --notes-file new.md
