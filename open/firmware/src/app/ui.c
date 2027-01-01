@@ -4231,14 +4231,64 @@ static uint8_t spl_on;                         /* the boot splash has the whole 
 #include "walnut.c"
 #include "pixel.c"
 /* ===================================================================== LEDs === */
+/* The drums' hits, for their keys: a drum struck lights its key for HIT_MS. What is struck shows in eng_hit, which the engine
+ * sets and this lets fall (fall: once a frame, as the part meters do); what this leaves there is odd and lower than the hit
+ * was, so the next one is seen also if it is as hard. Looked at between the frames too: a busy screen takes longer than a step. */
+#define HIT_MS 50u
+static void leds(void);
+static struct {
+    uint32_t on;                                      /* lit now, bit kit * NDRUM + drum */
+    uint8_t was[NKIT * NDRUM], t[NKIT * NDRUM];       /* eng_hit as left here; when struck, in 4 ms */
+} hits X0X_NOINIT;                                    /* (ui_init clears it) */
+static void hits_look(int fall)
+{
+    const uint8_t now = (uint8_t)(plat_ms() >> 2);
+    const uint32_t had = hits.on;
+    int i;
+    for (i = 0; i < NKIT * NDRUM; i++) {
+        volatile uint8_t *const h = &eng_hit[0][0] + i;
+        int x = *h;
+        const int new = x != hits.was[i];
+        if (new) {
+            hits.on |= 1u << i;
+            hits.t[i] = now;
+        } else if ((uint8_t)(now - hits.t[i]) > HIT_MS / 4u)
+            hits.on &= ~(1u << i);
+        if (new || (fall && x)) {
+            x -= (fall ? x >> 3 : 0) + 1;
+            *h = hits.was[i] = (uint8_t)(x > 1 ? (x - 1) | 1 : 0);
+        }
+    }
+    if (hits.on != had && seq.playing)
+        leds();
+}
+/* a drum's black key where they choose the drum: 0 dark, 1 dim, 2 bright. Stopped: the chosen one bright, the others with hits
+ * dim. Playing: each bright as it is heard, the chosen one dim between its hits. Muted: dark, the chosen one blinks */
+static int drum_light(int p, int i, int blink)
+{
+    const int mu = track_silent(p, i), play = seq.playing;
+    if (!mu && play && (hits.on >> (p * NDRUM + i) & 1u))
+        return 2;
+    if (i == ui.sel[p])
+        return mu && !blink ? 0 : play ? 1 : 2;
+    return !mu && !play && sm_any(cur_pat()->drum[p].hit[i]);
+}
+static __attribute__((noinline)) void key_light(uint32_t *kd, int key, int bright) { kd[bright != 0] |= 1u << key; }
+static __attribute__((noinline)) void drum_lights(uint32_t *kd, int blink)
+{
+    int i, v;
+    for (i = 0; i < NDRUM && i < 11; i++)
+        if ((v = drum_light(ui.part, i, blink)) != 0)
+            key_light(kd, BLACK_KEY[i], v > 1);
+}
 static void leds(void)
 {
     static uint32_t used_at;                          /* the bank's patterns with notes, looked through once a frame (this runs twice) */
     static uint16_t used;
-    uint32_t b = 0, k = 0, d = 0, i;                  /* the buttons; the keys that are bright, dim */
+    uint32_t b = 0, kd[2] = {0, 0}, i;                /* the buttons; the keys that are dim, bright */
     const int blink = (ui.frame & 8u) != 0, p = ui.part;
-#define W(n, v) do { if (v) k |= 1u << WHITE_KEY[n]; else d |= 1u << WHITE_KEY[n]; } while (0)
-#define B(n, v) do { if (v) k |= 1u << BLACK_KEY[n]; else d |= 1u << BLACK_KEY[n]; } while (0)
+#define W(n, v) key_light(kd, WHITE_KEY[n], v)
+#define B(n, v) key_light(kd, BLACK_KEY[n], v)
     if (count_in.on ? blink : seq.playing && eng_step[TRK_DRUM] % 4 == 0)
         b |= 1u << B_PLAY;
     if (ui.rec)
@@ -4273,8 +4323,7 @@ static void leds(void)
         for (i = 0; i < 16; i++)
             if (pads_on() == 1 || (i & 7) < 6)
                 W(i, 0);
-        for (i = 0; i < NDRUM && i < 11u; i++)
-            B(i, (int)i == ui.sel[p]);
+        drum_lights(kd, blink);
     } else {
         const int own = steps_view() || ui.view == V_EDIT, pats = ui.over || ui.view == V_LIVE || ui.view == V_SPEC;
         if (pats && used_at != (ui.frame << 1 | 1u) + ((uint32_t)ui.pbank << 24)) {
@@ -4312,23 +4361,17 @@ static void leds(void)
             for (i = 0; i < NKEYS; i++) {
                 const int n = arp_note((int)i), g = (n + 12 - arp_get(s, A_ROOT)) % 12;
                 if (n == on || (m >> g & 1 && (ui.view == V_SCALE ? g || blink : !g && on < 0)))
-                    k |= 1u << i;
+                    kd[1] |= 1u << i;
                 else if (m >> g & 1)
-                    d |= 1u << i;
+                    kd[0] |= 1u << i;
             }
         } else if (kbd_on() && steps_view()) {        /* the keyboard: its Cs dim, to find your place */
             for (i = 0; i < NKEYS; i++)
                 if (i % 12u == 7u)                    /* F3 = 0: C4 = 7, C5 = 19 */
-                    d |= 1u << i;
+                    kd[0] |= 1u << i;
         } else {
             if (is_drum() && own)
-                for (i = 0; i < NDRUM && i < 11u; i++) {   /* the drum bright (blinking: muted), the others */
-                    const int mu = track_silent(p, (int)i);   /* with hits dim, muted dark */
-                    if ((int)i == ui.sel[p] ? !mu || blink : 0)
-                        B(i, 1);
-                    else if ((int)i != ui.sel[p] && sm_any(cur_pat()->drum[p].hit[i]) && !mu)
-                        B(i, 0);
-                }
+                drum_lights(kd, blink);
             else if (ui.view != V_PERF) {             /* mutes, FILL, solos, the beat, QUANTISE */
                 for (i = 0; i < NPARTS; i++) {
                     if ((engine_unmuting() && part_muted(ORDER[i])) || (live.mute_pending && ((live.mute_pend ^ seq.mute) & MUTE_MASK[ORDER[i]]))) {
@@ -4385,11 +4428,11 @@ static void leds(void)
     }
 #undef W
 #undef B
-    k |= ui.keys;
-    plat_keys_dim(d & ~k);
+    kd[1] |= ui.keys;
+    plat_keys_dim(kd[0] & ~kd[1]);
     plat_glow(proj.set.keyled == 1);
     plat_play_red(ui.rec);                           /* PLAY green; red while recording */
-    plat_leds(b, k);
+    plat_leds(b, kd[1]);
 }
 
 /* ============================================================ screen reader === */
@@ -4790,6 +4833,8 @@ void ui_init(void)
         if (KEY_BLACK[i] >= 0)
             BLACK_KEY[KEY_BLACK[i]] = (uint8_t)i;
     }
+    for (i = 0; i < (int)sizeof hits; i++)
+        ((uint8_t *)&hits)[i] = 0;
     skin_load();
     if (project_skin_apart())
         mark_dirty();
@@ -4971,10 +5016,7 @@ void ui_frame(void)
         perf_window(0);
     for (i = 0; i < NPARTS; i++)
         eng_peak[i] = (uint16_t)(eng_peak[i] - (eng_peak[i] >> 3));
-    for (i = 0; i < NKIT * NDRUM; i++) {              /* the drum tracks' hits fall as the part meters do */
-        volatile uint8_t *h = &eng_hit[i / NDRUM][i % NDRUM];
-        *h = (uint8_t)(*h - (*h >> 3) - (*h ? 1 : 0));
-    }
+    hits_look(1);                                     /* the drum tracks' hits fall as the part meters do */
     spx_tick();
     draw_at = 1;
     leds();
@@ -4987,6 +5029,7 @@ void ui_frame(void)
 void ui_input_only(void)
 {
     input();
+    hits_look(0);
     if (draw_at)
         draw_step();
 }

@@ -16,6 +16,12 @@ dist, out = Path(__file__).resolve().parent / "dist", Path(sys.argv[1])
 if [p for p in out.glob("*") if p.name != ".git"]:
     raise SystemExit(f"{out} is not empty")
 shutil.copytree(dist, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_headers"))
+for film in set(re.findall(r'films/[\w-]+\.(?:mp4|jpg)', "".join(p.read_text() for p in (out / "manual").glob("*.html")))):
+    if not (out / "manual" / film).exists():
+        raise SystemExit(f"manual/{film} is missing: see tools/films.py")
+for p in (out / "manual/films").glob("*"):       # one that waits for a later beta
+    if f"films/{p.name}" not in (out / "manual/videos.html").read_text():
+        p.unlink()
 csp = re.search(r"Content-Security-Policy: (.+)", (dist / "_headers").read_text())[1]
 csp = csp.replace("; frame-ancestors 'none'", "") + f"; connect-src 'self' {API}"  # a page can't set frame-ancestors
 for page in out.rglob("*.html"):

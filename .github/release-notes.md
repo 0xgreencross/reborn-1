@@ -2,9 +2,16 @@ ReBorn-1 turns the M-VAVE FM-1 into a groovebox: two 303s, an 808 and a 909 that
 
 > **Is there an M-VAVE logo under your FM-1's screen?** Then you have the newer version. One tester has ReBorn-1 running on it. We haven't confirmed the sound, saving or updating there yet, and another person told us there was no sound after installing. We don't know why yet. You can put M-VAVE's firmware back if you need to.
 
-## Fixed in this beta
+## New in this beta
 
-In BETA 17, the sound could drop out while a send effect was on in SLOT C, most of all in busy projects. It didn't happen on every FM-1, or after every start, and it never harmed a project. If you have BETA 17, please update. Everything else is the same.
+- The black keys light up as their drums play: on STEPS, SOUND and EDIT of the 909 or the 808, each drum's key lights up at every hit you hear.
+- You see whether you're on the 909 or the 808. In LEVEL ONE, SECOND SUMMER and SIXTEEN TEETH, the title says 909 KICK or 808 KICK, and each machine has its own bar at the top.
+
+It sounds the same as BETA 17.1.
+
+## Fixed since BETA 17
+
+In BETA 17, the sound could drop out while a send effect was on in SLOT C, most of all in busy projects. It didn't happen on every FM-1, or after every start, and it never harmed a project. If you have BETA 17, please update.
 
 ## New since BETA 16
 

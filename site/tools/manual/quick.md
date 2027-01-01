@@ -14,7 +14,7 @@ Keep it playing. Press [B7] for the clap and place it on [W5] and [W13]. Then pr
 
 !press b9,w3,w7,w11,w15
 
-Every black key is another drum. The screen shows them all, with the chosen one lit.
+Every black key is another drum. The screen shows them all, with the chosen one lit. While it plays, every black key lights up when its drum hits.
 
 !step u303b | q-line | LINE: a bass line drawn as notes, over the buttons NEW LINE, BEND IT, UNDO and GO TO B | turn ALGO -3; tap ARP; tap ARP; tap ARP; keys w1
 ## Get a bass line

@@ -1,0 +1,110 @@
+[
+ {
+  "slug": "what-every-button-opens",
+  "n": 1,
+  "title": "What every button opens",
+  "sec": [
+   "controls",
+   "help",
+   "reading"
+  ],
+  "seconds": 56,
+  "since": 0,
+  "from": "6fe46be2a929746419435d057beeae85e2542ec955f38953cf43a72f2924da8e"
+ },
+ {
+  "slug": "hold-home-and-peek-at-any-screen",
+  "n": 2,
+  "title": "Hold HOME, and peek at any screen",
+  "sec": [
+   "home-shift",
+   "peek"
+  ],
+  "seconds": 54,
+  "since": 0,
+  "from": "2173319b8021dffd25b3f9ee2ab7cb04345c73ac8bb09926ecd92c036350ff41"
+ },
+ {
+  "slug": "more-knobs-than-four",
+  "n": 3,
+  "title": "More knobs than four",
+  "sec": [
+   "banks",
+   "readout"
+  ],
+  "seconds": 50,
+  "since": 0,
+  "from": "7d7082fc7133bb056dfea29bb31300cad0a4b6e5e80386f7d831ab534a718aba"
+ },
+ {
+  "slug": "the-black-keys-and-the-lights",
+  "n": 4,
+  "title": "The black keys and the lights",
+  "sec": [
+   "black",
+   "lights",
+   "rack"
+  ],
+  "seconds": 56,
+  "since": 0,
+  "from": "1609a11935cffe63bfb901127d4a9851bca0be60c40ecea3de5b2fa88369b1a8"
+ },
+ {
+  "slug": "undo-anything",
+  "n": 5,
+  "title": "Undo anything",
+  "sec": [
+   "undo",
+   "questions"
+  ],
+  "seconds": 49,
+  "since": 0,
+  "from": "6136765afdb4283e2f28ed1f773ca8f9efdd605cebde7bfc7d216384016bbf55"
+ },
+ {
+  "slug": "see-your-sound",
+  "n": 6,
+  "title": "See your sound",
+  "sec": [
+   "spectrum"
+  ],
+  "seconds": 50,
+  "since": 0,
+  "from": "016b633398b59f93832a0d81502c8b76ebe0696e16cbcc19d0ec5b8cf9972723"
+ },
+ {
+  "slug": "write-your-first-beat",
+  "n": 7,
+  "title": "Write your first beat",
+  "sec": [
+   "drum-keys",
+   "beat"
+  ],
+  "seconds": 55,
+  "since": 18,
+  "from": "ba028c625493504fad735026892ef1d4e1c013d175f5bbe2c1584f1922a821f0"
+ },
+ {
+  "slug": "play-an-arpeggio",
+  "n": 18,
+  "title": "Play an arpeggio",
+  "sec": [
+   "arp-play"
+  ],
+  "seconds": 54,
+  "since": 0,
+  "from": "b33ed88f1fc748a87b7ba192c3a34b20aca1f601389268de04133a3a8e6663ff"
+ },
+ {
+  "slug": "mute-and-solo",
+  "n": 32,
+  "title": "Mute and solo",
+  "sec": [
+   "mute",
+   "solo"
+  ],
+  "seconds": 52,
+  "since": 0,
+  "from": "0e69bfb3bc2702c167b9f95728901c974759def2c21bf1b0acc24a11b5394d75"
+ }
+]

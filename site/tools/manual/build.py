@@ -13,6 +13,7 @@ The text is Markdown (headings, paragraphs, lists, tables, > notes, links, **bol
   !step SCREEN | alt | presses     a step of the quick guide: its screen, and what "Show me" does (steps.js)
   !press b1,w1,w5             the keys to press, lit
   !when TEXT ... !end         only if the firmware's screens (open/firmware/src/app/ui.c) have this text: words for a feature that is on its way"""
+import json
 import re
 from html import escape
 from pathlib import Path
@@ -21,6 +22,9 @@ import draw
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / "src" / "manual"
+VERSION = re.search(r'#define X0X_VERSION "BETA ([\d.]+)', (HERE.parents[2] / "open/firmware/src/app/x0x.h").read_text())
+# the films that are ready (../films.py); one that shows something newer than this firmware waits
+FILMS = [f for f in json.loads((HERE / "films.json").read_text()) if not VERSION or f["since"] <= float(VERSION[1])]
 BUTTONS = "FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split()
 KNOBS = "MASTER SELECT PRESETS ALGORITHM".split()
 
@@ -61,11 +65,17 @@ def screen(name, alt, points=()):
     return f'<figure class="shot{" big" if points else ""}"><div class="lcd"><div><img src="img/{name}.png" width="240" height="240" loading="lazy" alt="{escape(alt, True)}">{dots}</div></div>{key}</figure>'
 
 
+def film(f, more=""):
+    """a still that the page's script (films.js) turns into the film when it's pressed; without the script it's a link to the film"""
+    return (f'<figure class="film"><a href="films/{f["slug"]}.mp4"><img src="films/{f["slug"]}.jpg" width="960" height="540" loading="lazy" alt=""><b><span class="sr">Watch: </span>{escape(f["title"])}</b> '
+            f'<span>{f["seconds"] // 60}:{f["seconds"] % 60:02d}</span></a>{more}</figure>')
+
+
 def convert(text):
     """-> (html of the chapters, [(id, title, colour, [(id, section)])])"""
     out, toc, lines, i = [], [], text.split("\n"), 0
     sec = None                                       # the open section: [heading html, its screens, its body]
-    ids = set()
+    ids, placed = set(), []
 
     def new_id(s, given=None):
         a = given or slug(s)
@@ -78,6 +88,10 @@ def convert(text):
         nonlocal sec
         if sec:
             head, figs, body, cls = sec
+            films = [film(f) for f in FILMS if f["sec"][0] == (re.search(r'id="([\w-]+)"', head) or [0, 0])[1]]
+            if films:
+                placed.extend(films)
+                body.append(f'<div class="films">{"".join(films)}</div>\n')
             inner = head + "".join(body)
             if figs:
                 inner = f'<div class="words">{inner}</div><div class="figs">{"".join(figs)}</div>'
@@ -155,6 +169,8 @@ def convert(text):
     close()
     out.append("</div></article>\n")
     html = "".join(out)
+    if len(placed) != (len(FILMS) if "arp-play" in ids else 0):
+        raise SystemExit(f"{len(placed)} of {len(FILMS)} films have a section")
     for a in re.findall(r'href="#([\w-]+)"', html):
         if a not in ids:
             raise SystemExit(f"link to #{a}: there is no such section")
@@ -209,6 +225,13 @@ def main():
     body, toc = convert(source("full.md"))
     nav = "".join(f'<li class="{c}"><a href="#{a}">{escape(t)}</a><ul>' + "".join(f'<li><a href="#{b}">{CHIP.sub(chr(92) + "1", escape(s))}</a></li>' for b, s in subs) + "</ul></li>\n" for a, t, c, subs in toc)
     page("full.html", "full.html", body=body, contents=nav)
+    chapters = ""
+    for cid, title, colour, subs in toc:
+        name, mine = dict(subs), [f for f in FILMS if f["sec"][0] in dict(subs)]
+        if mine:
+            chapters += f'<article class="ch {colour}" id="{cid}"><header><h2>{inline(title)}</h2></header><div class="in films">\n' + "\n".join(
+                film(f, "<figcaption>Read: " + ", ".join(f'<a href="full.html#{x}">{inline(name.get(x) or next(n[x] for _, _, _, ss in toc if x in (n := dict(ss))))}</a>' for x in f["sec"]) + "</figcaption>") for f in mine) + "\n</div></article>\n"
+    page("videos.html", "videos.html", body=chapters)
 
 
 main()

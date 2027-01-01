@@ -227,7 +227,7 @@ You can also hold GLO and press the button. That's the way for FX, whose keys ar
 
 ### What the lights say {#lights}
 
-A bright key is on, or chosen. A dim key is there for you to choose. On LIVE, the pattern that plays is bright, patterns with notes are dim and empty ones are dark. A pattern that is waiting for its turn blinks. On STEPS, a dim key is a step that plays and a bright one is accented. On PUNCH-INS, an effect you're holding is bright, and one you left on blinks. The button of the screen you're on is lit. FX blinks while an effect is left on or the filter is turned, and SEL while something is soloed.
+A bright key is on, or chosen. A dim key is there for you to choose. On LIVE, the pattern that plays is bright, patterns with notes are dim and empty ones are dark. A pattern that is waiting for its turn blinks. On STEPS, a dim key is a step that plays and a bright one is accented. While a drum machine plays, its black keys on STEPS, SOUND and EDIT flash with the drums: see [The drums](#drum-keys). On PUNCH-INS, an effect you're holding is bright, and one you left on blinks. The button of the screen you're on is lit. FX blinks while an effect is left on or the filter is turned, and SEL while something is soloed.
 
 ---
 
@@ -300,6 +300,8 @@ Each black key is one drum. The white keys are the steps.
 ![The keys on the 808: black keys are bass drum, snare, low, mid and high tom, rim shot, clap, cowbell, cymbal, open hat and closed hat. White keys are the 16 steps.](img/ww/keys-808.svg "The keys on the 808")
 
 On the 808, five keys have a second drum: congas for the three toms, claves for the rim shot and maracas for the clap. Set the drum's SOUND to switch. On both machines, the closed hat cuts off the open hat.
+
+While ReBorn-1 plays, each black key lights up at every hit of its drum that you hear. This works on STEPS, SOUND and EDIT, for the machine on the screen. Between hits, the drum you're editing stays dim and the others are dark. A muted drum doesn't light up. If it's the one you're editing, its key blinks. When ReBorn-1 is stopped, the drum you're editing is bright and the others with hits in the pattern are dim. On LIVE the black keys are mutes and solos, and they don't flash.
 
 ### Write a beat {#beat}
 
@@ -1039,7 +1041,7 @@ The white keys choose a part, four keys each. Press them again to open its chann
 
 ![The 303A's channel: LOW CUT, LOW, MID and HIGH, and the curve they make](img/ww/channel.png)
 
-Press LFO again on MIXER for the channel of the part you're on, or its white keys on MIXER. OCT+ goes on through its pages. You stay on the page when you choose another part.
+Press LFO again on MIXER for the channel of the part you're on, or its white keys on MIXER. OCT+ goes on through its pages. Each part remembers its own page: choose another part and you see the page you last had there, at first EQ.
 
 | Page | What it has |
 |---|---|
@@ -1252,6 +1254,8 @@ The FM-1 has four looks. The knobs, keys and pages are the same in all of them, 
 | LEVEL ONE | A little platform game in one colour. There are 16 to choose from. |
 | SECOND SUMMER | One big smiley. The steps are its teeth. Five colours. |
 | SIXTEEN TEETH | Four grins, and eyes for knobs. Five colours. |
+
+In LEVEL ONE, SECOND SUMMER and SIXTEEN TEETH, the bar at the top tells you which drum machine you're on. It's dark for the 909 and light for the 808, and the title starts with its name: 909 KICK or 808 KICK. If you swap light and dark in LEVEL ONE, the two bars swap too. In WALNUT & WIRE the two machines have their own colours.
 
 Hold GLO. The first four black keys choose the skin, the white keys its colour. In LEVEL ONE the fifth black key swaps light and dark. Let go of GLO and you are back where you were. Your choice is kept at once, also while a pattern plays, and it's still there after you switch the FM-1 off and on. Each skin keeps its own colour. The website wears the same four skins: choose one at the top of any page. SKIN, the last line in SETUP, chooses too.
 

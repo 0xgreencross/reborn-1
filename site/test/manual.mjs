@@ -54,9 +54,9 @@ await Promise.all([
     assert.ok(await p.locator("#find tbody tr:visible").count() < 4);
     await p.locator("#seek").fill("zzz");
     assert.ok(await p.locator("#none").isVisible());
-    for (const q of ["", "full.html"]) {
+    for (const q of ["", "full.html", "videos.html"]) {
       await p.goto(site.url + "/manual/" + q);
-      for (const u of new Set(await p.locator("a[href]").evaluateAll((as) => as.map((a) => a.href)))) {
+      for (const u of new Set(await p.locator("a[href]").evaluateAll((as) => as.map((a) => a.href).filter((u) => !/\.mp4$/.test(u))))) {   // (the films: films.mjs)
         const [page, id] = u.split("#"), text = await (await p.request.get(page)).text();
         assert.ok(!id || text.includes(`id="${id}"`), u);
       }

@@ -463,31 +463,48 @@ static int drum_mix(int p, int s)
 }
 
 /* ------------------------------------------------------------------ pieces */
+/* a screen of one drum machine: its name before the title, and its own bar, dark for the 909, light for the 808
+ * (as on WALNUT & WIRE). k: 0 another screen, 1 the 909's, 2 the 808's; the ink on it */
+static uint16_t p_bar, p_ink;                                         /* the bar and its ink, for the battery too */
+static uint16_t pbar(int k)
+{
+    if (k) {
+        p_bar = pc[k == 1 ? PC_PLOT : PC_PLOTINK];
+        p_ink = pc[k == 1 ? PC_PLOTINK : PC_PLOT];
+    }
+    if (!k && K->swatch == gr_swatch)
+        gr_skin(0, 0, 120, 19);
+    else
+        pr(0, 0, 120, 19, p_bar);
+    pr(0, 19, 120, 1, pc[PC_LINE]);
+    return p_ink;
+}
 static void pheader(const char *t, int n, int on, int now)
 {
+    const int k = is_drum() && (part_view() || ui.view == V_STRIP) && !ui.skins ? 1 + ui.part : 0;
+    const uint16_t ink = pbar(k);
+    char m[32];
     int i;
-    if (K->swatch == gr_swatch) {
-        gr_skin(0, 0, 120, 19);
-        pr(0, 19, 120, 1, pc[PC_LINE]);
-        pt(4, 3, t, K->titles, pc[PC_HDRINK], PT(n ? 74 : 90, AL, 0));
-    } else {
-        pr(0, 0, 120, 19, pc[PC_HDR]);
-        pr(0, 19, 120, 1, pc[PC_LINE]);
-        pt(4, 1, t, K->titles, pc[PC_HDRINK], PT(n ? 72 : 88, AL, 18));
+    if (k && ui.view != V_EDIT && ui.view != V_STRIP) {       /* (their titles say it) */
+        put_s(put_s(put_s(m, pname(ui.part)), " "), t);
+        t = m;
     }
+    pt(4, K->swatch == gr_swatch ? 3 : 1, t, K->titles, ink, PT(n ? 72 : 88, AL, K->swatch == gr_swatch ? 0 : 18));
     {
         char b[12];
         put_i(b, nextpat(ui.part) + 1);
+        if (k == 2)
+            pslab(97, 1, 21, 18, ink, 1);
         K->cap(98, 2, 20, 16, b, CAP_BIG | (patlit(ui.part) ? CAP_LIT : 0));
         if (n > 8) {
             put_i(put_s(put_i(b, on + 1), "/"), n);
-            pt(97, 1, b, FL_NAR, pc[PC_HDRINK], PT(20, AR, 18));
+            pt(97, 1, b, FL_NAR, ink, PT(20, AR, 18));
             return;
         }
     }
     for (i = 0; i < n; i++) {
         const int two = n > 3, c = two ? (n + 1) / 2 : n;
-        pr(80 + i % c * 4 + (two ? 0 : (4 - c) * 2), two ? 6 + i / c * 5 : 8, 3, 3, pc[i == on ? PC_HOT : i == now ? PC_HDRINK : PC_OFF]);
+        pr(80 + i % c * 4 + (two ? 0 : (4 - c) * 2), two ? 6 + i / c * 5 : 8, 3, 3, i == on && k != 2 ? pc[PC_HOT] : i == on || i == now ? ink : pc[k == 2 ? PC_KEY : PC_OFF]);
     }
 }
 static void pbank(const char *t)                                      /* a page of several banks: each has its name */
@@ -782,8 +799,7 @@ static void pp_mutes(void)
     const int m = ui.lastdrum;
     int i;
     pr(0, 0, 120, 120, pc[PC_BG]);
-    pr(0, 0, 120, 19, pc[PC_HDR]);
-    pt(4, 1, "MUTES", K->titles, pc[PC_HDRINK], PT(54, AL, 18));
+    pt(4, 1, m ? "808 MUTES" : "909 MUTES", K->titles, pbar(1 + m), PT(54, AL, 18));
     K->cap(60, 2, 28, 16, "MUTE", !ui.dsol);
     K->cap(89, 2, 28, 16, "SOLO", ui.dsol);
     for (i = 0; i < 11 && i < NDRUM; i++) {                           /* the drums as their black keys lie: five and six */
@@ -1321,6 +1337,8 @@ static void p_clock(void)
 static void battery(void);
 static void p_page(void)
 {
+    p_bar = pc[PC_HDR];
+    p_ink = pc[PC_HDRINK];
     if (p_t >= 0.0f) {
         K->splash(p_t);
         if (p_t > 2.86f)                                              /* it ends on the first screen */
@@ -1412,8 +1430,8 @@ static void battery(void)
     if (K) {                                                          /* in the colours of what lies there */
         int up;
         const int hot = over || (!ui.skins && !ui.over && ui.overlay != O_ASK && ws.held < 0 && ui.view == V_PUNCH && punch_act(&up) >= 0);
-        bg = pc[over && ui.help ? PC_PAN : hot ? PC_HOT : PC_HDR];
-        ink = pc[over && ui.help ? PC_INK : hot ? PC_HOTINK : PC_HDRINK];
+        bg = over && ui.help ? pc[PC_PAN] : hot ? pc[PC_HOT] : p_bar;
+        ink = over && ui.help ? pc[PC_INK] : hot ? pc[PC_HOTINK] : p_ink;
     }
     off = wmix(bg, ink, 9);
     batt_box(43, 17, 2, bg);

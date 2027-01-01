@@ -316,7 +316,7 @@ def small_functions():
             if not mark:
                 raise SystemExit("pixel.c: where does its canvas end? (small_functions)")
         names |= set(FUNCTION.findall(t))
-    names |= {"spl_key", "spl_keynum", "plat_bbox", "safe_main"}      # (once a start: room for the sound)
+    names |= {"spl_key", "spl_keynum", "plat_bbox", "safe_main", "fm1_main", "fm1_cstart"}      # (once a start: room for the sound)
     return minsize(names)
 
 

@@ -72,6 +72,14 @@ await manual("#e3b52f", "#15171a", "TEN<br>STEPS<br>TO A<br>SONG", "The ReBorn-1
 await save("guide");
 await manual("#29251e", "#eee6cf", "EVERY<br>KNOB<br>AND<br>KEY", "The full ReBorn-1 manual", "img/fx.png");
 await save("manual");
+// the videos: the still of one, under what the page is for
+await page(`<style>
+  body { background: #15171a; color: #eee6cf; }
+  h1 { position: absolute; left: 50px; top: 44px; font: 120px/.9 Black; }
+  p { position: absolute; left: 50px; bottom: 44px; width: 300px; font: 600 40px/1.12 Barlow; }
+  img { position: absolute; left: 392px; top: 176px; width: 960px; height: 540px; border-radius: 12px 0 0 0; box-shadow: 0 0 0 3px #3a3e45; image-rendering: auto; }
+</style><h1>WATCH AND PLAY</h1><p>ReBorn-1 in short videos, button by button</p><img src="manual/films/play-an-arpeggio.jpg">`);
+await save("watch");
 // the control page: its picture for the front page and the manual (img/control.jpg), and its card
 await p.setViewportSize({ width: 1280, height: 800 });
 await p.goto(at + "control/", { waitUntil: "networkidle" });

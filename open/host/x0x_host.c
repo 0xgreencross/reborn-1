@@ -191,15 +191,19 @@ int plat_bt_state(void) { return host_bt ? PLAT_BT_READY : PLAT_BT_OFF; }
 void plat_bt_name(char *b, uint32_t max) { snprintf(b, max, "ReBorn-1 0000"); }
 static int sim_batt = 3;                /* a full battery; the command `battery`: 0-3 bars, 4 a USB host, -1 not read yet */
 int plat_battery(void) { return sim_batt; }
+#ifndef LED_TEE                         /* (tests/host/ledpins_test.c: what is asked for goes to the FM-1's own code too) */
+#define LED_TEE(call)
+#endif
 void plat_leds(uint32_t b, uint32_t k)
 {
     lit_btn = b;
     lit_keys = k;
+    LED_TEE(dev_plat_leds(b, k));
 }
 static int glow_on = 1;                 /* the device's button glow (plat_glow); the lights printed are the bright ones */
-void plat_glow(int on) { glow_on = on; }
-void plat_play_red(int red) { (void)red; }
-void plat_keys_dim(uint32_t k) { dim_keys = k; }      /* dim keys: "o" in the leds print */      /* the device's PLAY colour: green, red while recording */
+void plat_glow(int on) { glow_on = on; LED_TEE(dev_plat_glow(on)); }
+void plat_play_red(int red) { (void)red; LED_TEE(dev_plat_play_red(red)); }
+void plat_keys_dim(uint32_t k) { dim_keys = k; LED_TEE(dev_plat_keys_dim(k)); }      /* dim keys: "o" in the leds print */      /* the device's PLAY colour: green, red while recording */
 
 #define MQ 256
 static uint32_t min_q[MQ], mi_w, mi_r;
@@ -1204,6 +1208,9 @@ static int expect(const char *what, const char *val)
         got = drum_acc(k, v, s);
     } else if (!strncmp(what, "light", 5)) {       /* lightN: white key N's light: 0 off, 1 dim, 2 bright */
         const int k = WHITE_K[atoi(what + 5) & 15];
+        got = lit_keys >> k & 1u ? 2 : (int)(dim_keys >> k & 1u);
+    } else if (!strncmp(what, "black", 5)) {       /* blackN: black key N's light, as lightN */
+        const int k = BLACK_K[atoi(what + 5) % 11];
         got = lit_keys >> k & 1u ? 2 : (int)(dim_keys >> k & 1u);
     } else if (!strncmp(what, "accent", 6)) {      /* accentK.S: kit K's accent row, step S */
         int k, s;

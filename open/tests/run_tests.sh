@@ -133,6 +133,13 @@ run reach sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_H
 # every skin: every screen, every value, each text fits
 run skins sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/skins_test tests/host/skins_test.c \
     $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/skins_test"
+# the drums' black keys light up with their hits
+run keylights sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/keylights_test tests/host/keylights_test.c \
+    $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/keylights_test"
+# every key's light at the FM-1's pins, through its own code (plat_fm1.c's lights, cut out here, and the timer tick)
+run ledpins sh -c "sed -n '/^static uint8_t led_pos\[/,/^\/\* MIDI: /p' firmware/src/app/plat_fm1.c | sed '\$d' > build/gen/leds_fm1.h && \
+    $CC -O1 -w -std=gnu99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/ledpins_test tests/host/ledpins_test.c \
+    $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/ledpins_test"
 # the boot splash in every skin: the same picture whether its two pictures fit packed or not, and it ends on the first screen
 run splash sh -c "$CC -O1 -w -std=c99 -ffp-contract=off -D_DEFAULT_SOURCE -DX0X_HOST -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen -o $OUT/splash_test tests/host/splash_test.c \
     $(sed -n '/^U="/,/"$/p' host/build_host.sh | tr -d '"' | sed 's/^U=//' | tr '\n' ' ') -lm && $OUT/splash_test"

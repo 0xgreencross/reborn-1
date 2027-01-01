@@ -5,6 +5,8 @@ The newest version first. Install it with the [web installer](../install/); the
 
 ## The betas
 
+- **The black keys light up as their drums play** (BETA 18). On STEPS, SOUND and EDIT of the 909 or the 808, each drum's black key flashes at every hit you hear, the drum you're editing too. Between its hits the drum you're editing stays dim and the others are dark, so you always see which one you're on. Muted drums don't flash. When ReBorn-1 is stopped, the lights are as before.
+- **You see whether you're on the 909 or the 808** (BETA 18). In LEVEL ONE, SECOND SUMMER and SIXTEEN TEETH, a drum's screens now say 909 KICK or 808 KICK, and each machine has its own bar at the top: dark for the 909, light for the 808. MUTES shows it too.
 - **No more dropouts with a send effect in SLOT C** (BETA 17.1). In BETA 17, the sound could drop out while a send effect was on in SLOT C, most of all in busy projects. One number in the sound engine wasn't set when the FM-1 started, so it depended on what was left in the memory: some FM-1s could have it after one start and not after the next. Your projects were never harmed. That number is now set at every start.
 - **The battery on every screen** (BETA 17). A thin strip at the top edge shows its charge in all four skins: three cells, one for each third, or one strip without gaps while a computer powers the FM-1. Nothing on the screens moved for it.
 - **Fixed** (BETA 17): the battery's reading could stay almost a third behind as it ran down.
