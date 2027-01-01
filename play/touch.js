@@ -395,7 +395,7 @@ export function studio(ed) {
     bar.replaceChildren($("play"), open1, $("undo"), $("redo"), open2);
 
     const nav = el("nav", "views"), pick = el("div", "picks"), stage = el("div", "stage");
-    nav.setAttribute("aria-label", "Screens"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "Instrument");
+    nav.setAttribute("aria-label", "Screens"); pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "Part");
     navs = VIEWS.map(([id, name]) => { const b = button("v-" + id, name, () => go(id)); nav.append(b); return b; });
     tabs = ed.NAMES.map((name, p) => { const b = button(`p${p}`, name, () => open(p)); pick.append(b); return b; });
     ed.cells.forEach((c, p) => {

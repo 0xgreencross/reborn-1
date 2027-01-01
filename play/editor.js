@@ -23,7 +23,7 @@ const DRUMS = [["Kick", "Snare", "Low tom", "Mid tom", "Hi tom", "Rim", "Clap", 
 const PITCH = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 const FULL = "There's no room for more: the firmware keeps 160 rows of conditions, locks, recorded knobs and drum lengths.";
-const WORDS = { Reso: "Resonance", EnvMod: "Envelope", DrvTyp: "Drive type", AccDec: "Accent decay", "P.Dpth": "Pitch depth", Dist: "Drive type", DIST: "Drive type", Rev: "Reverb amount", Dly: "Delay amount" };
+const WORDS = { Reso: "Resonance", EnvMod: "Envelope", DrvTyp: "Drive type", AccDec: "Accent decay", "P.Dpth": "Pitch depth", Dist: "Drive type", DIST: "Drive type", Rev: "Reverb", Dly: "Delay" };
 
 let fm, wasm, ac = null, gain = null, volume = .82, state = null, bar = 0, pats = [], cells = [], heads = [127, 127, 127, 127, 127];  // heads: each part's step (five places, the last one empty), then the drum machines' counts
 let conds = -1, picked = null;                           // the part whose clicks choose steps for a condition; { p, key, steps }
@@ -415,7 +415,7 @@ function velocity(p, v, wrap) {                           // how hard the chosen
 }
 function lockKnobs(p, v, box) {                          // the sound's knobs, for the chosen steps alone
   const t = SOUND[p], w = bass(p) ? p - 2 : v, list = [...knobsOf(t, w).map((k) => [t, w, k, nameOf(k)]),
-    ...(drum(p) ? [] : [["LEVEL", "Part level"], ["DLY", "Delay amount"], ["REV", "Reverb amount"], ["PAN", "Left or right"]].map(([n, label]) => [MIX, p, knobsOf(MIX, p).find((k) => k.name === n), label]))];     // (a drum has a level of its own)
+    ...(drum(p) ? [] : [["LEVEL", "Level"], ["DLY", "Delay"], ["REV", "Reverb"], ["PAN", "Pan"]].map(([n, label]) => [MIX, p, knobsOf(MIX, p).find((k) => k.name === n), label]))];     // (a drum has a level of its own)
   const steps = picked.steps, all = el("button", "key", "Clear locks");
   const wrap = el("div", "locks");
   if (pats[p].vel.length && steps.some((k) => plays(p, drum(p) ? v : "lock", k))) velocity(p, v, wrap);
@@ -479,7 +479,7 @@ function knobsOf(t, v) {
   return desc.get(`${t}.${v}`);
 }
 const nameOf = (k) => WORDS[k.name] ?? k.name[0] + k.name.slice(1).toLowerCase();
-let dist = 0;                                            // the master DRIVE's kind of distortion, 0 none
+let dist = 0, kind = 3;                                            // the master DRIVE's kind of distortion, 0 none
 const say = (what, v) => (what === "drive" ? (dist && v ? String(v) : "off") : what === "amount" ? (v ? String(v) : "none") : what === "sides" ? (v === 64 ? "middle" : v < 64 ? `left ${64 - v}` : `right ${v - 64}`) : what === "swing" ? (v === 64 ? "flat" : (v > 64 ? "+" : "") + (v - 64)) : what === "filter" ? (v === 64 ? "off" : v < 64 ? "less high" : "less low") : String(v));
 function slider(box, t, v, i, label, what, set) {        // a knob of the firmware's, by target, voice and index; set: in place of PARAM_SET
   const k = knobsOf(t, v).find((d) => d.i === i);
@@ -501,13 +501,13 @@ const opened = new Set();
 function mixer(p, box) {                                 // the whole part: how loud, and how much of it goes to the effects
   box.append(el("b", "", drum(p) ? `The whole ${NAMES[p]}` : `${NAMES[p]} in the mix`));
   const by = (n) => knobsOf(MIX, p).find((k) => k.name === n)?.i;
-  slider(box, MIX, p, by("LEVEL"), "Part level"); slider(box, MIX, p, by("DLY"), "Delay amount", "amount"); slider(box, MIX, p, by("REV"), "Reverb amount", "amount"); slider(box, MIX, p, by("PAN"), "Left or right", "sides");
+  slider(box, MIX, p, by("LEVEL"), "Level"); slider(box, MIX, p, by("DLY"), "Delay", "amount"); slider(box, MIX, p, by("REV"), "Reverb", "amount"); slider(box, MIX, p, by("PAN"), "Pan", "sides");
   if (drum(p)) slider(box, p, 11, 1, "Accent strength");
   const more = el("details"), list = el("div", "more");
   more.open = opened.has(p);
   more.addEventListener("toggle", () => opened[more.open ? "add" : "delete"](p));
   more.append(el("summary", "", "EQ, drive and compressor"), list);
-  for (const [n, label, what] of [["DRIVE", "Drive"], ["LF", "Bass", "swing"], ["MF", "Middle", "swing"], ["HF", "Treble", "swing"], ["HPF", "Low cut"], ["COMP", "Compressor", "amount"], ["SEND C", "To effect C", "amount"], ["SEND D", "To effect D", "amount"]]) slider(list, MIX, p, by(n), label, what);
+  for (const [n, label, what] of [["DRIVE", "Drive"], ["LF", "Low", "swing"], ["MF", "Mid", "swing"], ["HF", "High", "swing"], ["HPF", "Low cut"], ["COMP", "Compressor", "amount"], ["SEND C", "Send C", "amount"], ["SEND D", "Send D", "amount"]]) slider(list, MIX, p, by(n), label, what);
   box.append(more);
 }
 function sound(p) {
@@ -534,17 +534,17 @@ function effects() {                                     // what all the parts s
   box.textContent = "";
   const group = (name) => { const g = el("div", "knobs"); g.append(el("b", "", name)); box.append(g); return g; };
   const d = group("Delay");
-  slider(d, 4, 0, 8, "Time"); slider(d, 4, 0, 9, "Repeats"); slider(d, 4, 0, 10, "Tone");
+  slider(d, 4, 0, 8, "Time"); slider(d, 4, 0, 9, "Feedback"); slider(d, 4, 0, 10, "Tone");
   // the FM-1's TAPE knob is three: itself, tape or digital, and how worn (ui.c, R_TAPE)
   slider(d, 4, 1, 0, "Tape", "amount", (v) => { set(4, 1, 0, v); set(4, 0, 13, v >= 16 ? 1 : 0); if (v >= 16) set(4, 0, 14, Math.floor((v - 16) * 127 / 111)); });
-  slider(d, 4, 0, 12, "Low cut"); slider(d, 4, 1, 1, "Side to side", "amount"); slider(d, 4, 0, 11, "Delay volume", "amount");
-  slider(d, 4, 5, 2, "Bass", "swing"); slider(d, 4, 5, 4, "Middle", "swing"); slider(d, 4, 5, 5, "Treble", "swing");   // DELAY EQ: its return's strip (engine.h, FX_RET_V + RET_B)
+  slider(d, 4, 0, 12, "Low cut"); slider(d, 4, 1, 1, "Width", "amount"); slider(d, 4, 0, 11, "Level", "amount");
+  slider(d, 4, 5, 2, "Low", "swing"); slider(d, 4, 5, 4, "Mid", "swing"); slider(d, 4, 5, 5, "High", "swing");   // DELAY EQ: its return's strip (engine.h, FX_RET_V + RET_B)
   const r = group("Reverb");
-  slider(r, 4, 0, 4, "Length"); slider(r, 4, 0, 5, "Tone"); slider(r, 4, 0, 6, "Low cut"); slider(r, 4, 0, 7, "Reverb volume", "amount");
+  slider(r, 4, 0, 4, "Decay"); slider(r, 4, 0, 5, "Tone"); slider(r, 4, 0, 6, "Low cut"); slider(r, 4, 0, 7, "Level", "amount");
   const m = group("The whole mix");
-  // the FM-1's own DRIVE (ui.c): at 0 there is no distortion, and the first turn up chooses SAT
-  dist = ask(42, 4, 0)[6 + 1];
-  slider(m, 4, 0, 2, "Drive", "drive", (v) => { const to = v ? dist || 3 : 0; if (to !== dist) set(4, 0, 1, dist = to); set(4, 0, 2, v); }); slider(m, 6, 0, 12, "Compressor", "amount"); slider(m, 6, 0, 6, "Pump", "amount"); slider(m, 6, 0, 7, "Pump follows"); slider(m, 6, 0, 13, "Filter", "filter");
+  // the FM-1's own DRIVE (ui.c): at 0 there is no distortion, the first turn up chooses SAT, and later ones the kind it had
+  dist = ask(42, 4, 0)[6 + 1]; kind = dist || kind;
+  slider(m, 4, 0, 2, "Drive", "drive", (v) => { const to = v ? dist || kind : 0; if (to !== dist) set(4, 0, 1, dist = to); kind = to || kind; set(4, 0, 2, v); }); slider(m, 6, 0, 12, "Compressor", "amount"); slider(m, 6, 0, 6, "Pump", "amount"); slider(m, 6, 0, 7, "Pump by"); slider(m, 6, 0, 13, "Filter", "filter");
 }
 
 // ------------------------------------------------------------ what the firmware says by itself
@@ -571,7 +571,7 @@ function take(list) {
         if (conds === p && !before) chooser(p);
       }
     } else if (f[0] === 56) {
-      if (f[1] === 4 && f[2] === 0 && f[3] === 1) { dist = f[4]; document.querySelector('[data-k="4.0.2"]')?.show?.(); }
+      if (f[1] === 4 && f[2] === 0 && f[3] === 1) { dist = f[4]; kind = dist || kind; document.querySelector('[data-k="4.0.2"]')?.show?.(); }
       document.querySelectorAll(`[data-k="${f[1]}.${f[2]}.${f[3]}"]`).forEach((c) => { if (c !== document.activeElement && !c.held) { c.value = f[4]; c.show?.(); } });
       changed();
     }

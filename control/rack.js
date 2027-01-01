@@ -15,7 +15,7 @@ const h = (tag, attrs = {}, ...kids) => {
 
 // ---------------------------------------------------------------- model
 const COL = { '909': 'var(--c909)', '808': 'var(--c808)', A: 'var(--cA)', B: 'var(--cB)', MIX: 'var(--cMIX)', FX: 'var(--cFX)' };
-const KIT808 = [['BD', ['LEVEL', 'TONE', 'DECAY']], ['SD', ['LEVEL', 'TONE', 'SNAPPY']], ['LT', ['LEVEL', 'TUNING']], ['MT', ['LEVEL', 'TUNING']], ['HT', ['LEVEL', 'TUNING']],
+const KIT808 = [['BD', ['LEVEL', 'TONE', 'DECAY']], ['SD', ['LEVEL', 'TONE', 'SNAPPY']], ['LT', ['LEVEL', 'TUNE']], ['MT', ['LEVEL', 'TUNE']], ['HT', ['LEVEL', 'TUNE']],
   ['RS', ['LEVEL']], ['CP', ['LEVEL']], ['CB', ['LEVEL']], ['CY', ['LEVEL', 'TONE', 'DECAY']], ['OH', ['LEVEL', 'DECAY']], ['CH', ['LEVEL']]];
 const KIT909 = [['BD', ['TUNE', 'LEVEL', 'ATTACK', 'DECAY']], ['SD', ['TUNE', 'LEVEL', 'TONE', 'SNAPPY']], ['LT', ['TUNE', 'LEVEL', 'DECAY']], ['MT', ['TUNE', 'LEVEL', 'DECAY']], ['HT', ['TUNE', 'LEVEL', 'DECAY']],
   ['RS', ['LEVEL']], ['CP', ['LEVEL']], ['CH', ['LEVEL', 'DECAY']], ['OH', ['LEVEL', 'DECAY']], ['CR', ['LEVEL', 'TUNE']], ['RD', ['LEVEL', 'TUNE']]];
@@ -101,9 +101,9 @@ function mixerUnit() {
     if (part) mute.addEventListener('click', e => { if (dev.out) dev.send(RK.MUTE, i, 127, mute.getAttribute('aria-pressed') === 'true' ? 0 : 1); else tog(e); });
     else sw2(n + ' mute', at('MUTE'), mute, on => mute.setAttribute('aria-pressed', on));
     return h('div', { class: 'strip' + (part ? '' : ' ret'), style: `--c:${COL[k] || COL.FX}` },
-      h('div', { class: 'eq' }, knob('HF', .4 + rnd() * .3, { sm: 1, cap: '#a3261c', hi: '#ff8a7a', bind: at('HF') }), knob('MF', .5, { sm: 1, cap: '#1f6b2b', hi: '#7ee08f', bind: at('MF') }),
-        knob('LF', .4 + rnd() * .3, { sm: 1, cap: '#174a8a', hi: '#82b4ff', bind: at('LF') }), knob('COMP', rnd() * .3, { sm: 1, bind: at('COMP') }),
-        send('SEND 1', 'REV'), send('SEND 2', 'DLY'), send('SEND 3', 'SEND C'), send('SEND 4', 'SEND D'),
+      h('div', { class: 'eq' }, knob('HIGH', .4 + rnd() * .3, { sm: 1, cap: '#a3261c', hi: '#ff8a7a', bind: at('HF') }), knob('MID', .5, { sm: 1, cap: '#1f6b2b', hi: '#7ee08f', bind: at('MF') }),
+        knob('LOW', .4 + rnd() * .3, { sm: 1, cap: '#174a8a', hi: '#82b4ff', bind: at('LF') }), knob('COMP', rnd() * .3, { sm: 1, bind: at('COMP') }),
+        send('REVERB', 'REV'), send('DELAY', 'DLY'), send('SEND C', 'SEND C'), send('SEND D', 'SEND D'),
         knob('PAN', .5, { sm: 1, bind: at('PAN') }), knob('DRIVE', 0, { sm: 1, cap: '#5b4a2a', hi: '#d9b86a', bind: at('DRIVE') })),
       h('div', { class: 'fadebox' }, fader(n + ' level', .7, at(part ? 'LEVEL' : 'FADER')), part ? h('div', { class: 'meter', 'data-meter': k }, h('b')) : null),
       h('div', { class: 'ms' }, mute, part ? h('button', { class: 's', 'aria-pressed': 'false', 'aria-label': n + ' solo', onclick: e => { if (dev.out) dev.send(RK.SOLO, i, 127, e.currentTarget.getAttribute('aria-pressed') === 'true' ? 0 : 1); else tog(e); } }, 'S') : null),
@@ -115,7 +115,7 @@ function mixerUnit() {
       ...[['THRESH', .5], ['RATIO', .3], ['ATTACK', .4], ['RELEASE', .7], ['MAKEUP', .4], ['MIX', 1]].map(([n, v]) => knob(n, v, { sm: 1, bind: [6, 1] }))),
     h('strong', {}, 'MASTER'), h('div', { class: 'fadebox', style: 'height:120px' }, fader('Master level', .7, [4, 0, 'Volume']),
       h('div', { class: 'meter', 'data-meter': 'L' }, h('b')), h('div', { class: 'meter', 'data-meter': 'R' }, h('b'))));
-  const rear = [jg('CHANNEL INPUTS', ...ch.concat([['C', 'FX C'], ['D', 'FX D']]).map(([k, n]) => jack('mix.in.' + k, n, false))),
+  const rear = [jg('CHANNEL INPUTS', ...ch.concat([['C', 'SLOT C'], ['D', 'SLOT D']]).map(([k, n]) => jack('mix.in.' + k, n, false))),
     jg('BUS', jack('mix.busb', 'BUS B', false), jack('mix.sc', 'PUMP IN', false), jack('mix.main', 'MAIN', true))];
   return unit('mix', 'MIXER', 'FOUR PARTS · TWO RETURNS · BUS COMPRESSOR · MASTER', COL.MIX, 'anth', h('div', { class: 'mixer' }, strips, master), rear);
 }
@@ -140,13 +140,17 @@ function fader(label, v, bind) {
 }
 function tog(e) { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }
 
-// under each machine: its pattern (1-8 in bank A-D: the device's 1-32), its length, and which 16 steps are on screen
+// under each machine: its pattern (1-32, eight at a time), its length, and which 16 steps are on screen
+function patShow(bar, p) {
+  bar.querySelectorAll('.pn').forEach((b, i) => { b.textContent = (p & 24) + i + 1; b.setAttribute('aria-label', 'Pattern ' + b.textContent); b.classList.toggle('on', i === (p & 7)); });
+  bar.querySelectorAll('.pbk').forEach((b, i) => b.classList.toggle('on', i === p >> 3));
+}
 function patBar(k) {
   const on = (sel, f) => [...bar.querySelectorAll(sel)].findIndex(f || (b => b.classList.contains('on')));
   const psel = (num, bank) => {
     const n = num ?? Math.max(0, on('.pn')), bk = bank ?? Math.max(0, on('.pbk'));
     if (dev.out) return dev.send(RK.PATSEL, PART_IX[k], bk * 8 + n);
-    bar.querySelectorAll('.pn').forEach((b, i) => b.classList.toggle('on', i === n)); bar.querySelectorAll('.pbk').forEach((b, i) => b.classList.toggle('on', i === bk));
+    patShow(bar, bk * 8 + n);
   };
   const len = d => {
     const n = Math.min(NSTEP, Math.max(1, S.len[k] + d)); if (n === S.len[k]) return;
@@ -154,7 +158,7 @@ function patBar(k) {
   };
   const bar = h('div', { class: 'patsel', 'data-bar': k }, h('span', { class: 'w' }, 'PATTERN'),
     h('span', { class: 'grp eight' }, Array.from({ length: 8 }, (_, i) => h('button', { class: 'pn' + (i ? '' : ' on'), 'aria-label': 'Pattern ' + (i + 1), onclick: () => psel(i, null) }, i + 1))),
-    h('span', { class: 'grp' }, ['A', 'B', 'C', 'D'].map((b, i) => h('button', { class: 'pbk' + (i ? '' : ' on'), 'aria-label': 'Bank ' + b, onclick: () => psel(null, i) }, b))),
+    h('span', { class: 'grp' }, ['1–8', '9–16', '17–24', '25–32'].map((b, i) => h('button', { class: 'pbk' + (i ? '' : ' on'), 'aria-label': 'Patterns ' + b.replace('–', ' to '), onclick: () => psel(null, i) }, b))),
     h('span', { class: 'grp' }, 'STEPS', h('button', { 'aria-label': 'Shorter', onclick: () => len(-1) }, '−'), h('b', { class: 'len' }, '16'), h('button', { 'aria-label': 'Longer', onclick: () => len(1) }, '+')),
     h('span', { class: 'pages', hidden: true }, 'SHOW', ...[0, 1, 2, 3].map(p => h('button', { class: 'pg' + (p ? '' : ' on'), onclick: () => { S.page[k] = p; drawSteps(k); } }, `${p * 16 + 1}–${p * 16 + 16}`))));
   return bar;
@@ -177,7 +181,7 @@ function arpPanel(k) {
   const pick = ARP_DEMO.map(([n, v], i) => h('label', {}, n, h('select', { 'data-arp': i, 'aria-label': `${k} arpeggio ${n}`, disabled: true,
     onchange: e => { if (!S.arp[k]) return; S.arp[k].val[i] = e.target.selectedIndex; dev.edit(k, RK.ARPSET, i, e.target.selectedIndex); } }, h('option', {}, v))));
   const notes = NN.map((n, i) => h('button', { 'data-sn': i, disabled: true, 'aria-pressed': 'false', 'aria-label': `${k} scale note ${n}`, onclick: () => dev.edit(k, RK.SCALESET, i) }, n));
-  return h('div', { class: 'arp', 'data-arps': k }, h('div', { class: 'arph' }, 'ARPEGGIO', h('span', { class: 'newer arpnew' }, 'NEEDS THE NEXT FM-1 UPDATE')), h('div', { class: 'arpv' }, pick),
+  return h('div', { class: 'arp', 'data-arps': k }, h('div', { class: 'arph' }, 'ARPEGGIO', h('span', { class: 'newer arpnew' }, 'UPDATE REBORN-1 TO USE THIS')), h('div', { class: 'arpv' }, pick),
     h('div', { class: 'arpn' }, h('span', {}, 'NOTES'), notes),
     h('p', { class: 'say' }, 'ARP at KEYS: hold keys on the FM-1. At STEPS: the line\'s own notes. Tap a note to put it in the scale or take it out; that makes a scale of your own.'));
 }
@@ -194,7 +198,7 @@ function bassUnit(k, num) {
   const col = COL[k], L = S.line[k].slice(0, 16);
   const wbtn = h('button', { 'aria-pressed': 'false', 'aria-label': 'Waveform saw or square' }); sw2('WAVE', [2, k === 'A' ? 0 : 1, 'Wave'], wbtn, on => wbtn.setAttribute('aria-pressed', on));
   const wave = h('div', { class: 'sw' }, 'WAVE', wbtn, 'SAW / SQR');
-  const knobs = h('div', { class: 'knobs' }, wave, ...[['TUNING', .5], ['CUTOFF', .38], ['RESO', .79], ['ENV MOD', .67], ['DECAY', .5], ['ACCENT', .62]].map(([n, v]) => knob(n, v, { arc: col, bind: [2, k === 'A' ? 0 : 1] })),
+  const knobs = h('div', { class: 'knobs' }, wave, ...[['TUNE', .5], ['CUTOFF', .38], ['RESO', .79], ['ENV', .67], ['DECAY', .5], ['ACCENT', .62]].map(([n, v]) => knob(n, v, { arc: col, bind: [2, k === 'A' ? 0 : 1] })),
     h('div', { style: 'width:20px' }), ...[['VOLUME', .8], ['DRIVE', .2], ['SLIDE', .4], ['ACC DEC', .5]].map(([n, v]) => knob(n, v, { sm: 1, arc: col, bind: [2, k === 'A' ? 0 : 1] })));
   // lane editor: note, octave, accent, slide per step
   const g = h('div', { class: 'lane-grid' });
@@ -306,24 +310,24 @@ const countOf = k => { const i = 5 + 3 * PART_IX[k]; return S.ph[i] + S.ph[i + 1
 // the FX rack: the reverb and the delay, then sends C and D, whose knobs are whatever the model chosen there has
 const FXK = {
   plate: [['DECAY', 'RvDec'], ['TONE', 'RvTone'], ['LOW CUT', 'RvHPF'], ['LEVEL', 'RvLvl']],
-  tape: [['TIME', 'DlTime'], ['FEEDBACK', 'DlFdbk'], ['TONE', 'DlTone'], ['LOW CUT', 'DlHPF'], ['TYPE', 'DlType'], ['WEAR', 'Wear'], ['PING', 'Ping'], ['LEVEL', 'DlLvl']],
+  tape: [['TIME', 'DlTime'], ['FEEDBACK', 'DlFdbk'], ['TONE', 'DlTone'], ['LOW CUT', 'DlHPF'], ['TAPE', 0, 1], ['WIDTH', 1, 1], ['LEVEL', 'DlLvl']],
 };
 function fxUnit() {
   const row = (c, n, s, note, knobs) => h('div', { class: 'fxslot ' + c }, h('div', { class: 'who' }, h('h3', {}, n), h('label', {}, s, note)), h('div', { class: 'knobs' }, knobs));
-  const fixed = (c, n, s) => row(c, n, s, null, FXK[c].map(([l, name]) => knob(l, .3 + rnd() * .5, { arc: c === 'tape' ? '#2b2419' : '#7fb8ff', bind: [4, 0, name] })));
+  const fixed = (c, n) => row(c, n, null, null, FXK[c].map(([l, name, v = 0]) => knob(l, .3 + rnd() * .5, { arc: c === 'tape' ? '#2b2419' : '#7fb8ff', bind: [4, v, name] })));
   const free = (c, v, s) => {
-    const pick = h('select', { 'aria-label': s + ' model', onchange: () => { const p = dev.rows['4.' + v]?.[0]; if (p) { dev.set(p, pick.selectedIndex); dev.model(v); } } }, h('option', {}, 'OFF'));
+    const pick = h('select', { 'aria-label': 'SLOT ' + (v === 2 ? 'C' : 'D') + ' model', onchange: () => { const p = dev.rows['4.' + v]?.[0]; if (p) { dev.set(p, pick.selectedIndex); dev.model(v); } } }, h('option', {}, 'OFF'));
     KNOBS.push({ label: 'MODEL', el: pick, bind: [4, v, 0], p: null, set(x) { if (!this.p) return;
       if (pick.length !== this.p.names.length) pick.replaceChildren(...this.p.names.map(m => h('option', {}, m)));
       pick.selectedIndex = Math.round(x * this.p.max); } });
-    return row(c, 'FX ' + (v === 2 ? 'C' : 'D'), s, pick, [1, 2, 3, 4, 5].map(i => knob(i === 1 ? 'LEVEL' : '-', .5, { arc: '#7fb8ff', free: true, bind: [4, v, i] })));
+    return row(c, 'SLOT ' + (v === 2 ? 'C' : 'D'), s, pick, [1, 2, 3, 4, 5].map(i => knob(i === 1 ? 'LEVEL' : '-', .5, { arc: '#7fb8ff', free: true, bind: [4, v, i] })));
   };
-  const slots = [['SEND 1', 'REVERB', 'REV'], ['SEND 2', 'DELAY', 'DLY'], ['SEND 3', 'FX C', 'C'], ['SEND 4', 'FX D', 'D']];
-  const rear = slots.map(([s, n, k]) => jg(s + ' · ' + n, jack(`fx.${k}.in`, 'IN', false), jack(`fx.${k}.out`, 'RETURN', true)));
-  return unit('fx', 'FX RACK', 'REVERB · DELAY · TWO MORE OF YOUR CHOICE', COL.FX, 'fxu', h('div', {}, fixed('plate', 'REVERB', 'SEND 1'), fixed('tape', 'DELAY', 'SEND 2'), free('spring', 2, 'SEND 3'), free('chorus', 3, 'SEND 4')), rear);
+  const slots = [['REVERB', 'REV'], ['DELAY', 'DLY'], ['SLOT C', 'C'], ['SLOT D', 'D']];
+  const rear = slots.map(([n, k]) => jg(n, jack(`fx.${k}.in`, 'IN', false), jack(`fx.${k}.out`, 'RETURN', true)));
+  return unit('fx', 'FX RACK', 'REVERB · DELAY · SLOT C · SLOT D', COL.FX, 'fxu', h('div', {}, fixed('plate', 'REVERB'), fixed('tape', 'DELAY'), free('spring', 2, 'SEND C'), free('chorus', 3, 'SEND D')), rear);
 }
 
-const NEWER = () => h('span', { class: 'newer' }, 'NEEDS THE NEXT FM-1 UPDATE');   // shown when the FM-1's build has no command for it
+const NEWER = () => h('span', { class: 'newer' }, 'UPDATE REBORN-1 TO USE THIS');   // shown when the FM-1's build has no command for it
 function usbUnit() {
   const chs = ['MAIN L', 'MAIN R', '303A', '303B', '808 L', '808 R', '909 L', '909 R', 'FX L', 'FX R'];
   return unit('usb', 'USB AUDIO', 'TEN CHANNELS TO YOUR DAW', '#cfd2d7', 'anth', h('div', { class: 'panel usb' }, chs.map((c, i) => h('div', { class: 'ch' }, h('div', { class: 'meter', 'data-meter': 'usb' + i }, h('b')), c))),
@@ -332,11 +336,11 @@ function usbUnit() {
 
 // the song: a bar holds a pattern for each part (five places on the wire: a fifth part's is kept as it came), which parts are silent, and how often it plays
 const PARTS = ['909', '808', 'A', 'B'], PART_NAME = ['909', '808', '303A', '303B'], NSONG = 192;
-const patName = p => 'ABCD'[p >> 3] + ((p & 7) + 1);
+const patName = p => p + 1;             // (1 to 32, as on the FM-1)
 function songUnit() {
   const small = (label, text, f) => h('button', { 'aria-label': label, onclick: f }, text);
   const partRow = PARTS.map((k, p) => h('div', { class: 'sbp', style: `--c:${COL[k]}` }, h('b', {}, PART_NAME[p]),
-    small(PART_NAME[p] + ' previous pattern', '‹', () => songPat(p, -1)), h('output', { 'data-sp': p }, 'A1'), small(PART_NAME[p] + ' next pattern', '›', () => songPat(p, 1)),
+    small(PART_NAME[p] + ' previous pattern', '‹', () => songPat(p, -1)), h('output', { 'data-sp': p }, '1'), small(PART_NAME[p] + ' next pattern', '›', () => songPat(p, 1)),
     h('button', { class: 'm', 'data-sm': p, 'aria-pressed': 'false', 'aria-label': PART_NAME[p] + ' silent in this bar', onclick: () => songSet(b => { b.mute ^= 1 << p; }, 5, b => b.mute) }, 'MUTE')));
   const box = h('div', { class: 'song', id: 'song' }); songDrag(box);
   const edit = h('div', { class: 'songedit' }, h('strong', { id: 'songbar' }, 'BAR 1'), h('div', { class: 'sbps' }, partRow),
@@ -514,16 +518,16 @@ function buildPerform() {
   $('#perform').append(h('p', { class: 'hint' }, 'Hold a pad for the effect. Tap it twice quickly and it stays; tap once more to stop it. ', NEWER()),
     h('div', { class: 'pset' }, h('b', {}, 'EFFECTS HIT'), pick('tg', ['ALL', 'DRUMS', 'BASSES', '909', '808', '303A', '303B'], 'target', PF.TARGET)),
     h('h3', { class: 'ph3' }, 'TIME AND RHYTHM'), h('div', { class: 'pads' }, FX_A.map((n, i) => pad(n, i, i ? 'var(--c909)' : 'var(--cMIX)'))),
-    h('div', { class: 'pset' }, h('b', {}, 'REPEAT'), pick('rl', ['1 BAR', '1/2', 'BEAT', '1/8', '1/8T', '1/16', '1/16T', '1/32'], 'len', PF.LEN),
+    h('div', { class: 'pset' }, h('b', {}, 'REPEAT'), pick('rl', ['1 BAR', '1/2 BAR', '1 BEAT', '1/8', '1/8T', '1/16', '1/16T', '1/32'], 'len', PF.LEN),
       h('span', { class: 'grp' }, 'PITCH FALL', h('button', { class: 'pstep', 'aria-label': 'Less fall', onclick: () => fall(-1) }, '−'), h('output', { id: 'pfall' }, '0'), h('button', { class: 'pstep', 'aria-label': 'More fall', onclick: () => fall(1) }, '+'))),
     h('h3', { class: 'ph3' }, 'TONE AND SPACE'), h('div', { class: 'pads' }, FX_B.map((n, i) => pad(n, 16 + i, i > 13 ? 'var(--cHOT)' : 'var(--cB)'))),
     h('div', { class: 'pset two' }, h('label', {}, h('b', { id: 'pamt' }, 'AMOUNT'), range('Effect amount', 127, v => { P.amt[0] = v; slide(PF.AMT, v); })), h('label', {}, h('b', {}, 'RESONANCE (LOW-PASS, HIGH-PASS, BAND)'), range('Effect resonance', 127, v => { P.amt[1] = v; slide(PF.AMT + 1, v); }))),
-    h('div', { class: 'perfrow' }, h('div', {}, h('div', { class: 'pset', style: 'margin:0 0 8px' }, h('b', {}, 'MASTER FILTER'), h('button', { class: 'pstep wide', onclick: () => go(X, 64 / 127) }, 'OPEN')), xy),
+    h('div', { class: 'perfrow' }, h('div', {}, h('div', { class: 'pset', style: 'margin:0 0 8px' }, h('b', {}, 'MASTER FILTER'), h('button', { class: 'pstep wide', onclick: () => go(X, 64 / 127) }, 'OFF')), xy),
       h('div', { class: 'xf' }, h('b', {}, 'PARTS'), h('div', { class: 'pads four' }, mutes),
         h('div', { class: 'pbigs' }, flag('pfill', 'FILL', () => perf(PF.FILL, P.flags & 4 ? 0 : 1)), flag('pbar', 'FILL NEXT BAR', () => perf(PF.FILLBAR, 1)), flag('pq', 'QUANTISE', () => perf(PF.QUANTISE, P.flags & 8 ? 0 : 1)),
-          flag('prec', 'REC TO SONG', () => { if (dev.out && !S.play) return psay('Press PLAY first: the song records what you mute and cue.'); perf(PF.REC, P.flags & 16 ? 0 : 1); }), flag('preload', 'RELOAD', () => perf(PF.RELOAD, 1))),
-        h('div', { class: 'ab' }, h('button', { class: 'pbig', id: 'psa', onclick: () => perf(PF.STORE, 0) }, 'STORE SCENE A'), h('button', { class: 'pbig', id: 'psb', onclick: () => perf(PF.STORE, 1) }, 'STORE SCENE B')),
-        range('Scene crossfader', 127, v => { P.x = v; if (dev.full && (P.flags & 3) !== 3) psay('Store a sound as scene A and another as scene B, then slide between them.'); slide(PF.X, v); }), h('p', { class: 'say', id: 'psay' }, 'RELOAD stops every effect and brings back the sound as last saved.'))));
+          flag('prec', 'REC MOVES', () => { if (dev.out && !S.play) return psay('Press PLAY first: the song records what you mute and cue.'); perf(PF.REC, P.flags & 16 ? 0 : 1); }), flag('preload', 'RELOAD', () => perf(PF.RELOAD, 1))),
+        h('div', { class: 'ab' }, h('button', { class: 'pbig', id: 'psa', onclick: () => perf(PF.STORE, 0) }, 'KEEP A'), h('button', { class: 'pbig', id: 'psb', onclick: () => perf(PF.STORE, 1) }, 'KEEP B')),
+        range('Scene crossfader', 127, v => { P.x = v; if (dev.full && (P.flags & 3) !== 3) psay('Keep a sound as scene A and another as scene B, then slide between them.'); slide(PF.X, v); }), h('p', { class: 'say', id: 'psay' }, 'RELOAD ends every effect, mute and solo, and brings back the sound you last saved.'))));
   drawPerform();
 }
 const psay = t => { $('#psay').textContent = t; };
@@ -771,7 +775,7 @@ const dev = {
     if (S.again && !S.play) { if (Date.now() - S.again < 3000) this.send(RK.TRANSPORT, 1); S.again = 0; }
     if (a.length > 24) { const at = a[24] | a[25] << 7, was = S.barPlay; S.barPlay = S.play && S.songOn ? at : -1; if (was !== S.barPlay) drawBarPlay(); if (!S.play && at !== S.bar && at < S.song.length && Date.now() - (this.edited.SONG || 0) > 400) { S.bar = at; drawSong(); } }
     $('#bpmLed').textContent = S.bpm.toFixed(1);
-    const pat = a[4]; $('#patLed').textContent = 'ABCD'[pat >> 3] + ((pat & 7) + 1);
+    const pat = a[4]; $('#patLed').textContent = patName(pat);
     let mute = 0; for (let i = 0; i < 5; i++) mute += a[11 + i] * 2 ** (7 * i);
     let vmute = 0, solo = 0; for (let i = 0; i < 4; i++) { vmute += (a[16 + i] || 0) * 2 ** (7 * i); solo += (a[20 + i] || 0) * 2 ** (7 * i); }
     document.querySelectorAll('.strip').forEach((st, i) => { if (i > 3) return;
@@ -782,7 +786,7 @@ const dev = {
       b.setAttribute('aria-pressed', !!((b.className === 's' ? solo : vmute) >> (i * 11 + +b.dataset.t) & 1))));
     for (const k of ['909', '808', 'A', 'B']) {
       const p = pp[PART_IX[k]], bar = document.querySelector(`[data-bar="${k}"]`);
-      bar.querySelectorAll('.pn').forEach((b, j) => b.classList.toggle('on', j === (p & 7))); bar.querySelectorAll('.pbk').forEach((b, j) => b.classList.toggle('on', j === p >> 3));
+      patShow(bar, p);
     }
   },
   // a row's parameters (name, range, names of its values). They only change with the firmware, so a page that
