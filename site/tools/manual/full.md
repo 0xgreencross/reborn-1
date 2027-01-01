@@ -1190,7 +1190,7 @@ If your screen looks wrong after installing, [put M-VAVE's firmware back](#stock
 
 The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. Before an update, [back up your project](#backup). [The version history](../versions/) lists what changed in each beta.
 
-To go back to an earlier beta, restore a backup you made with it. BETA 17 turns the drums' ATTACK the other way round, so a project saved with it has that knob the wrong way round in BETA 16.
+To go back to an earlier beta, restore a backup you made with it. Since BETA 17, the drums' ATTACK turns the other way round, so a project saved with BETA 17 or later has that knob the wrong way round in BETA 16 and earlier.
 
 > This isn't M-VAVE's firmware, and you install it at your own risk.
 
@@ -1213,7 +1213,7 @@ They write steps on STEPS and SOUND. On LIVE they choose patterns, and on PUNCH-
 Hold [OCT-] and [OCT+] while you switch the FM-1 on. The screen asks you to press each button and turn each knob in turn.
 
 ## The knobs feel slow, or the sound gets rougher {load}
-A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that nothing drops out, and the knobs can answer later. In our heaviest test, with every effect slot full, this didn't happen. If it happens to you, take off an insert or two, and please [tell us](../feedback/) what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.
+A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that nothing drops out, and the knobs can answer later. If it happens to you, take off an insert or two, and please [tell us](../feedback/) what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.
 
 ## The screen turned red {crash}
 ReBorn-1 crashed. It shows a red CRASH screen for a few seconds and starts again. Take a photo of the screen if you can, and [tell us](../feedback/) what you were doing.

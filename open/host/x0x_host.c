@@ -339,7 +339,7 @@ static int cpu2_on;
 #ifdef X0X_HOST_THREADS
 #include <pthread.h>
 #include <sched.h>
-#define C2_TRIES 100000000
+#define C2_TRIES 20000000
 static pthread_mutex_t c2_m = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t c2_c = PTHREAD_COND_INITIALIZER;
 static void (*c2_fn)(uint32_t);
@@ -434,6 +434,10 @@ int plat_cpu2_see(const volatile uint32_t *a, const volatile uint32_t *b, uint32
         sched_yield();
 #endif
     }
+#ifdef X0X_HOST_THREADS
+    fprintf(stderr, "a core waited in vain\n");            /* (on the FM-1 that ends after 2 ms, and the sound drops out: tests/host/vain.x0x) */
+    exit(3);
+#endif
     return 0;
 }
 #include "eq_unit.h"
@@ -716,8 +720,26 @@ static double now_ns(void)
 static void boot(void);
 void plat_restart(const char *why) { (void)why; boot(); }
 
+/* what isn't cleared at start (.noinit) holds anything after a power-on: here too, always the same (X0X_RUBBISH: other) */
+static void rubbish(void)
+{
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
+    extern uint8_t __start_x0x_noinit[], __stop_x0x_noinit[];
+    static uint8_t been;
+    uint32_t x = getenv("X0X_RUBBISH") ? (uint32_t)strtoul(getenv("X0X_RUBBISH"), 0, 0) : 0x2545F491u;
+    uint8_t *z;
+    for (z = __start_x0x_noinit; !been && z < __stop_x0x_noinit; z++) {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        *z = (uint8_t)x;
+    }
+    been = 1;
+#endif
+}
 static void boot(void)
 {
+    rubbish();
     engine_init(proj.pat, &proj.arr.song, proj.arr.lane, &proj.sound);
     if (project_load() != 0)
         project_defaults();

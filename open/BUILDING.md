@@ -100,7 +100,7 @@ Troubleshooting); otherwise recovery needs [FM-1-transporter](https://github.com
 ## Publishing a release
 
 Releases are at <https://github.com/0xgreencross/reborn-1/releases>. To publish one, put the firmware's
-version (`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`) in `.github/release-tag` and merge that to
+version (`X0X_VERSION` in `firmware/src/app/x0x.h`: BETA 16 is `beta-16`, BETA 17.1 `beta-17.1`) in `.github/release-tag` and merge that to
 main. That runs `.github/workflows/release.yml`, which creates the tag and runs again on it. It calls
 [`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1), the reviewed builder that X0X and
 [Melodee](https://github.com/keremimo/melodee/commit/4f5fb6df7cb5573bd4694df78f81a0a416c0dfd2) use too. It builds the package,

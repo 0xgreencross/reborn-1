@@ -12,7 +12,11 @@
 /* big zero-initialised buffers go in the .pool RAM region on the device */
 #ifdef X0X_HOST
 #define X0X_POOL
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
+#define X0X_NOINIT __attribute__((section("x0x_noinit")))   /* (x0x_host.c fills it with rubbish first, as a power-on may) */
+#else
 #define X0X_NOINIT
+#endif
 #else
 #define X0X_POOL __attribute__((section(".pool")))
 #define X0X_NOINIT __attribute__((section(".noinit")))   /* not zeroed at power-on: its owner clears it */

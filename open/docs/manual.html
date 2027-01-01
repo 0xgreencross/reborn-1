@@ -107,7 +107,7 @@ nav.contents li { break-inside: avoid; }
 <p>You install ReBorn-1 from your web browser. Open your install link from <a href="https://reborn.greencross.art/#beta">reborn.greencross.art</a> in Chrome or Edge, on a computer. If you were given the testers' folder, open "Install ReBorn-1.html" in it instead.</p>
 <ol><li>Connect the FM-1 to your computer with a USB cable that carries data, and close other music software.</li><li>Press Install, and allow MIDI when the browser asks.</li><li>Leave the cable in until it says Done. The FM-1 then restarts into ReBorn-1.</li></ol>
 <p>The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. To update ReBorn-1, do the same again. Your patterns, sounds, song and settings stay as they are, but <a href="#backup">back up your project</a> first: a beta can go wrong.</p>
-<p>To go back to an earlier beta, install it the same way and restore a backup you made with it. BETA 17 turns the drums' ATTACK the other way round, so a project saved with it has that knob the wrong way round in BETA 16.</p>
+<p>To go back to an earlier beta, install it the same way and restore a backup you made with it. Since BETA 17, the drums' ATTACK turns the other way round, so a project saved with BETA 17 or later has that knob the wrong way round in BETA 16 and earlier.</p>
 <p>If you install a different firmware, you lose your ReBorn-1 project, because the other firmware uses the same memory.</p>
 <div class="callout"><p>This isn't M-VAVE's firmware, and you install it at your own risk. If your FM-1 ever won't start, see <a href="#recovering-an-fm-1-that-won-t-start">Recovering an FM-1 that won't start</a>.</p></div>
 <h3 id="go-back-to-m-vave-s-firmware">Go back to M-VAVE's firmware</h3>
@@ -557,7 +557,7 @@ nav.contents li { break-inside: avoid; }
 <details><summary>How hard the FM-1 is working</summary>
 <p>Press GLO and choose PERFORMANCE. The page shows the audio load and its peak, any dropouts, and how much of the processor each part uses. It updates every second.</p>
 <p>To measure your FM-1, press one of the white keys 9 to 16. ReBorn-1 plays three patterns of its own for about 15 seconds, from a simple loop to the busiest it can be. Then it puts your project back as it was and shows the results. Press HOME or PLAY to stop the test early.</p>
-<p><strong>If ReBorn-1 gets very close to the limit</strong>, it makes the sound a little simpler for a moment so that it doesn't drop out. Bright 303 notes get slightly grittier and the drums' tails end a little sooner, until there is room again. Since BETA 17 you should rarely meet this. In our heaviest test, with every effect slot full, all 22 drums hitting at once and both 303s playing, it never happened on the three FM-1s we measured.</p>
+<p><strong>If ReBorn-1 gets very close to the limit</strong>, it makes the sound a little simpler for a moment so that it doesn't drop out. Bright 303 notes get slightly grittier and the drums' tails end a little sooner, until there is room again.</p>
 <p><strong>ReBorn-1 uses both of the FM-1's processor cores</strong>, and shares the parts, the effects and the inserts between them. The top line of the page says 2 CORES. The rows show the first core's work, so a 303 that runs on the second core shows 0%. In the 808's row, you see how long the first core waits for the second.</p>
 <p>On some FM-1s, the second core misreads its data. ReBorn-1 notices the first time and carries on with one core, and the page says 1 CORE: BAD READS in red. Everything still works, but the busiest patterns may drop out.</p>
 <p>If ReBorn-1 crashes while it uses both cores, it restarts with one and sets 2ND CORE in SETUP to OFF. To try two cores again, set 2ND CORE to ON, switch the FM-1 off and switch it on. If ReBorn-1 crashes while starting, it also uses one core for the next start.</p>
@@ -566,7 +566,7 @@ nav.contents li { break-inside: avoid; }
 <p>KNOB 1 turns on some extra counters (STALLS). They're experimental. If the FM-1 misbehaves with them on, switch it off and on again.</p>
 </details>
 <details><summary>More about backups</summary>
-<p>You can restore a backup from an earlier version in a later one. To go back from BETA 17 to an earlier beta, restore a backup you made with that beta: the drums' ATTACK turns the other way there. While the FM-1 plays, a backup doesn't have the changes you haven't saved yet.</p>
+<p>You can restore a backup from an earlier version in a later one. To go back from BETA 17 or later to BETA 16 or earlier, restore a backup you made with that beta: the drums' ATTACK turns the other way there. While the FM-1 plays, a backup doesn't have the changes you haven't saved yet.</p>
 <p><strong>From the command line.</strong></p>
 <p>With the FM-1 connected, run:</p>
 <pre tabindex="0" aria-label="Commands"><code>python3 tools/fm1_backup.py backup my-song.x0b
@@ -666,7 +666,7 @@ python3 tools/fm1_backup.py restore my-song.x0b</code></pre>
 <h3 id="a-button-or-knob-does-the-wrong-thing">A button or knob does the wrong thing</h3>
 <p>Calibrate the FM-1. Hold OCT- and OCT+ while you switch it on. The screen asks you to press each button and turn each knob in turn.</p>
 <h3 id="load">The knobs feel slow, or the sound gets rougher</h3>
-<p>A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that nothing drops out, and the knobs can answer later. In our heaviest test, with every effect slot full, this didn't happen. If it happens to you, take off an insert or two, and please tell us what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.</p>
+<p>A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that nothing drops out, and the knobs can answer later. If it happens to you, take off an insert or two, and please tell us what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.</p>
 <h3 id="reborn-1-crashes">ReBorn-1 crashes</h3>
 <p>ReBorn-1 shows a red CRASH screen and restarts by itself after a few seconds. When it starts, it shows RESTARTED AFTER A CRASH and an address (PC ...) for a moment. If you report the problem, send that address and say what you were doing.</p>
 <p>If ReBorn-1 crashes twice in a row while starting, it starts in SAFE MODE. There's no sound, but USB works, so you can reinstall ReBorn-1 or go back to the stock firmware from the web installer. Press PLAY to try a normal start again. If safe mode fails twice too, the FM-1 goes into its chip's own update mode, and you need the <a href="#recovering-an-fm-1-that-won-t-start">rescue script</a>.</p>

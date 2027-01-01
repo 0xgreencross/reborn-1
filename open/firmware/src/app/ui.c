@@ -1411,6 +1411,11 @@ static const pref_t SETUP[] = {
 static int setup_on(void) { return ui.view == V_GLO && ui.overlay == O_NONE; }
 
 /* ================================================================ questions === */
+#ifdef X0X_HOST
+static const char MEM_[6] = "MEM ";
+#else
+static const char MEM_[6] __attribute__((section(".rodata.gap"))) = "MEM ";  /* (app.ld puts it in a gap before the tables: with BETA 17.1's longer name they all stay where they were measured) */
+#endif
 static void ask(int act, int arg, const char *q1, const char *q2)
 {
     ui.ask_act = (uint8_t)act;
@@ -1954,7 +1959,7 @@ static void run_action(int act, int arg)
         say("PERF TEST: 15 SECONDS", 0);
         break;
     case ACT_ABOUT:
-        q = put_s(t, "MEM ");
+        q = put_s(t, MEM_);
         q = put_s(put_i(q, project_mem_pct()), "% CPU ");
         put_s(put_i(q, (int)plat_cpu_pct()), "%");
         ask(ACT_NONE, 0, "REBORN-1 " X0X_VERSION, t);  /* (nothing to answer: OK) */

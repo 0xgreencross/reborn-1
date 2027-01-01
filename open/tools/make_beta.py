@@ -128,7 +128,7 @@ def main(pkg, out):
         shutil.copy(f, more / "licences" / n)
     (more / "BUILD.txt").write_text(f"ReBorn-1 {version}\nBuilt from commit {commit}\nSHA-256 of reborn-1-{slug}.fwsc:\n"
                                     f"{hashlib.sha256(raw).hexdigest()}\n", encoding="utf-8")
-    z = dst.with_suffix(".zip")
+    z = dst.with_name(dst.name + ".zip")   # (not with_suffix: BETA 17.1 would become 17)
     z.unlink(missing_ok=True)
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
         for p in sorted(dst.rglob("*")):

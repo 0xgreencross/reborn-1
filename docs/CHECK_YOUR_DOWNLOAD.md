@@ -29,7 +29,7 @@ This checks GitHub's signature itself. You need [GitHub's command line tool](htt
 (run `gh auth login` once). In the folder with the download:
 
 ```sh
-gh attestation verify ReBorn-1-beta-17.fwsc --repo 0xgreencross/reborn-1 \
+gh attestation verify ReBorn-1-beta-17.1.fwsc --repo 0xgreencross/reborn-1 \
   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml
 ```
 
@@ -40,8 +40,8 @@ firmwares share, so you can read exactly what it does.
 
 ## If you installed from the website
 
-The install link from [reborn.greencross.art](https://reborn.greencross.art) writes the same firmware. For BETA 17, its fingerprint is
-`5daf45c8216055705e6a4525e77f291c87e902892578d9c6b7cca807f4b71291`, the same as the `.fwsc` on the releases page.
+The install link from [reborn.greencross.art](https://reborn.greencross.art) writes the same firmware. For BETA 17.1, its fingerprint is
+`132b4113f4e04d92d55048809eb611d783f4a58faa357b63d781eb386ef20909`, the same as the `.fwsc` on the releases page.
 
 ## Building it yourself
 

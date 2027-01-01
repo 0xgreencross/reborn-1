@@ -63,8 +63,8 @@ in Chrome or Edge, on a computer. If you were given the testers' folder, open "I
 The first time, this replaces M-VAVE's firmware and erases the patterns saved in it. To update ReBorn-1, do the same again.
 Your patterns, sounds, song and settings stay as they are, but [back up your project](#backup) first: a beta can go wrong.
 
-To go back to an earlier beta, install it the same way and restore a backup you made with it. BETA 17 turns the drums' ATTACK the other
-way round, so a project saved with it has that knob the wrong way round in BETA 16.
+To go back to an earlier beta, install it the same way and restore a backup you made with it. Since BETA 17, the drums' ATTACK
+turns the other way round, so a project saved with BETA 17 or later has that knob the wrong way round in BETA 16 and earlier.
 
 If you install a different firmware, you lose your ReBorn-1 project, because the other firmware uses the same memory.
 
@@ -1312,8 +1312,6 @@ it was and shows the results. Press HOME or PLAY to stop the test early.
 
 **If ReBorn-1 gets very close to the limit**, it makes the sound a little simpler for a moment so that it doesn't drop out.
 Bright 303 notes get slightly grittier and the drums' tails end a little sooner, until there is room again.
-Since BETA 17 you should rarely meet this. In our heaviest test, with every effect slot full, all 22 drums hitting at once and
-both 303s playing, it never happened on the three FM-1s we measured.
 
 **ReBorn-1 uses both of the FM-1's processor cores**, and shares the parts, the effects and the inserts between them. The top
 line of the page says 2 CORES. The rows show the first core's work, so a 303 that runs on the second core shows 0%. In the 808's
@@ -1340,7 +1338,7 @@ them on, switch it off and on again.
 
 <details><summary>More about backups</summary>
 
-You can restore a backup from an earlier version in a later one. To go back from BETA 17 to an earlier beta, restore a backup you
+You can restore a backup from an earlier version in a later one. To go back from BETA 17 or later to BETA 16 or earlier, restore a backup you
 made with that beta: the drums' ATTACK turns the other way there. While the FM-1 plays, a backup doesn't have the changes you haven't saved yet.
 
 **From the command line.**
@@ -1629,7 +1627,7 @@ button and turn each knob in turn.
 ### The knobs feel slow, or the sound gets rougher {#load}
 
 A very full project can still come close to what the FM-1 can do. ReBorn-1 then makes some sounds a little simpler, so that
-nothing drops out, and the knobs can answer later. In our heaviest test, with every effect slot full, this didn't happen. If it
+nothing drops out, and the knobs can answer later. If it
 happens to you, take off an insert or two, and please tell us what was running. PERFORMANCE, in SETUP, shows how hard the FM-1 is working.
 
 ### ReBorn-1 crashes

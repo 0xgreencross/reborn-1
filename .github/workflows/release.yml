@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           tag=$(cat .github/release-tag)
-          [[ "$tag" =~ ^beta-[0-9]+$ ]]
+          [[ "$tag" =~ ^beta-[0-9]+(\.[0-9]+)?$ ]]
           grep -qx "#define X0X_VERSION \"BETA ${tag#beta-}\"" open/firmware/src/app/x0x.h || { echo "::error::The firmware is not $tag"; exit 1; }
           if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)" == false ]]; then
             echo "$tag is public already"; exit 0
@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
-          [[ "$GITHUB_REF_NAME" =~ ^beta-[0-9]+$ ]]
+          [[ "$GITHUB_REF_NAME" =~ ^beta-[0-9]+(\.[0-9]+)?$ ]]
           if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
             [[ "$draft" == true ]] || { echo '::error::This release is public already. Use a new version.'; exit 1; }
           else
@@ -87,7 +87,7 @@ jobs:
         sudo apt-get install -y -qq libfribidi0
         python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without raqm'"
         test "$(git -C "$AC79_SDK" rev-parse HEAD)" = d179b4484759423312073f5fbb232501aa491047
-        name=$(sed -n 's/^#define X0X_VERSION "\(BETA [0-9]*\)"$/\1/p' open/firmware/src/app/x0x.h | tr 'A-Z ' 'a-z-')
+        name=$(sed -n 's/^#define X0X_VERSION "\(BETA [0-9.]*\)"$/\1/p' open/firmware/src/app/x0x.h | tr 'A-Z ' 'a-z-')
         test -n "$name"
         if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$name" ]]; then
           echo "::error::The tag is $GITHUB_REF_NAME, the firmware says $name"; exit 1

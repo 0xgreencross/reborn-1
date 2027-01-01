@@ -23,8 +23,6 @@ it was and shows the results. Press HOME or PLAY to stop the test early.
 
 **If ReBorn-1 gets very close to the limit**, it makes the sound a little simpler for a moment so that it doesn't drop out.
 Bright 303 notes get slightly grittier and the drums' tails end a little sooner, until there is room again.
-Since BETA 17 you should rarely meet this. In our heaviest test, with every effect slot full, all 22 drums hitting at once and
-both 303s playing, it never happened on the three FM-1s we measured.
 
 **ReBorn-1 uses both of the FM-1's processor cores**, and shares the parts, the effects and the inserts between them. The top
 line of the page says 2 CORES. The rows show the first core's work, so a 303 that runs on the second core shows 0%. In the 808's
@@ -51,7 +49,7 @@ them on, switch it off and on again.
 
 <details><summary>More about backups</summary>
 
-You can restore a backup from an earlier version in a later one. To go back from BETA 17 to an earlier beta, restore a backup you
+You can restore a backup from an earlier version in a later one. To go back from BETA 17 or later to BETA 16 or earlier, restore a backup you
 made with that beta: the drums' ATTACK turns the other way there. While the FM-1 plays, a backup doesn't have the changes you haven't saved yet.
 
 **From the command line.**

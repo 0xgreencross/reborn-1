@@ -16,7 +16,11 @@ typedef struct {
 } seq_ev_t;
 #define SEQ_NEV 96
 #ifdef X0X_HOST
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
+#define SEQ_NOINIT __attribute__((section("x0x_noinit")))
+#else
 #define SEQ_NOINIT
+#endif
 #else
 #define SEQ_NOINIT __attribute__((section(".noinit")))
 #endif

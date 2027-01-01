@@ -161,6 +161,7 @@ if command -v emcc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then   # 
     run emu sh -c "sh web/emu/build.sh >/dev/null 2>&1 && build/host/x0x_host build/host/emu_ref.x0x build/host >/dev/null && \
         node tests/host/emu_test.mjs build/emu/x0x.wasm build/host/emu_ref.wav"
 fi
+run vain sh -c "X0X_HOST_DEFS='-DX0X_HOST_THREADS -pthread' X0X_HOST_OUT=$OUT/x0x_threads sh host/build_host.sh >/dev/null 2>&1 && mkdir -p build/scenarios/vain && for r in 1 77777 3000000001; do X0X_RUBBISH=\$r $OUT/x0x_threads tests/host/vain.x0x build/scenarios/vain || exit 1; done"
 # the scenarios, as many at a time as there are cores; then each one's result, in order
 ls tests/scenarios/*.x0x | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c 'n=$(basename {} .x0x); mkdir -p build/scenarios/$n
     build/host/x0x_host {} build/scenarios/$n > build/scenarios/$n/run.log 2>&1; echo $? > build/scenarios/$n/rc'

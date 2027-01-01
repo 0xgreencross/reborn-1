@@ -12,7 +12,7 @@
 #include "../dsp/fxbus.h"            /* FX_* param indices (the send pages) */
 
 #ifndef X0X_VERSION                     /* a release build passes its own (tools/build.py --release) */
-#define X0X_VERSION "BETA 17"
+#define X0X_VERSION "BETA 17.1"
 #endif
 #define PROJ_MAGIC 0x50305830u           /* "0X0P" */
 #define PROJ_FORMAT 1u

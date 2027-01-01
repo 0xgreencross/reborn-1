@@ -12,8 +12,7 @@ and an audio input with ten channels, with no driver needed.
 - **Read the manual**: <https://reborn.greencross.art/manual/>, or [docs/MANUAL.md](docs/MANUAL.md)
 - **What's new**: [docs/NEW.md](docs/NEW.md)
 
-> **ReBorn-1 is in beta.** In our heaviest test, with every effect slot full, all 22 drums hitting at once and both 303s playing, BETA 17
-> stayed under 92 % load on three FM-1s and nothing dropped out. If a project ever asks for more, it trades a little sound quality
+> **ReBorn-1 is in beta.** If a project asks for more than the FM-1 can do, it trades a little sound quality
 > to keep playing. Installing it is at your own risk. The install page can put M-VAVE's firmware back, an FM-1
 > that keeps crashing starts in a safe mode, and the manual's Troubleshooting chapter covers the rest.
 

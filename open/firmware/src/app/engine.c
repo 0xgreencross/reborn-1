@@ -2623,7 +2623,7 @@ static uint8_t parts_late POOL;                                   /* the parts a
 static volatile uint32_t ret_done[2][16] __attribute__((aligned(64)));
 static uint8_t tail_go, tail_fx;                             /* the slices are the mix's end alone (tail_run); the FX page's end is in it */
 #define TT (tail_go ? 1 : parts_late ? 2 : 0)
-static struct { uint16_t w[RET_STEPS], needs[RET_STEPS + 1], n, took; uint8_t p[2][RET_STEPS * 4 + 2]; } ret_tt[3] __attribute__((section(".noinit")));
+static struct { uint16_t w[RET_STEPS], needs[RET_STEPS + 1], n, took; uint8_t p[2][RET_STEPS * 4 + 2]; } ret_tt[3] X0X_NOINIT;
                                     /* the timetables (1: the mix's end alone, 2: with parts_late; engine_init clears them) and what they were made from; p: step | piece << 4 | how many more pieces with it << 6; 0xFF: the end */
 static uint8_t rets_plain;                                   /* the reverb's and the delay's strips that change nothing (bit) */
 #define RETS_SLICED 0x100u
@@ -3897,8 +3897,9 @@ void engine_init(pattern_t *patterns, song_t *song, lane_t *lanes, const sound_t
                 trg.res[p][i] = 1;                    /* every step plays, until a condition says */
         for (p = 0; p < NCTRK; p++)
             trg.pre[p] = 2;
-        for (p = 0; p < 3; p++)
-            ret_tt[p].n = 0;
+        z = (uint8_t *)ret_tt;                        /* (all of it: what ST_PRE needs is never written. Left from an older build or a power-on, the cores waited for it in vain, 2 ms at a time) */
+        for (i = 0; i < sizeof ret_tt; i++)
+            z[i] = 0;
         z = (uint8_t *)&pf;
         for (i = 0; i < sizeof pf; i++)
             z[i] = 0;
