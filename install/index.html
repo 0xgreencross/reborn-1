@@ -63,6 +63,11 @@
   <div class="keys" id="keys" role="progressbar" aria-label="Install progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
   <p class="says" id="says" role="status"></p>
   <p class="fails" id="fails" role="alert"></p>
+  <div class="whose" id="pick" role="group" aria-labelledby="pickh" hidden>
+    <h2 class="plainhead" id="pickh">Which of these is your <span>FM-1</span>?</h2>
+    <p>Press its name. Nothing is sent to the others.</p>
+    <ul id="picks"></ul>
+  </div>
 </section>
 
 <section class="next" id="next" hidden>
@@ -82,7 +87,7 @@
 <section class="wrong">
   <h2>If it goes wrong</h2>
   <dl>
-    <div><dt>The page can't find the FM-1</dt><dd>Try another cable, because some only charge. Close other music software and press Install again.</dd></div>
+    <div><dt>The page can't find the FM-1</dt><dd>Try another cable, because some only charge. Close other music software and press Install again. If the page shows a list of MIDI devices, press the one that's your <span>FM-1</span>.</dd></div>
     <div><dt>It stopped halfway</dt><dd>Plug the cable in again and press Install again. The FM-1 waits in update mode until it's finished.</dd></div>
     <div><dt>The FM-1's screen turned red</dt><dd>Take a photo, then switch it off and on. After two crashes in a row it starts in SAFE MODE, without sound, and this page still works.</dd></div>
     <div><dt>Nothing on the FM-1's screen</dt><dd>Try this page first. If it can't find the FM-1, a Mac can bring it back. The manual explains how, under "Recovering an FM-1 that won't start".</dd></div>

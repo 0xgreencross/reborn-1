@@ -314,9 +314,23 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && scene && scene !=
 
 const verb = "Join the beta";
 places();                                                 // counts the visit (api.js source()); the beta is open to everyone, so the answer doesn't matter
+// the usual slips in an address (a tester wrote yahoo.con): asked about once, never changed for them
+const slip = (m) => {
+  const t = m.trim(), at = t.lastIndexOf("@"), d = t.slice(at + 1).toLowerCase();
+  const fixed = d.replace(/\.(con|cmo|ocm|vom|comm|cpm)$/, ".com").replace(/^(gmial|gmai|gamil|gnail|gmal|gmaill)\.com$/, "gmail.com").replace(/^(hotmial|hotmai|hotmal)\.com$/, "hotmail.com")
+    .replace(/^(yaho|yahooo|yhaoo)\.com$/, "yahoo.com").replace(/^(outlok|outloo|oulook)\.com$/, "outlook.com").replace(/^(iclod|icloude|icoud)\.com$/, "icloud.com");
+  return at > 0 && fixed !== d ? t.slice(0, at + 1) + fixed : "";
+};
+let asked = "";
 $("signup").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = e.target, b = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
+  const f = e.target, b = f.querySelector("button"), v = Object.fromEntries(new FormData(f)), better = slip(v.email);
+  if (better && asked !== v.email) {
+    asked = v.email;
+    $("signed").textContent = `Did you mean ${better}? Correct it above, or press ${verb} again if it's right as it is.`;
+    $("email").focus();
+    return;
+  }
   b.disabled = true;
   $("signed").textContent = "Sending";
   try {

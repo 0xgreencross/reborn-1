@@ -17,7 +17,10 @@ const STOCK = {
 };
 const FAIL = {
   denied: "The browser didn't allow MIDI. Allow it in the site settings, next to the address, then press the button again.",
-  notfound: "This page can't find the FM-1. Check that the cable carries data, close other music software, then press the button again.",
+  nomidi: "This page can't find the FM-1, and the browser doesn't see any other MIDI device. Check that the FM-1 is switched on and that the cable carries data. Some only charge. Then press the button again.",
+  quiet: "This browser sees the FM-1, but it doesn't answer. Close other music software, plug the cable in again and press the button again.",
+  unknown: "The FM-1 didn't answer under any name this page knows.",
+  notit: "That device doesn't answer as an FM-1. Nothing was written. Press another one, or plug the cable in again and press the button again.",
   model: "The connected device isn't an FM-1. Nothing was written.",
   stopped: "The FM-1 stopped answering. Plug the cable in again and press the button again.",
   lost: "The USB connection dropped. Plug the cable in again and press the button again.",
@@ -41,7 +44,9 @@ const fails = (t) => { $("says").textContent = ""; $("fails").textContent = t; }
 function lead(t, more = "") { $("lead").textContent = t; $("more").textContent = more; }
 function buttons() { $("go").disabled = busy || !ours; $("stockgo").disabled = busy || !stock || !canInstall; }
 
-const canInstall = !!navigator.requestMIDIAccess && !/Android|iPhone|iPad/.test(navigator.userAgent);
+// Android is refused: nobody has installed from it yet. /install/?try=android#KEY lets one tester try
+const android = /Android/.test(navigator.userAgent), trial = android && new URLSearchParams(location.search).get("try") === "android";
+const canInstall = !!navigator.requestMIDIAccess && !/iPhone|iPad/.test(navigator.userAgent) && (!android || trial);
 
 let release = null;
 async function download(file) {
@@ -74,7 +79,8 @@ async function open() {
       return;
     }
     ours = { image: logicalImage(raw), product: productOf(raw) };
-    lead(`ReBorn-1 ${version} is ready.`, "It takes about two minutes. Leave the cable in and the computer awake until it says Done.");
+    lead(`ReBorn-1 ${version} is ready.`, trial ? "You're the first to try this on Android. It takes about two minutes. Leave the cable in and keep this page open, with the screen on, until it says Done. If it stops halfway, the FM-1 waits in update mode, and you can finish on a computer with this same link."
+      : "It takes about two minutes. Leave the cable in and the computer awake until it says Done.");
     $("go").hidden = false;
     buttons();
   } catch (e) {
@@ -83,8 +89,21 @@ async function open() {
   }
 }
 
-async function run({ image, product }, isStock) {
-  busy = true; buttons();
+// the devices whose names this page doesn't know: the person says which one is the FM-1, and only then is it asked
+function choose(devices, what, isStock) {
+  $("picks").replaceChildren(...devices.map(({ id, name }) => {
+    const li = document.createElement("li"), b = document.createElement("button"), t = document.createElement("span");
+    b.className = "go plain"; b.type = "button"; t.textContent = name || "A device without a name";
+    b.append(t); li.append(b);
+    b.addEventListener("click", () => run(what, isStock, id));
+    return li;
+  }));
+  $("pick").hidden = !devices.length;
+}
+
+async function run(what, isStock, picked) {
+  const { image, product } = what;
+  busy = true; buttons(); choose([]);
   progress(0);
   says("Looking for the FM-1");
   $("keys").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -93,10 +112,12 @@ async function run({ image, product }, isStock) {
     says(isStock ? "Done. The FM-1 has restarted with M-VAVE's firmware." : "Done. The FM-1 has restarted as ReBorn-1. It starts empty, so PLAY is silent until you add a beat: press SEQ, black key 1, then white keys 1, 5, 9 and 13. Now press PLAY.");
   };
   const part = (n) => progress((VERIFY + n) / (VERIFY + WRITE));
+  let up;
   try {
     let midi;
     try { midi = await navigator.requestMIDIAccess({ sysex: true }); } catch { throw Object.assign(new Error(), { code: "denied" }); }
-    const up = new Updater(midi);
+    up = new Updater(midi);
+    if (picked !== undefined) up.pick(picked);
     const step = (k, n) => {
       if (k === "start") says("Found the FM-1. It's getting ready. Leave the cable in.");
       if (k === "verify") { progress(n / (VERIFY + WRITE)); says("The FM-1 is checking the firmware. Leave the cable in."); }
@@ -115,6 +136,11 @@ async function run({ image, product }, isStock) {
     if (isStock && e.code === "mismatch") done();                     // M-VAVE's firmware gives its own name
     else {
       progress(null);
+      if (e.code === "notfound" || e.code === "noloader") {
+        const seen = up.devices(), strange = seen.filter((d) => !d.known);
+        if (e.code === "notfound") e.code = picked !== undefined && seen.some((d) => d.id === picked) ? "notit" : strange.length ? "unknown" : seen.length ? "quiet" : "nomidi";
+        choose(strange, what, isStock);
+      }
       fails(isStock && e.code === "stopped" && e.step === 1 ? FAIL.head
         : e.code === "mismatch" ? `Everything is written, but the FM-1 says it's ${e.detail}. Switch it off and on, then press Install again.`
         : FAIL[e.code] ?? `Something unexpected happened: ${e.message}. Press the button again.`);

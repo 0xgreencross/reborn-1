@@ -16,6 +16,7 @@ const UPGRADE = [0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7];
 const MAXDATA = 512;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const IS_OTA = (id) => /^ota-/i.test(id.model);
+const KNOWN = /fm-1|reborn|felucca|ota|composite|sinco|usb-midi/i;      // the port names an FM-1 is known to use
 
 // errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
 // mismatch (detail: the identity the device reports), badreq
@@ -130,15 +131,29 @@ export class Updater {
   constructor(access, log) {
     this.access = access;
     this.log = log || (() => {});
+    this.others = null;                          // after pick(): the ports that were there and weren't picked
   }
+
+  // the MIDI devices the browser sees: {id, name, known}. known: find() asks it by itself. Nothing is sent to any of them
+  devices() {
+    return [...this.access.inputs].filter(([, p]) => p.state !== "disconnected" && !/^midi through/i.test(p.name || ""))
+      .map(([id, p]) => ({ id, name: p.name || "", known: KNOWN.test(p.name || "") }));
+  }
+
+  // the person says that the device with this id is the FM-1, whatever its name: find() asks it too from now on, and any port
+  // that appears later, because the update loader and the new firmware come back as new ports under names of their own.
+  // The other unknown devices that are there now are never asked
+  pick(id) { this.others = new Set([...this.access.inputs.keys()].filter((k) => k !== id)); }
 
   // every in/out pair with the same port name that answers the handshake
   async find(filter) {
-    const outs = [...this.access.outputs.values()];
-    for (const input of this.access.inputs.values()) {
-      if (input.state === "disconnected") continue;
-      if (!/fm-1|reborn|felucca|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // never probe other gear
-      const output = outs.find((o) => o.name === input.name) || (outs.length === 1 ? outs[0] : null);
+    const ports = (m) => [...m].filter(([, p]) => p.state !== "disconnected");
+    const ins = ports(this.access.inputs), outs = ports(this.access.outputs).map(([, p]) => p);
+    for (const [at, input] of ins) {
+      if (!KNOWN.test(input.name || "") && !(this.others && !this.others.has(at))) continue;   // never probe other gear
+      const same = outs.filter((o) => o.name === input.name);        // two devices of one name: the first in with the first out
+      const nth = ins.filter(([, p]) => p.name === input.name).findIndex(([k]) => k === at);
+      const output = same[nth] || same[0] || (outs.length === 1 ? outs[0] : null);
       if (!output) continue;
       try { await input.open(); await output.open(); } catch (_) { continue; }
       const link = new Link(input, output);
