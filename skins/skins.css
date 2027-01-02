@@ -265,7 +265,7 @@
   .step h2 { font: 52px/1.1 LvFat, monospace; }
   .step h2 span { background: var(--p3); color: var(--p0); font: 27px/46px LvBold, monospace; }
   .ch > header { background: var(--p2); color: var(--p0); border-top: 8px solid var(--p3); }
-  .ch > header h2 { font: 65px/1 LvFat, monospace; }
+  .ch > header h2 { font: 65px/1 LvFat, monospace; color: inherit; text-shadow: none; }
   .sec h3 { font: 27px/1.2 LvBold, monospace; }
   thead th { border-color: var(--p2); } tbody tr { border-color: var(--p1); }
   .note-box { background: var(--p1); border-color: var(--p2); }
@@ -281,7 +281,7 @@
   .open, .put, .wrong { background: repeating-conic-gradient(at 75% 60%, var(--s-a) 0 7.5deg, var(--s-b) 0 15deg); }
   .open h1, .put h1, .book h1 { font: 108px/.95 Summer, monospace; color: var(--y); -webkit-text-stroke: 16px var(--k); paint-order: stroke fill; filter: drop-shadow(8px 8px 0 var(--k)); rotate: -2deg; }
   .book h1 { background: none; padding-left: calc(var(--in) + 10px); }
-  .book > main { background: #fff; } .book > main > :first-child { background: repeating-conic-gradient(at 80% 60%, var(--s-a) 0 7.5deg, var(--s-b) 0 15deg); }
+  .book > main { background: #fff; } .book > main > :first-child { background: repeating-conic-gradient(at 80% 60%, var(--s-a) 0 7.5deg, var(--s-b) 0 15deg); } .watch main > p { padding-top: calc(28px + 2vw); }
   .step { background: repeating-conic-gradient(at 75% 50%, var(--c1) 0 7.5deg, var(--c2) 0 15deg); }
   .uvio { --c1: var(--s-g0); --c2: var(--s-h0); } .usong { --c1: var(--s-g2); --c2: var(--s-h2); }
   .step h2 { font: 60px/1.05 Summer, monospace; color: #fff; -webkit-text-stroke: 10px var(--k); paint-order: stroke fill; filter: drop-shadow(5px 5px 0 var(--k)); }
@@ -316,7 +316,7 @@
   .step .words > p, .open .intro > p:not(.acts, .lead), .put p:not(:empty, .acts, .lead), .put li, .wrong dd, .wrong dt { background: var(--sk); box-shadow: 0 0 0 6px var(--sk); }
   .ch > header { background: var(--k); color: var(--acid); border-top: 12px solid var(--gum); }
   .ch.u808 > header { color: var(--gold); } .ch.u303 > header, .ch.uvio > header { color: #ff7a1f; } .ch.plain > header { color: var(--bone); }
-  .ch > header h2 { font: 84px/.8 Teeth, monospace; }
+  .ch > header h2 { font: 84px/.8 Teeth, monospace; color: inherit; }
   .ch, .ch.u808, .ch.plug, .ch.unavy { background: var(--bone); color: var(--k); } .sec h3 { font: 36px/1 Teeth, monospace; text-transform: none; }
   .plainhead { font: 36px/1 Teeth, monospace; }
   .toc { background: var(--k); color: var(--bone); } .toc a:hover, .toc li.here > a { background: var(--gd); }
