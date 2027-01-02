@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'; connect-src 'self' https://reborn-1.netlify.app">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- head.py -->
+<title>ReBorn-1 reports: known problems and what&#x27;s fixed</title>
+<meta name="description" content="Search what people have reported about ReBorn-1 on the M-VAVE FM-1: what we&#x27;re looking into, what&#x27;s being fixed, and which beta has the fix.">
+<link rel="canonical" href="https://reborn.greencross.art/reports/">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#bfc4cc">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReBorn-1">
+<meta property="og:url" content="https://reborn.greencross.art/reports/">
+<meta property="og:title" content="ReBorn-1 reports: known problems and what&#x27;s fixed">
+<meta property="og:description" content="Search what people have reported about ReBorn-1 on the M-VAVE FM-1: what we&#x27;re looking into, what&#x27;s being fixed, and which beta has the fix.">
+<meta property="og:image" content="https://reborn.greencross.art/social/reborn-1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The FM-1 running ReBorn-1, under the name in large pixel letters">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "ReBorn-1 reports: known problems and what's fixed", "url": "https://reborn.greencross.art/reports/", "name": "ReBorn-1 reports: known problems and what's fixed", "description": "Search what people have reported about ReBorn-1 on the M-VAVE FM-1: what we're looking into, what's being fixed, and which beta has the fix.", "image": "https://reborn.greencross.art/social/reborn-1.jpg", "inLanguage": "en", "publisher": {"@type": "Organization", "name": "ReBorn-1", "url": "https://reborn.greencross.art/", "logo": "https://reborn.greencross.art/icon-512.png"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ReBorn-1", "item": "https://reborn.greencross.art/"}, {"@type": "ListItem", "position": 2, "name": "Reports", "item": "https://reborn.greencross.art/reports/"}]}]}</script>
+<!-- /head.py -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../install/install.css">
+<link rel="stylesheet" href="reports.css">
+<link rel="stylesheet" href="../skins/skins.css">
+<script src="../skins/first.js"></script>
+</head>
+<body>
+<p class="phase">ReBorn-1 is in beta testing. <span>The final version is coming soon.</span></p>
+<header class="top">
+  <nav aria-label="Main">
+    <a class="mark" href="../" aria-label="ReBorn-1, home">REBORN<b>-1</b></a>
+    <a class="join" href="../#beta">Join the beta</a>
+  </nav>
+</header>
+
+<main>
+<section class="put known">
+  <h1>Reports</h1>
+  <div class="does">
+    <p class="lead">See if your problem is already known, and if it's fixed.</p>
+    <form id="find" role="search">
+      <label for="q">What's happening on your FM-1?</label>
+      <input id="q" type="text" autocomplete="off" enterkeyhint="search" placeholder="no sound, crackles, can't install">
+      <fieldset id="show">
+        <legend class="sr">Show</legend>
+        <label><input type="radio" name="show" value="all" checked> All <span data-n="all"></span></label>
+        <label><input type="radio" name="show" value="open"> Open <span data-n="open"></span></label>
+        <label><input type="radio" name="show" value="fixed"> Fixed <span data-n="fixed"></span></label>
+        <label><input type="radio" name="show" value="idea"> Ideas <span data-n="idea"></span></label>
+      </fieldset>
+    </form>
+    <p id="count" role="status"></p>
+  </div>
+  <div class="know">
+    <h2 class="plainhead">Nothing like yours here?</h2>
+    <p><a href="../feedback/" id="tell">Tell us about it</a>. You need the install link you got when you joined the beta. Without one, <a href="https://github.com/0xgreencross/reborn-1/issues/new/choose">write on GitHub</a>, where everyone can read it.</p>
+    <p>This page is written in our own words. It never shows who reported something, or what they wrote.</p>
+    <p class="small">To see which version you have, press GLO on the <span>FM-1</span> and turn SELECT to ABOUT.</p>
+  </div>
+</section>
+<!-- Written by tools/reports.py from reports.json: change that file, never this list. -->
+<section class="list" id="list" aria-label="Reports">
+<!-- list -->
+<h2>Open</h2>
+<article class="rep" id="newer-fm1-crash" data-status="asking">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i></i><i></i><i></i></span><b>We need your help</b></p>
+  <div>
+    <h3><span>ReBorn-1</span> crashed on a newer <span>FM-1</span></h3>
+    <p>We have one report from an <span>FM-1</span> with the M-VAVE logo under its screen. We don't know yet what led to the crash.</p>
+    <p class="ask"><b>You can help:</b> If you see a red CRASH screen, copy its words and code, and tell us what you pressed just before.</p>
+    <p class="small">Reported by a tester in <time datetime="2027-01">January 2027</time>. Seen in a recent beta.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=newer-fm1-crash">I have this too</a></p>
+  </div>
+</article>
+<article class="rep" id="install-not-found" data-status="fixing">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i></i><i></i></span><b>Being fixed</b></p>
+  <div>
+    <h3>The install page doesn't find the <span>FM-1</span> on a Chromebook</h3>
+    <p>The page found no <span>FM-1</span> in Chrome on a Chromebook. We think it doesn't know the name that some other firmwares give the <span>FM-1</span>, but we haven't proven that yet. We're changing the page so that it shows what it sees and lets you choose.</p>
+    <p><b>Until then:</b> Install from a Mac, Windows or Linux computer, in Chrome or Edge.</p>
+    <p class="ask"><b>You can help:</b> If it happens to you, tell us which firmware was on your <span>FM-1</span> and what the page said.</p>
+    <p class="small">Reported by a tester in <time datetime="2027-01">January 2027</time>. Seen in the install page.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=install-not-found">I have this too</a></p>
+  </div>
+</article>
+<article class="rep" id="install-android" data-status="looking">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i></i><i></i><i></i></span><b>We're looking into it</b></p>
+  <div>
+    <h3><span>ReBorn-1</span> can't be installed from an Android phone</h3>
+    <p>The install page stops on Android on purpose, because we haven't been able to test it there.</p>
+    <p><b>Until then:</b> Install from a Mac, Windows or Linux computer, in Chrome or Edge.</p>
+    <p class="small">Reported by a tester in <time datetime="2027-01">January 2027</time>. Seen in the install page.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=install-android">I have this too</a></p>
+  </div>
+</article>
+<article class="rep" id="beat-repeat-hits" data-status="next">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i></i></span><b>Fixed in the next beta</b></p>
+  <div>
+    <h3>Beat repeat can lose or double a hit</h3>
+    <p>The first hit of a repeat could be missing or play twice. Pressing again in the same beat, or JUMP BACK right after a repeat, could leave a gap. Letting go a moment late could also lose that beat's drums.</p>
+    <p class="small">Found by us on <time datetime="2027-01-02">2 January 2027</time>. Seen in Beta 18 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=beat-repeat-hits">I have this too</a></p>
+  </div>
+</article>
+<article class="rep" id="newer-fm1-no-sound" data-status="asking">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i></i><i></i><i></i></span><b>We need your help</b></p>
+  <div>
+    <h3>No sound after installing, on a newer <span>FM-1</span></h3>
+    <p>One report so far, and we don't know the cause yet. A new install is also silent until you add a beat, so it may not be a fault.</p>
+    <p><b>Until then:</b> Open STEPS, tap a few steps and press PLAY.</p>
+    <p class="ask"><b>You can help:</b> Does your <span>FM-1</span> have the M-VAVE logo under its screen? Tell us if you hear it play, and also if you don't.</p>
+    <p class="small">Reported by a tester in <time datetime="2026-12">December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=newer-fm1-no-sound">I have this too</a></p>
+  </div>
+</article>
+<article class="rep" id="after-v16-slow" data-status="asking">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i></i><i></i><i></i></span><b>We need your help</b></p>
+  <div>
+    <h3><span>ReBorn-1</span> may run slower on an <span>FM-1</span> that had M-VAVE's V16</h3>
+    <p>We found this in the code: after V16, the <span>FM-1</span> starts about 11% slower. Since Beta 17, <span>ReBorn-1</span> should bring it back to full speed, but we don't have an <span>FM-1</span> that had V16 to check it on. The next beta does this more carefully: it checks that the faster speed is steady and goes back if it isn't.</p>
+    <p class="ask"><b>You can help:</b> If yours had V16, tell us how <span>ReBorn-1</span> runs on it.</p>
+    <p class="small">Found by us on <time datetime="2026-12-29">29 December 2026</time>. Seen in Beta 16 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=after-v16-slow">I have this too</a></p>
+  </div>
+</article>
+<h2>Fixed</h2>
+<article class="rep" id="slot-c-dropouts" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17.1</b></p>
+  <div>
+    <h3>The sound drops out with a send effect on in <span>SLOT C</span></h3>
+    <p>It happened most of all in busy projects, and not on every <span>FM-1</span> or after every start. Your projects were never harmed.</p>
+    <p class="small">Found by us on <time datetime="2027-01-02">2 January 2027</time>. Seen in Beta 17.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=slot-c-dropouts">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="attack-wrong-way" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>ATTACK on the drums turns the wrong way round</h3>
+    <p>0 now starts the drum at once and 127 is the slowest swell. Your projects sound as before.</p>
+    <p class="small">Found by us on <time datetime="2027-01-01">1 January 2027</time>. Seen in Beta 16 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=attack-wrong-way">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="303-curve" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>The 303's filter drawing doesn't match what you hear</h3>
+    <p>The curve on SOUND now moves with the filter, and no longer leaves dots behind.</p>
+    <p class="small">Found by us on <time datetime="2027-01-01">1 January 2027</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=303-curve">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="bluetooth-holdup" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>Devices looking for Bluetooth nearby hold up the sound</h3>
+    <p>Each search held the sound up for less than a thousandth of a second.</p>
+    <p class="small">Found by us on <time datetime="2027-01-01">1 January 2027</time>. Seen in Beta 16 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=bluetooth-holdup">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="online-choppy-android" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in the online version</b></p>
+  <div>
+    <h3>Choppy sound when the online version is installed as an app on Android</h3>
+    <p>In the browser, the same phone sounded fine. The online version now keeps a reserve of sound. If yours still chops, open Sound check under More.</p>
+    <p class="small">Reported by a tester in <time datetime="2026-12">December 2026</time>. Seen in the online version. Confirmed by the person who reported it.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=online-choppy-android">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="autosave-once-more" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>AUTOSAVE still saves once after you switch it off</h3>
+    <p>AUTOSAVE OFF is off at once now.</p>
+    <p class="small">Found by us on <time datetime="2026-12-31">31 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=autosave-once-more">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="effects-forget" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>An effect forgets its settings when you switch it off</h3>
+    <p>Its knobs could go back to their starting values. Now they come back as you left them, also after a restart if you saved.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=effects-forget">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="303-hanging-note" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>A 303 note hangs while you record steps with the arpeggiator on</h3>
+    <p>It needed a held key, PLAY and another key, and then the note didn't end.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=303-hanging-note">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="usb-tick-skin" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>A tick in a USB recording when you choose a skin</h3>
+    <p>For about a thousandth of a second, the computer got no sound.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=usb-tick-skin">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="spectrum-choppy" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>SPECTRUM is slow and choppy in heavy projects</h3>
+    <p>Drawing it takes much less work now, so it's smoother, also with many effects and compressors on.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=spectrum-choppy">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="heavy-tails" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>Drum tails end early in heavy projects</h3>
+    <p>When the <span>FM-1</span> ran short of power, <span>ReBorn-1</span> cut the tails short. That's rare now, so heavy patterns can sound fuller and louder.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=heavy-tails">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="count-in-stop" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>Stop from a computer doesn't end the count-in</h3>
+    <p>The <span>FM-1</span> went on to play and record anyway.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=count-in-stop">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="screen-mix" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 17</b></p>
+  <div>
+    <h3>The screen shows parts of two pages for a moment</h3>
+    <p>It happened in heavy projects, when you opened another page. Traces of the last page on PERFORMANCE, SCENES and STEPS are gone too.</p>
+    <p class="small">Found by us on <time datetime="2026-12-30">30 December 2026</time>. Seen in Beta 16.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=screen-mix">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="pump-muted-kick" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 16</b></p>
+  <div>
+    <h3>PUMP stops when the kick is muted</h3>
+    <p>PUMP now follows the kick even when it's muted or another part is soloed.</p>
+    <p class="small">Found by us on <time datetime="2026-12-29">29 December 2026</time>. Seen in Beta 15 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=pump-muted-kick">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="step-value-stays" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 16</b></p>
+  <div>
+    <h3>A held step's value stays on the screen</h3>
+    <p>After you let go, it stayed for a moment and showed the wrong number.</p>
+    <p class="small">Found by us on <time datetime="2026-12-29">29 December 2026</time>. Seen in Beta 15 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=step-value-stays">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="mute-in-repeat" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 16</b></p>
+  <div>
+    <h3>A part you mute during a beat repeat goes on playing</h3>
+    <p>It's silent at once now.</p>
+    <p class="small">Found by us on <time datetime="2026-12-29">29 December 2026</time>. Seen in Beta 15 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=mute-in-repeat">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="clock-uneven" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 15</b></p>
+  <div>
+    <h3>Steps are uneven with an outside MIDI clock</h3>
+    <p>Steps now stay even when the clock comes in unevenly. They play a few milliseconds behind it, always by about the same amount.</p>
+    <p class="small">Found by us on <time datetime="2026-12-28">28 December 2026</time>. Seen in Beta 14 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=clock-uneven">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="clip-hiss" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 15</b></p>
+  <div>
+    <h3>CLIP hisses on quiet, low notes</h3>
+    <p>You heard it while the notes faded out.</p>
+    <p class="small">Found by us on <time datetime="2026-12-28">28 December 2026</time>. Seen in Beta 14 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=clip-hiss">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="song-unmutes" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 13</b></p>
+  <div>
+    <h3>A song undoes your mutes at every new bar</h3>
+    <p>A part you mute by hand now stays muted while a song plays.</p>
+    <p class="small">Found by us on <time datetime="2026-12-28">28 December 2026</time>. Seen in Beta 12 and earlier.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=song-unmutes">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<article class="rep" id="skin-lost" data-status="fixed">
+  <p class="state"><span class="lamps" aria-hidden="true"><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><b>Fixed in Beta 12</b></p>
+  <div>
+    <h3>The skin and colour you chose are gone after a restart</h3>
+    <p>They stay now. Beta 17 also fixed a rare case after hundreds of changes without a save.</p>
+    <p class="small">Found by us on <time datetime="2026-12-27">27 December 2026</time>. Seen in Beta 9.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=skin-lost">Still there for you? Tell us</a></p>
+  </div>
+</article>
+<h2>Ideas</h2>
+<article class="rep" id="cancel-save" data-status="idea">
+  <p class="state"><b>Idea</b></p>
+  <div>
+    <h3>Cancel a save that is waiting for the stop</h3>
+    <p>If you save while it plays, the <span>FM-1</span> waits until you stop. There's no way to take that back yet.</p>
+    <p class="small">Noted by us on <time datetime="2027-01-01">1 January 2027</time>.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=cancel-save">I'd like this too</a></p>
+  </div>
+</article>
+<article class="rep" id="android-app" data-status="idea">
+  <p class="state"><b>Idea</b></p>
+  <div>
+    <h3>The online version as an Android app</h3>
+    <p>Someone asked for it. Today, Chrome on Android can put the online version on your home screen.</p>
+    <p class="small">Asked for in <time datetime="2026-12">December 2026</time>.</p>
+    <p class="acts"><a class="alt" href="../feedback/?same=android-app">I'd like this too</a></p>
+  </div>
+</article>
+<!-- /list -->
+</section>
+<section class="none" id="none" hidden>
+  <h2>Nobody has told us that yet</h2>
+  <p>Try other words, or be the first.</p>
+  <p class="acts"><a class="go" href="../feedback/" id="first"><span>Report it</span></a></p>
+</section>
+</main>
+
+<footer>
+  <p class="mark" aria-hidden="true">REBORN<b>-1</b></p>
+  <p>ReBorn-1 is free software under the <span>GPL-3.0</span>, with no warranty. It's built on Felucca by H&uuml;gelton Instruments and on other open-source projects. <a href="https://github.com/0xgreencross/reborn-1/blob/main/open/LICENSING.md">Credits and licences</a></p>
+  <p>ReBorn-1 is an independent project. It isn't made, sold or endorsed by M-VAVE. FM-1 is M-VAVE's name for its instrument.</p>
+</footer>
+<script type="module" src="reports.js"></script>
+</body>
+</html>

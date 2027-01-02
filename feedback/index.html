@@ -28,6 +28,7 @@
 <!-- /head.py -->
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../install/install.css">
+<link rel="stylesheet" href="../reports/reports.css">
 <link rel="stylesheet" href="../skins/skins.css">
 <script src="../skins/first.js"></script>
 </head>
@@ -57,32 +58,115 @@
         <label><input type="radio" name="about" value="idea"> An idea</label>
         <label><input type="radio" name="about" value="other"> Something else</label>
       </fieldset>
-      <label for="text">What happened, or what would you like?</label>
-      <textarea id="text" rows="9" maxlength="3900" required></textarea>
-      <label for="version">Version on your FM-1</label>
-      <input id="version" type="text" maxlength="40" autocomplete="off" placeholder="BETA">
-      <fieldset id="which">
-        <legend>Is there an M-VAVE logo under the screen?</legend>
-        <label><input type="radio" name="logo" value="yes"> Yes</label>
-        <label><input type="radio" name="logo" value="no"> No</label>
-      </fieldset>
+      <div class="alike same" id="same" hidden>
+        <p>You have this too: <b id="same-title"></b></p>
+        <button type="button" id="other">No, it's something else</button>
+      </div>
+      <label for="text" id="text-label">What happened, or what would you like?</label>
+      <textarea id="text" rows="7" maxlength="2400" aria-describedby="hint"></textarea>
+      <p class="small" id="hint">What did you do just before? Does it happen again when you repeat it?</p>
+      <div class="alike" id="alike" role="status" hidden></div>
+      <div class="asks" id="more">
+        <div>
+          <label for="kind">What kind of problem is it?</label>
+          <select id="kind">
+            <option value="">Choose</option>
+            <option value="install">Installing or updating</option>
+            <option value="crash">It crashed, froze or didn't start</option>
+            <option value="sound">No sound, dropouts or noise</option>
+            <option value="panel">The screen, keys or knobs</option>
+            <option value="usb">USB audio or MIDI with a computer or phone</option>
+            <option value="bluetooth">Bluetooth</option>
+            <option value="web">The online version or the control page</option>
+            <option value="else">Something else</option>
+          </select>
+        </div>
+        <fieldset data-for="crash sound panel usb bluetooth web else">
+          <legend>Does it happen every time?</legend>
+          <label><input type="radio" name="often" value="every time"> Every time</label>
+          <label><input type="radio" name="often" value="sometimes"> Sometimes</label>
+          <label><input type="radio" name="often" value="once so far"> Once so far</label>
+        </fieldset>
+        <div data-for="install">
+          <label for="said">What did the install page say?</label>
+          <input id="said" type="text" maxlength="200" autocomplete="off">
+        </div>
+        <div data-for="install">
+          <label for="others">Do other firmwares' install pages work on the same device?</label>
+          <select id="others"><option value="">Choose</option><option>Yes</option><option>No</option><option>I haven't tried</option><option>I don't know</option></select>
+        </div>
+        <div data-for="crash">
+          <label for="code">Was the screen red? Copy its words and code</label>
+          <input id="code" type="text" maxlength="160" autocomplete="off" aria-describedby="code-hint">
+          <p class="small" id="code-hint">Until you switch the FM-1 off, the code is also on PERFORMANCE: press GLO and turn SELECT.</p>
+        </div>
+        <div data-for="sound">
+          <label for="slots">Which effects are on in SLOT A to D?</label>
+          <input id="slots" type="text" maxlength="160" autocomplete="off">
+        </div>
+        <div data-for="sound">
+          <label for="load">What do LOAD, PEAK and DROPS say on PERFORMANCE?</label>
+          <input id="load" type="text" maxlength="80" autocomplete="off" placeholder="LOAD 60% PEAK 80% DROPS 0" aria-describedby="load-hint">
+          <p class="small" id="load-hint">While it plays, press GLO and turn SELECT to PERFORMANCE.</p>
+        </div>
+        <div data-for="sound">
+          <label for="beat">If there's no sound at all: had you added a beat?</label>
+          <select id="beat"><option value="">There is sound</option><option>Yes</option><option>No</option><option>I don't know</option></select>
+          <p class="small">A new install is silent until you add one.</p>
+        </div>
+        <div class="two" data-for="install usb bluetooth web">
+          <div>
+            <label for="system">Computer or phone</label>
+            <select id="system"><option value="">Choose</option><option>Mac</option><option>Windows</option><option>Linux</option><option>Chromebook</option><option>iPhone</option><option>iPad</option><option>Android</option><option>Another one</option><option>I don't know</option></select>
+          </div>
+          <div>
+            <label for="model">Model and system version</label>
+            <input id="model" type="text" maxlength="80" autocomplete="off">
+          </div>
+        </div>
+        <div data-for="install bluetooth web">
+          <label for="browser">Browser</label>
+          <input id="browser" type="text" maxlength="60" autocomplete="off">
+        </div>
+        <p class="small" data-for="install usb bluetooth web">We filled in what you're using now. Change it if the problem is on another device.</p>
+        <div data-for="usb bluetooth">
+          <label for="app">Music app, if you used one</label>
+          <input id="app" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <div data-for="install crash sound usb bluetooth panel">
+          <label for="power">What was the FM-1 plugged into?</label>
+          <select id="power"><option value="">Choose</option><option>Nothing, on battery</option><option>A computer</option><option>A phone or tablet</option><option>A USB hub</option><option>A charger</option><option>I don't know</option></select>
+        </div>
+        <div data-for="install crash sound">
+          <label for="before">Firmware on your FM-1 before ReBorn-1</label>
+          <select id="before"><option value="">Choose</option><option>M-VAVE V15</option><option>M-VAVE V16</option><option>An older M-VAVE version</option><option>Another custom firmware</option><option>I don't know</option></select>
+        </div>
+      </div>
+      <div class="asks" id="unit">
+        <div>
+          <label for="version">ReBorn-1 version on your FM-1</label>
+          <select id="version"><option value="">Choose</option><option>Not installed yet</option><option>I don't know</option></select>
+          <p class="small">Press GLO on the FM-1 and turn SELECT to ABOUT.</p>
+        </div>
+        <div class="alike" id="older" role="status" hidden></div>
+        <fieldset id="which">
+          <legend>Is there an M-VAVE logo under the screen?</legend>
+          <label><input type="radio" name="logo" value="yes"> Yes</label>
+          <label><input type="radio" name="logo" value="no"> No</label>
+          <label><input type="radio" name="logo" value="don't know"> I don't know</label>
+        </fieldset>
+      </div>
       <button class="go" type="submit" id="send"><span>Send feedback</span></button>
-      <p class="small">We see the email you joined with, so we can write back.</p>
+      <p class="small">We see the email you joined with, so we can write back. <a href="../reports/">The reports page</a> lists the problem in our own words, without your name or what you wrote.</p>
     </form>
     <p class="says" id="says" role="status"></p>
     <p class="fails" id="fails" role="alert"></p>
     <p class="acts" id="again" hidden><button class="go plain" type="button"><span>Send something else</span></button></p>
   </div>
   <div class="know">
-    <h2 class="plainhead">If something is broken, tell us</h2>
-    <ul>
-      <li>what you pressed, step by step, and what you expected instead</li>
-      <li>if it happens every time</li>
-      <li>if it was playing, and how many parts were on</li>
-      <li>what was connected: USB, Bluetooth or the MIDI jack</li>
-      <li>after a red CRASH screen, the words and numbers on it</li>
-    </ul>
-    <p>To see the version, press GLO on the <span>FM-1</span> and turn SELECT to ABOUT.</p>
+    <h2 class="plainhead">Is it known already?</h2>
+    <p><a href="../reports/">Search the reports</a> to see what others have told us, and what's fixed. While you write, similar reports show up under your words.</p>
+    <p>Answer what you can. Every question after the first can stay empty.</p>
   </div>
 </section>
 </main>

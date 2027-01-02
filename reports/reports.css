@@ -1,0 +1,47 @@
+/* The reports: a search, then a row for each. The four lamps are the way of a fault: told, cause found, fix ready, in a beta. */
+.known h1 { grid-column: 1 / -1; margin-bottom: 0; }
+.known .does, #find { width: 100%; } #find { max-width: 720px; margin-top: 0; } #find[hidden] { display: none; }
+#find > label { font-weight: 600; } #find legend.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#find fieldset { margin: 0; gap: 4px 24px; }
+#find [data-n] { font-weight: 600; }
+#count { font-weight: 600; } #count:empty { display: none; }
+.searching .known { padding-bottom: 20px; }
+.list { border-top: 2px solid #0c0d0f; box-shadow: inset 0 2px rgb(255 255 255 / .28); padding: clamp(28px, 4vw, 56px) var(--g) clamp(48px, 6vw, 88px); }
+.list > h2 { margin: 48px 0 20px; } .list > h2:first-child { margin-top: 0; } .list > h2[hidden] { display: none; }
+.rep { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px clamp(24px, 4vw, 64px); padding: 24px 0; border-top: 2px solid currentColor; scroll-margin-top: 20px; }
+.rep[hidden], .list:empty { display: none; }
+.rep > div { display: grid; gap: 10px; }
+.rep p { max-width: 42em; } .rep h3 span, .rep p span { white-space: nowrap; }
+.rep .acts { margin: 0; } .rep .alt { padding: 8px 0; }
+.state { display: grid; gap: 10px; align-content: start; } .state b { font-weight: 600; }
+.lamps { display: flex; gap: 5px; width: fit-content; background: #0f0e0c; padding: 6px; border-radius: 4px; }
+.lamps i { width: 26px; height: 32px; border-radius: 2px; display: flex; justify-content: center; padding-top: 6px; background: linear-gradient(#fbfaf6, #dedbd2); box-shadow: inset 0 -4px #a9a69c; }
+.lamps i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #4a0f08; box-shadow: 0 0 0 2px #0c0d0f; }
+.lamps i.on::before { background: radial-gradient(circle at 40% 35%, #ffd0c4, var(--red) 55%); }
+.rep:target { outline: 3px solid var(--red); outline-offset: 10px; }
+.none { background: var(--yellow); border-top: 2px solid #0c0d0f; padding: clamp(32px, 4vw, 56px) var(--g) clamp(48px, 6vw, 88px); display: grid; gap: 16px; justify-items: start; } .none[hidden] { display: none; }
+.none h2 { font-size: 60px; }
+@media (max-width: 860px) { .rep { grid-template-columns: minmax(0, 1fr); } .state { display: flex; flex-wrap: wrap; align-items: center; } .list > h2 { font-size: 60px; } .none h2 { font-size: 40px; } }
+
+/* the feedback form: reports like what they type, and the questions for a fault */
+.alike { width: 100%; background: var(--yellow); color: #15171a; border: 2px solid #0c0d0f; border-radius: 3px; padding: 14px 18px; display: grid; gap: 10px; } .alike[hidden], .asks[hidden], .asks > [hidden] { display: none; }
+.alike ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .alike li { display: grid; gap: 2px; } .alike a { font-weight: 600; } .alike p { font-size: 17px; }
+.alike button, .same button { justify-self: start; font: 600 18px/1.2 Barlow, sans-serif; background: none; border: 0; padding: 8px 0; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; text-align: left; }
+.asks { display: grid; gap: 14px; width: 100%; justify-items: start; } .asks > div { display: grid; gap: 8px; width: 100%; justify-items: start; } .asks label, .asks legend { font-weight: 600; } .asks fieldset { margin: 0; } .asks fieldset label { font-weight: 500; }
+.asks .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; align-items: end; } .asks .two > * { display: grid; gap: 8px; width: 100%; }
+select { width: 100%; height: 60px; border: 2px solid #0c0d0f; border-radius: 3px; background: #fffdf5; color: #15171a; font: 500 20px Barlow, sans-serif; padding: 0 12px; }
+#version { max-width: none; }
+@media (max-width: 500px) { .asks .two { grid-template-columns: minmax(0, 1fr); } }
+
+/* in the other skins */
+[data-skin] .list { border-top: 0; box-shadow: none; } [data-skin] :is(.lamps, .lamps i, .alike, select) { border-radius: 0; }
+[data-skin=lv] { .list { background: var(--p0); color: var(--p3); } .rep { border-top: 4px solid var(--p1); } .state { font: 18px/1.25 LvBold, monospace; text-transform: uppercase; } .state b { font-weight: 400; }
+  .lamps { background: var(--p1); } .lamps i { background: var(--p2); box-shadow: inset 0 -4px var(--p0); } .lamps i::before { background: var(--p0); border-radius: 0; box-shadow: none; } .lamps i.on { background: var(--p3); } .lamps i.on::before { background: var(--p1); }
+  .none { background: var(--p1); border: 0; } .alike { background: var(--p3); color: var(--p0); border: 0; } select { border: 4px solid var(--p0); background: var(--p3); color: var(--p0); } }
+[data-skin=sm] { .list { background: #fff; color: var(--k); } .list > h2 { width: fit-content; } .rep { border-top: 4px solid var(--k); } .none { border: 0; } .none h2 { padding: 6px 0; } .alike { border: 4px solid var(--k); background: var(--y); } select { border: 4px solid var(--k); background: #fff; }
+  .lamps { background: var(--k); } .lamps i { background: #fff; box-shadow: none; } .lamps i::before { background: #cfc9da; } .lamps i.on { background: var(--y); } .lamps i.on::before { background: var(--h); } }
+[data-skin=gr] { .rep { border-top: 4px solid var(--k); } .none { border: 0; background: var(--gum); } .alike { border: 0; background: var(--acid); color: var(--k); box-shadow: 0 0 0 4px var(--k); } select { border: 0; background: var(--bone); color: var(--k); box-shadow: 0 0 0 4px var(--k), inset 5px 5px #fff; }
+  .lamps { background: var(--k); } .lamps i { background: var(--bone); box-shadow: inset 3px 3px #fff; } .lamps i.on { background: var(--acid); box-shadow: none; } .lamps i.on::before { background: #e0213f; } }
+@media (max-width: 860px) { .searching .known .know { display: none; } }     /* on a phone, what's found comes right under the search */
+@media (max-width: 500px) { [data-skin=gr] .put.tell h1 { font-size: 72px; } [data-skin=sm] .put.tell h1 { font-size: 60px; -webkit-text-stroke-width: 10px; } }
+@media (max-width: 360px) { .put.tell h1 { font-size: 60px; } [data-skin=gr] .put:is(.tell, .known) h1 { font-size: 48px; } [data-skin=lv] .put:is(.tell, .known) h1 { font-size: 39px; } [data-skin=sm] .put.tell h1 { font-size: 48px; } }
